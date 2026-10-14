@@ -1,0 +1,29 @@
+# Build output: regenerate with `npm run release`
+dist/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# Secrets and local settings (this project needs no keys; keep it that way)
+.env
+.env.*
+# local AI-assistant settings (e.g. the in-app preview config)
+.claude/
+
+# Tooling leftovers (the project has no dependencies, but people add their own)
+node_modules/
+__pycache__/
+*.pyc
+*.log
+npm-debug.log*
+
+# Kept in git on purpose (generated, but needed to run without downloads or Chrome):
+#   site/map/*.json   basemap built from ~97 MB of City data: `npm run data:basemap`
+#   site/cameras.json camera list:                           `npm run data:cameras`
+#   site/og.jpg, site/*.png  preview image and icons:         `npm run images`

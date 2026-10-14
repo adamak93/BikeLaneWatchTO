@@ -1,0 +1,21 @@
+{
+  "name": "bike-lane-watch-to",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static, account-free site: verified map of Toronto bike lane removal crews, livestreams, traffic cameras and know-your-rights.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "dev:phone": "node tools/serve.mjs --host",
+    "check": "node tools/check.mjs",
+    "test": "node tools/check.mjs",
+    "release": "node tools/release.mjs",
+    "preview": "node tools/release.mjs --allow-no-moderators && node tools/serve.mjs --dist",
+    "images": "node tools/make-images.mjs",
+    "data:cameras": "python3 tools/update-cameras.py",
+    "data:basemap": "python3 tools/build-basemap.py"
+  }
+}

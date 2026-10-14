@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.bsky.app https://video.bsky.app https://i.ytimg.com https://static-cdn.jtvnw.net https://opendata.toronto.ca; connect-src 'self' https://api.bsky.app https://public.api.bsky.app https://nominatim.openstreetmap.org; frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://player.kick.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Bike Lane Watch TO</title>
+  <meta name="description" content="Live map of where bike lane removal crews are heading in Toronto, community livestreams, traffic cameras and legal help for demonstrators.">
+  <meta name="theme-color" content="#0f7b45">
+  <meta property="og:title" content="Bike Lane Watch TO">
+  <meta property="og:description" content="Where are the bike lane removal crews? Verified live map, livestreams, traffic cameras and know-your-rights for Toronto.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Map of Toronto with the Bloor, Yonge and University bike lanes highlighted">
+  <meta property="og:url" content="">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=11">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#map"><img src="icon.svg" alt="" width="28" height="28"><span data-site-name>Bike Lane Watch TO</span></a>
+    <button class="icon-btn" id="share-site" aria-label="Share this site">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+      <span>Share</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- ═════════════ MAP ═════════════ -->
+    <section class="panel panel-map" id="panel-map" role="tabpanel" aria-labelledby="tab-map">
+      <div id="map-view"></div>
+      <div class="map-key" aria-hidden="true"><span><i class="k-w"></i>Removal now</span><span><i class="k-t"></i>Lanes at risk</span><span><i class="k-b"></i>Bike lanes</span></div>
+      <div class="map-chips">
+        <button class="chip" data-toggle="pending" aria-pressed="false">Unverified</button>
+        <button class="chip" data-toggle="cams" aria-pressed="false">📷 Cameras</button>
+      </div>
+      <button class="fab" data-action="report">＋ Report crew</button>
+      <div class="sheet" id="sheet">
+        <button class="sheet-handle" id="sheet-toggle" aria-expanded="false" aria-controls="sightings">
+          <span class="grip" aria-hidden="true"></span>
+          <span id="sheet-summary">Loading reports…</span>
+        </button>
+        <div class="side-tools">
+          <button class="btn btn-crew btn-block" data-action="report">＋ Report a crew</button>
+          <div class="side-toggles">
+            <button class="chip chip-sm" data-toggle="pending" aria-pressed="false">Show unverified</button>
+            <button class="chip chip-sm" data-toggle="cams" aria-pressed="false">📷 Traffic cameras</button>
+          </div>
+        </div>
+        <div class="sheet-body" id="sightings"></div>
+        <div class="legend small">
+          <span><i style="background:var(--crew)"></i>Verified</span>
+          <span><i class="dash"></i>Unverified</span>
+          <span><i style="background:var(--pending)"></i>Cleared</span>
+          <span><i style="background:var(--live)"></i>Live</span>
+          <span><i class="sm" style="background:var(--cam)"></i>Camera</span>
+          <span><i class="line works"></i>Removal underway</span>
+          <span><i class="line" style="background:var(--map-threat)"></i>Bike lanes at risk (Bill 212)</span>
+          <span><i class="line thin" style="background:var(--map-bike)"></i>Other bike lanes</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════ LIVE ═════════════ -->
+    <section class="panel scroll" id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden>
+      <div class="wrap live-wrap">
+        <div class="col col-streams">
+        <div class="panel-head">
+          <h1>Live</h1>
+          <button class="btn btn-live" id="open-live">🔴 Add a live feed</button>
+        </div>
+
+        <div class="row-head">
+          <h2>Community streams</h2>
+          <button class="chip chip-sm" data-toggle="pending" aria-pressed="false">Unverified</button>
+        </div>
+        <div id="streams" class="streams"></div>
+        </div>
+
+        <div class="col col-cams">
+
+        <div class="row-head">
+          <h2>Traffic cameras</h2>
+          <span class="muted small" id="cam-updated"></span>
+        </div>
+        <p class="muted small">City of Toronto cameras. Images refresh every minute.</p>
+        <div class="chips" id="cam-filters" role="group" aria-label="Filter cameras"></div>
+        <div id="cams" class="cam-grid"></div>
+        <button class="btn btn-ghost btn-block" id="cams-more" hidden>Show more cameras</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════════ INFO ═════════════ -->
+    <section class="panel scroll" id="panel-info" role="tabpanel" aria-labelledby="tab-info" hidden>
+      <div class="wrap info-wrap">
+        <aside class="info-side">
+        <div class="arm">
+          <p class="eyebrow">Write this on your arm</p>
+          <a class="arm-num" href="tel:18002650451">1-800-265-0451</a>
+          <p class="small">Legal Aid Ontario duty counsel (free). If you're arrested, say: <em>"I want to speak to duty counsel."</em> Police must let you.</p>
+        </div>
+        <div class="say">
+          <p class="eyebrow">If police stop you, say</p>
+          <p>"Am I being detained, or am I free to go?"</p>
+          <p>"I'm going to remain silent. I want to speak to a lawyer."</p>
+          <p>"I do not consent to a search."</p>
+        </div>
+
+        <h2>Legal help</h2>
+        <ul class="res">
+          <li><div><strong>Legal Aid Ontario: duty counsel</strong><span>Free legal advice if you're arrested or detained</span></div><a href="tel:18002650451">1-800-265-0451</a></li>
+          <li><div><strong>Legal Aid Ontario</strong><span>Applications and advice, Mon–Fri 8–5</span></div><a href="tel:18006688258">1-800-668-8258</a></li>
+          <li><div><strong>Law Society Referral Service</strong><span>Free 30-minute consult. Crisis line for people in custody, Mon–Fri 9–5</span></div><a href="tel:4169475255">416-947-5255</a></li>
+          <li><div><strong>Canadian Civil Liberties Association</strong><span>Protest rights guides</span></div><a href="https://ccla.org" target="_blank" rel="noopener">ccla.org</a></li>
+          <li><div><strong>Law Union of Ontario</strong><span>Activist-friendly lawyer referrals</span></div><a href="https://lawunion.ca" target="_blank" rel="noopener">lawunion.ca</a></li>
+          <li><div><strong>Steps to Justice</strong><span>Plain-language legal guides</span></div><a href="https://stepstojustice.ca" target="_blank" rel="noopener">stepstojustice.ca</a></li>
+          <li><div><strong>LECA</strong><span>Police conduct complaints</span></div><a href="https://leca.ca" target="_blank" rel="noopener">leca.ca</a></li>
+          <li><div><strong>Special Investigations Unit</strong><span>Serious injuries involving police</span></div><a href="https://www.siu.on.ca" target="_blank" rel="noopener">siu.on.ca</a></li>
+        </ul>
+        </aside>
+
+        <div class="info-main">
+
+        <h2>Know your rights</h2>
+        <p class="muted small">General information for Ontario. This is not legal advice.</p>
+        <div class="acc">
+          <details>
+            <summary>Before you go</summary>
+            <ul>
+              <li>Write the duty counsel number on your arm in permanent marker.</li>
+              <li>Lock your phone with a passcode and turn off face and fingerprint unlock. Turn on cloud backup so footage survives if your phone is seized.</li>
+              <li>Go with a buddy, set a check-in time, and bring water and any medication you need.</li>
+              <li>If you cycle there: the <em>Highway Traffic Act</em> requires you to give your correct name and address if police stop you for a traffic offence.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>At the site</summary>
+            <ul>
+              <li>The <em>Charter</em> (s. 2) protects peaceful assembly on public sidewalks and in public spaces, within limits.</li>
+              <li><strong>Stay outside fenced or coned work zones.</strong> Blocking vehicles or touching equipment can lead to charges like mischief or obstructing police.</li>
+              <li>If a court <strong>injunction</strong> covers the site, breaking it is contempt of court. Ask organizers whether one exists.</li>
+              <li>You can film police and public activity, as long as you don't interfere.</li>
+              <li>Leave the crews alone. They don't set the policy. Don't post close-ups of workers' faces.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>If police stop or question you</summary>
+            <ul>
+              <li>Ask <strong>"Am I being detained?"</strong> If not, ask <strong>"Am I free to go?"</strong> and calmly leave.</li>
+              <li>If you're detained, you have the right to know why (<em>Charter</em> s. 10(a)) and to speak to a lawyer without delay (s. 10(b)).</li>
+              <li>You have the right to remain silent. Usually you don't have to give your name, but if you're being ticketed, refusing can lead to arrest. Never give a false name.</li>
+              <li>Say <strong>"I do not consent to a search."</strong> If they search anyway, don't resist.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>If you're arrested</summary>
+            <ul>
+              <li><strong>Don't resist, run or argue</strong>, even if the arrest seems unfair. Resisting is a separate charge. Fight it later in court.</li>
+              <li>Say <strong>"I'm going to remain silent. I want to speak to a lawyer."</strong> Then stay silent.</li>
+              <li>Ask for <strong>duty counsel</strong>. It's free and private.</li>
+              <li>Don't discuss your case with police, other detainees or on jail phones.</li>
+              <li>Don't unlock your phone or share passwords.</li>
+              <li><strong>Don't sign anything you don't understand.</strong> Read any release conditions carefully, because breaking one is a criminal offence. Ask duty counsel first.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>After release, or if you witness an arrest</summary>
+            <ul>
+              <li>Write everything down right away: times, names, badge numbers and witnesses.</li>
+              <li>Photograph any injuries and get medical care.</li>
+              <li>If you witness an arrest, film from a distance and call out <strong>"What's your name? Who should we call?"</strong> Don't interfere physically.</li>
+              <li>Complaints about police conduct go to <a href="https://leca.ca" target="_blank" rel="noopener">LECA</a>, usually within 6 months.</li>
+            </ul>
+          </details>
+        </div>
+
+
+        <h2>About the removals</h2>
+        <ol class="timeline">
+          <li><b>Nov 2024</b><p>Ontario passes <strong>Bill 212</strong> (the <em>Reducing Gridlock, Saving You Time Act</em>). It orders the bike lanes on <strong>Bloor St, Yonge St and University Ave</strong> removed and replaced with car lanes, and requires provincial approval for new bike lanes that take away a car lane.</p></li>
+          <li><b>Jul 2025</b><p>Ruling on a challenge by Cycle Toronto and cyclists, represented by Ecojustice, the Ontario Superior Court finds the removals violate the <em>Charter</em>.</p></li>
+          <li><b>Aug 2026</b><p>The Ontario Court of Appeal overturns that ruling, clearing the way for removal.</p></li>
+          <li><b>Oct 13, 2026</b><p>Removal starts on <strong>Bloor St W in Etobicoke</strong>. Hundreds of people form a human chain, and the trucks leave without removing the lane.</p></li>
+          <li><b>Next</b><p>The province says the lanes are coming out, about 19 km across the three streets. Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada. Reports say larger removals may wait until spring 2027.</p></li>
+        </ol>
+        <p class="muted small">Updated Oct 14, 2026. Sources: <a href="https://cyclingmagazine.ca/sections/news/toronto-bike-lane-removal-delayed-for-now-after-protesters-block-construction-trucks/" target="_blank" rel="noopener">Canadian Cycling Magazine</a>, <a href="https://www.nationalobserver.com/2026/10/13/news/cyclists-court-battle-toronto-bike-lane-removals" target="_blank" rel="noopener">National Observer</a>, <a href="https://www.theglobeandmail.com/canada/toronto/article-toronto-bike-lanes-ford/" target="_blank" rel="noopener">Globe and Mail</a>, <a href="https://canada.constructconnect.com/dcn/news/infrastructure/2026/10/province-to-begin-removing-stretch-of-toronto-bike-lanes-next-week-after-court-win" target="_blank" rel="noopener">Daily Commercial News</a>.</p>
+        <ul class="res">
+          <li><div><strong>Cycle Toronto</strong><span>Leading the legal fight and campaign</span></div><a href="https://www.cycleto.ca" target="_blank" rel="noopener">cycleto.ca</a></li>
+          <li><div><strong>Ecojustice</strong><span>Lawyers on the Charter challenge</span></div><a href="https://ecojustice.ca" target="_blank" rel="noopener">ecojustice.ca</a></li>
+          <li><div><strong>Bells on Bloor</strong><span>Bloor St cycling advocates</span></div><a href="https://www.bellsonbloor.ca" target="_blank" rel="noopener">bellsonbloor.ca</a></li>
+        </ul>
+
+        <h2>How reports are verified</h2>
+        <p class="small">Anyone can report a crew or add a live feed by posting on Bluesky with <a class="tag" data-tag-link></a>. Volunteer moderators check the photos and video, then repost the ones they confirm. A repost marks the item <span class="pill pill-verified">Verified</span> here. There's no account system and no database: this site only reads public posts.</p>
+        <div id="mod-list" class="mod-list"></div>
+
+        <h2>Privacy</h2>
+        <ul class="plain small">
+          <li><strong>We store nothing about you.</strong> There are no accounts, no analytics and no cookies. A few preferences, like whether unverified reports are shown, stay in your own browser.</li>
+          <li>To show live information, your browser contacts <strong>Bluesky</strong> (reports), the <strong>City of Toronto</strong> (camera images) and, when you press play, <strong>YouTube, Twitch or Kick</strong>. Typing a street address in a report also asks <strong>OpenStreetMap's Nominatim</strong> for its location. Intersections are found on your device.</li>
+          <li>The map itself is served from this site, so no map company sees where you're looking.</li>
+          <li>The ◎ location button and "Use my location" never send your position anywhere. A report only includes your location if you choose to post it.</li>
+          <li><strong>Posting on Bluesky is public</strong> and tied to your account. If you live-stream, viewers can see where you are.</li>
+        </ul>
+
+        <p class="foot muted small">Volunteer-run. Reports may be incomplete or out of date. Map, cameras and bike network: City of Toronto Open Data, <a href="https://open.toronto.ca/open-data-license/" target="_blank" rel="noopener">Open Government Licence – Toronto</a>. Nothing here is legal advice.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <a href="#map" id="tab-map" role="tab" data-tab="map">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Map
+    </a>
+    <a href="#live" id="tab-live" role="tab" data-tab="live">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live<span class="badge" id="live-badge" hidden></span>
+    </a>
+    <a href="#info" id="tab-info" role="tab" data-tab="info">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0L7 7zM17 7l-3 7a3 3 0 0 0 6 0l-3-7zM8 21h8"/></svg>Rights &amp; info
+    </a>
+  </nav>
+
+  <!-- Report a crew -->
+  <dialog id="report-dialog" class="sheet-dialog">
+    <form id="report-form" class="form" autocomplete="off">
+      <div class="d-head"><h3>Report a crew</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+      <p class="muted small">We'll write the Bluesky post. Add photos or video in Bluesky before posting, and a moderator will verify it.</p>
+      <div class="r-cols">
+      <div class="r-fields">
+      <label>What's happening?
+        <select id="r-what">
+          <option>Crew removing lane</option>
+          <option>Crew/equipment staging</option>
+          <option>Bollards or curbs removed</option>
+          <option>Posted notice of upcoming work</option>
+        </select>
+      </label>
+      <label>Where? <input id="r-where" required placeholder="Bloor St W & Islington Ave" maxlength="80"></label>
+      <div class="two">
+        <label>Heading <input id="r-heading" placeholder="East (optional)" maxlength="40"></label>
+        <label>When <input id="r-when" type="datetime-local" required></label>
+      </div>
+      <label>Video link <input id="r-video" type="url" placeholder="https:// (optional)" maxlength="120"></label>
+      </div>
+      <div class="r-side">
+      <div class="pin">
+        <div id="pin-map"></div>
+        <div class="pin-row"><button type="button" class="btn btn-ghost btn-sm" id="use-location">📍 Use my location</button><span id="pin-readout" class="muted small">or tap the map</span></div>
+      </div>
+      <textarea id="r-preview" rows="6" readonly aria-label="Post preview"></textarea>
+      </div>
+      </div>
+      <div class="d-actions">
+        <button type="submit" class="btn btn-crew">Post on Bluesky</button>
+        <button type="button" class="btn btn-ghost" data-copy="r-preview">Copy</button>
+        <a class="btn btn-ghost" data-tip="r-preview" hidden>Email tip</a>
+      </div>
+      <p class="muted small">Film from the sidewalk, never inside the work zone, and blur workers' faces where you can.</p>
+    </form>
+  </dialog>
+
+  <!-- Add a live feed -->
+  <dialog id="live-dialog" class="sheet-dialog">
+    <form id="live-form" class="form" autocomplete="off">
+      <div class="d-head"><h3>🔴 Add a live feed</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+      <p class="muted small">Streaming on YouTube, Twitch, Kick, Instagram or TikTok? Paste the link and we'll write the Bluesky post. YouTube, Twitch and Kick streams play right on this site once a moderator verifies them.</p>
+      <label>Stream link <input id="l-url" type="url" required placeholder="https://youtube.com/live/…" maxlength="150"></label>
+      <label>Where are you? <input id="l-where" placeholder="Bloor St W & Islington Ave" maxlength="80"></label>
+      <div class="pin-row"><button type="button" class="btn btn-ghost btn-sm" id="l-locate">📍 Add my location</button><span id="l-readout" class="muted small"></span></div>
+      <textarea id="l-preview" rows="5" readonly aria-label="Post preview"></textarea>
+      <div class="d-actions">
+        <button type="submit" class="btn btn-live">Post on Bluesky</button>
+        <button type="button" class="btn btn-ghost" data-copy="l-preview">Copy</button>
+        <a class="btn btn-ghost" data-tip="l-preview" hidden>Email tip</a>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Camera viewer -->
+  <dialog id="cam-dialog" class="sheet-dialog">
+    <div class="form">
+      <div class="d-head"><h3 id="cam-title">Camera</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+      <img id="cam-img" alt="" class="cam-big">
+      <div class="d-actions">
+        <button class="btn btn-ghost btn-sm" id="cam-map">Show on map</button>
+        <button class="btn btn-ghost btn-sm" id="cam-share">Share</button>
+        <span class="muted small" id="cam-time"></span>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js?v=7"></script>
+  <script src="core.js?v=1"></script>
+  <script src="basemap.js?v=15"></script>
+  <script src="app.js?v=12"></script>
+</body>
+</html>
