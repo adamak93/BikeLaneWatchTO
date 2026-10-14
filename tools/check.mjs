@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Pre-deploy checks. Runs the site's own core.js and basemap.js under Node (no dependencies).
 //   node tools/check.mjs              # development: problems that would mislead visitors fail; setup gaps warn
-//   node tools/check.mjs --release    # also fails on setup gaps (no moderators) — used by tools/release.mjs
+//   node tools/check.mjs --release    # also fails on setup gaps (no trusted sources) — used by tools/release.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const SITE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'site');
 const RELEASE = process.argv.includes('--release');
-const ALLOW_NO_MODS = process.argv.includes('--allow-no-moderators');
+const ALLOW_NO_SOURCES = process.argv.includes('--allow-no-trusted-sources');
 const read = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
 const results = []; const warnings = [];
 const warn = (msg) => warnings.push(msg);
@@ -185,13 +185,14 @@ await test('Content-Security-Policy allows every service the code uses', () => {
 // ── Configuration ──
 await test('configuration is valid', () => {
   ok(/^[A-Za-z0-9_]+$/.test(C.HASHTAG), `HASHTAG "${C.HASHTAG}" must be letters/numbers only, no #`);
-  for (const h of C.MODERATORS) ok(/^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h), `moderator "${h}" doesn't look like a Bluesky handle`);
+  ok(!('MODERATORS' in C), 'MODERATORS was renamed to TRUSTED_SOURCES: move the handles there');
+  for (const h of C.TRUSTED_SOURCES) ok(/^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h), `trusted source "${h}" doesn't look like a Bluesky handle`);
   if (C.TIPS_EMAIL) ok(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(C.TIPS_EMAIL), `TIPS_EMAIL "${C.TIPS_EMAIL}" is not an email`);
   if (C.SITE_URL) ok(/^https:\/\/.+\/$/.test(C.SITE_URL), `SITE_URL must start with https:// and end with /`);
 });
-if (!C.MODERATORS.length) {
-  const msg = 'MODERATORS is empty: nothing can ever show as verified.';
-  if (RELEASE && !ALLOW_NO_MODS) results.push([false, 'moderators configured', `${msg} (add handles, or pass --allow-no-moderators for a soft launch)`]);
+if (!C.TRUSTED_SOURCES.length) {
+  const msg = 'TRUSTED_SOURCES is empty: nothing can ever show as verified.';
+  if (RELEASE && !ALLOW_NO_SOURCES) results.push([false, 'trusted sources configured', `${msg} (add handles, or pass --allow-no-trusted-sources for a soft launch)`]);
   else warn(msg);
 }
 if (!C.SITE_URL) warn('SITE_URL is empty: link previews (og:image) need your absolute address.');

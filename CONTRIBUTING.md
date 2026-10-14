@@ -14,7 +14,7 @@ npm run dev
 
 Then open:
 - **http://localhost:8000/?demo**: sample reports, a live stream and the active works stripe. A striped "SAMPLE DATA" bar marks it.
-- **http://localhost:8000/**: live data from Bluesky. With no `MODERATORS` set, everything shows as unverified, so tap **Unverified** to see it.
+- **http://localhost:8000/**: live data from Bluesky. With no `TRUSTED_SOURCES` set, everything shows as unverified, so tap **Unverified** to see it.
 
 `npm run dev` serves `site/` with caching turned off, so a page reload always picks up your edits. You can also use `python3 -m http.server 8000 --directory site`.
 
@@ -26,7 +26,7 @@ Then open:
 | `npm run dev:phone` | Same, but reachable from a phone on your Wi-Fi (prints the address) |
 | `npm run check` | All automated checks (also runs on GitHub for every push and pull request) |
 | `npm run preview` | Builds `dist/` exactly as it would be deployed and serves it |
-| `npm run release` | Checks, then builds `dist/` for deployment (needs `MODERATORS`) |
+| `npm run release` | Checks, then builds `dist/` for deployment (needs `TRUSTED_SOURCES`) |
 | `npm run images` | Re-renders `og.jpg` and the app icons (needs Chrome or Chromium) |
 | `npm run data:cameras` | Refreshes `cameras.json` from Toronto Open Data |
 | `npm run data:basemap` | Rebuilds `map/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
@@ -38,7 +38,7 @@ Then open:
 ```
 site/                 everything that gets deployed
   index.html          page structure and all text: rights, legal help, timeline, privacy
-  config.js           ← settings: hashtag, moderators, active works, map centre
+  config.js           ← settings: hashtag, trusted sources, active works, map centre
   core.js             pure logic: Bluesky post → report/stream, Toronto time, link safety (tested)
   app.js              UI: tabs, Bluesky polling, moderation, sheets, cameras, sharing
   basemap.js          the self-hosted SVG map: gestures, labels, markers, offline geocoding
@@ -47,7 +47,7 @@ site/                 everything that gets deployed
 tools/                dev server, checks, release, image and data builders
 ```
 
-**Data flow:** the browser searches Bluesky for posts with the hashtag and reads each moderator's feed. A moderator repost marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no server of ours anywhere.
+**Data flow:** the browser searches Bluesky for posts with the hashtag and reads each trusted source's feed. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no server of ours anywhere.
 
 ## Testing
 
@@ -73,13 +73,13 @@ Add a case there when you fix a parsing or geocoding bug.
 - **iOS Simulator** (Xcode): Safari in the simulator reaches `http://localhost:8000` directly. This is how pinch, pan and tap targets were tested.
 - **Android Emulator** (Android Studio): use `http://10.0.2.2:8000`.
 
-**The real Bluesky flow, without going public:** in your local `config.js`, set `HASHTAG` to something unique (for example `BLWtest` plus your initials) and `MODERATORS` to your own handle. Post from the site's **Report a crew** form, then repost as yourself to see it turn verified. Posts on Bluesky are public, so delete your test posts afterwards, and don't commit the test settings.
+**The real Bluesky flow, without going public:** in your local `config.js`, set `HASHTAG` to something unique (for example `BLWtest` plus your initials) and `TRUSTED_SOURCES` to your own handle. Post from the site's **Report a crew** form, then repost as yourself to see it turn verified. Posts on Bluesky are public, so delete your test posts afterwards, and don't commit the test settings.
 
 ## Forking for your own group or city
 
-**Use your own name, hashtag and moderators.** People make safety decisions based on what the site marks as verified, so a fork must never be mistaken for the original. The MIT license covers the code, not the name.
+**Use your own name, hashtag and trusted sources.** People make safety decisions based on what the site marks as verified, so a fork must never be mistaken for the original. The MIT license covers the code, not the name.
 
-1. **Settings:** in `site/config.js`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `MODERATORS`, `SITE_URL`, and optionally `TIPS_EMAIL`.
+1. **Settings:** in `site/config.js`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `SITE_URL`, and optionally `TIPS_EMAIL`.
 2. **Text:** in `site/index.html`, update the rights, legal help and removal timeline. Phone numbers and laws are Ontario-specific.
 3. **Images:** run `npm run images` so the preview card shows your name.
 4. **Deploy:** run `npm run release` and upload `dist/` to Netlify or Cloudflare Pages. For GitHub Pages, opt in to `.github/workflows/deploy-pages.yml`; see the comments at its top.
@@ -99,7 +99,7 @@ Add a case there when you fix a parsing or geocoding bug.
 - [ ] `npm run check` passes
 - [ ] Tried it at phone width and desktop width (and with `?demo`)
 - [ ] New outside services are added to the CSP in `index.html`
-- [ ] No test hashtag, test moderators or personal info in `config.js`
+- [ ] No test hashtag, test trusted sources or personal info in `config.js`
 
 ## License, data and attribution
 Code and text are [MIT](LICENSE). By contributing, you agree your contribution is released under the same license.

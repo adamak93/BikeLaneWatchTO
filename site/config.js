@@ -11,14 +11,16 @@ window.SITE_CONFIG = {
   // Hashtag people put in Bluesky posts to report crews or live feeds (no "#").
   HASHTAG: 'TOBikeLaneWatch',
 
-  // Bluesky handles of trusted moderators. A report or live feed only shows as
-  // VERIFIED once one of these accounts reposts it, quote-posts it, or posts
-  // it themselves with the hashtag. Keep this list small and use 2FA.
-  MODERATORS: [
-    // 'yourgroup.bsky.social',
+  // Trusted sources: Bluesky accounts whose word counts. A report or live feed only
+  // shows as VERIFIED once one of these accounts reposts it, quote-posts it, or posts
+  // it themselves with the hashtag. They're listed by name on the Rights & info tab,
+  // so get each account's OK first. Keep this list small.
+  TRUSTED_SOURCES: [
+    'cycletoronto.bsky.social',
+    'thebikinglawyer.bsky.social',
   ],
 
-  // Moderators quote-post a report with one of these tags to change its state.
+  // Trusted sources quote-post a report with one of these tags to change its state.
   CLEARED_TAG: 'cleared',       // crew has left / stream ended
   REJECT_TAG: 'notverified',    // hide from the unverified list
 
@@ -27,7 +29,7 @@ window.SITE_CONFIG = {
   LIVE_EXPIRE_HOURS: 8,     // hide live-feed posts this long after posting
   REFRESH_SECONDS: 120,
 
-  // Optional: email for tips from people without Bluesky. Moderators re-post them.
+  // Optional: email for tips from people without Bluesky. A trusted source re-posts them.
   TIPS_EMAIL: '',
 
   // Traffic-camera filter chips: label → regex matched against the camera name.

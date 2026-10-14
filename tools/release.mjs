@@ -4,7 +4,7 @@
 //   2. copies site/ → dist/
 //   3. stamps every asset URL with a content hash (?v=…) so browsers never run stale code
 //   4. writes absolute link-preview URLs from SITE_URL
-//   node tools/release.mjs [--allow-no-moderators]
+//   node tools/release.mjs [--allow-no-trusted-sources]
 // Upload dist/ to Netlify, Cloudflare Pages, GitHub Pages or any static host.
 import fs from 'node:fs';
 import path from 'node:path';

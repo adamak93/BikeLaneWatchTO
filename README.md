@@ -10,17 +10,17 @@
   - the full cycling network, with the Bill 212 lanes highlighted
   - offline intersection lookup
   - a hazard stripe for confirmed removal work (currently Bloor St W, Clissold Rd to Royal York Rd)
-- **Reports and livestreams** read live from Bluesky (`#TOBikeLaneWatch`), with moderator verification by repost. The read path was tested against real posts; posting still needs a real end-to-end test (see below).
+- **Reports and livestreams** read live from Bluesky (`#TOBikeLaneWatch`), verified when a trusted source reposts them. The read path was tested against real posts; posting still needs a real end-to-end test (see below).
 - **City of Toronto traffic cameras:** all 336, sorted by distance from active crews and works.
 - **Rights & info:** Ontario know-your-rights guidance, legal contacts, a removal timeline and a privacy statement.
-- **Production setup:** security policy, caching headers, link-preview image, app icons, and a release script that refuses to build without moderators.
+- **Production setup:** security policy, caching headers, link-preview image, app icons, and a release script that refuses to build without trusted sources.
 - **Tested** in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, taps, deep links, all three tabs.
 
 ### What's left
 
 **Blockers before launch** (need people):
-- [ ] **Moderators:** 2–4 trusted Bluesky accounts with two-factor login, added to `MODERATORS` in `site/config.js`. Until then nothing can show as verified.
-- [ ] **A real end-to-end test on Bluesky** using a throwaway hashtag: post a report and a livestream from the site, then repost, `#cleared` and `#notverified` it as a moderator, and check each result on a phone.
+- [ ] **Trusted sources:** `TRUSTED_SOURCES` in `site/config.js` is set to @cycletoronto and @thebikinglawyer. Get both accounts' OK before launch (they're named on the site), and explain the repost, `#cleared` and `#notverified` rules to them.
+- [ ] **A real end-to-end test on Bluesky** using a throwaway hashtag: post a report and a livestream from the site, then repost, `#cleared` and `#notverified` it as a trusted source, and check each result on a phone.
 - [ ] **Legal review:** a legal clinic reads the know-your-rights text. Confirm the duty counsel number's hours, which I couldn't verify, and which Bill 212 segments the map highlights.
 - [ ] **Domain and deploy:** set `SITE_URL` (and `TIPS_EMAIL` if wanted), then run `npm run release` and upload `dist/`.
 
@@ -91,12 +91,12 @@ Submissions go through Bluesky, so the site never stores anything:
 
 - **Report a crew:** ＋ Report crew → fill in the form → **Post on Bluesky**. The form opens the Bluesky composer with the text filled in, and the person adds photos or video there.
 - **Add a live feed:** Live tab → 🔴 Add a live feed → paste the stream link → **Post on Bluesky**.
-- **No Bluesky account?** Set `TIPS_EMAIL` and an "Email tip" button appears. Moderators re-post those tips themselves.
+- **No Bluesky account?** Set `TIPS_EMAIL` and an "Email tip" button appears. Trusted sources re-post those tips themselves.
 
-## Verification (moderators)
-Only the handles listed in `MODERATORS` in `config.js` can verify. On Bluesky:
+## Verification (trusted sources)
+Only the handles listed in `TRUSTED_SOURCES` in `config.js` can verify. On Bluesky:
 
-| Moderator does | Result |
+| Trusted source does | Result |
 |---|---|
 | Reposts the post | **Verified** |
 | Quote-posts it with a note | **Verified**, and the note is shown |
@@ -113,8 +113,8 @@ Unverified items are hidden unless a visitor taps **Unverified**. Crew sightings
 - Add `?demo` to any URL to see sample data.
 
 ## Launch checklist
-1. **Moderators:** add 2–4 trusted Bluesky handles to `MODERATORS` (turn on two-factor login for each).
-2. **End-to-end test** on a throwaway hashtag (change `HASHTAG`): post a report and a live link from the site, have a moderator repost, quote-post with `#cleared` and with `#notverified`, and check each result on a phone. Then switch the hashtag back.
+1. **Trusted sources:** confirm the accounts in `TRUSTED_SOURCES` have agreed, and know how reposts and the `#cleared` / `#notverified` tags work.
+2. **End-to-end test** on a throwaway hashtag (change `HASHTAG`): post a report and a live link from the site, have a trusted source repost, quote-post with `#cleared` and with `#notverified`, and check each result on a phone. Then switch the hashtag back.
 3. **Review:** a legal clinic reads the know-your-rights text; confirm phone numbers and the Bill 212 lanes highlighted on the map.
 4. **Domain:** set `SITE_URL` in `config.js` (and `TIPS_EMAIL` if you want email tips), then run `node tools/make-images.mjs` if you changed the name or the works.
 5. **Release:** `node tools/release.mjs` and upload `dist/`.
@@ -123,7 +123,7 @@ Unverified items are hidden unless a visitor taps **Unverified**. Crew sightings
 ```
 node tools/release.mjs        # runs every check, then builds dist/
 ```
-The release stops if anything fails, including having no moderators (use `--allow-no-moderators` for a soft launch). It stamps every file URL with a content hash, so visitors never get stale code after an update. No manual version bumps needed.
+The release stops if anything fails, including having no trusted sources (use `--allow-no-trusted-sources` for a soft launch). It stamps every file URL with a content hash, so visitors never get stale code after an update. No manual version bumps needed.
 
 - **Netlify Drop or Cloudflare Pages:** drag the `dist/` folder onto the page. Both apply `_headers` automatically.
 - **GitHub Pages:** publish `dist/`. The security policy lives in `index.html`, so it still applies; the caching headers don't.
@@ -160,4 +160,4 @@ The site finds the street between the two cross streets and draws a yellow-and-b
 - Tested in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, tap targets, deep links, camera tiles. Not yet tested on a physical Android phone.
 
 ## License
-Code and text: [MIT](LICENSE). City of Toronto data (map, bike network, traffic cameras) stays under the Open Government Licence – Toronto. See [NOTICE.md](NOTICE.md), which also asks forks to use their own name and moderators.
+Code and text: [MIT](LICENSE). City of Toronto data (map, bike network, traffic cameras) stays under the Open Government Licence – Toronto. See [NOTICE.md](NOTICE.md), which also asks forks to use their own name and trusted sources.

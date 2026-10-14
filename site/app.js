@@ -1,6 +1,6 @@
 /* Bike Lane Watch TO — fully static client. No accounts, no backend.
  *  • Crew reports + live feeds: public Bluesky posts tagged #HASHTAG
- *  • Verification: a moderator account reposts / quote-posts the report
+ *  • Verification: a trusted-source account reposts / quote-posts the report
  *  • Traffic cameras: City of Toronto Open Data (list in cameras.json, images live)
  *  • Tabs + deep links via the URL hash: #map, #live, #info, #map/<id>, #live/<id>, #cam/<id>
  */
@@ -43,10 +43,10 @@
     throw err;
   }
 
-  async function resolveModerators() {
-    if (!C.MODERATORS.length) return [];
-    try { return (await xrpc('app.bsky.actor.getProfiles', C.MODERATORS.map((h) => ['actors', h.replace(/^@/, '')]))).profiles; }
-    catch { return C.MODERATORS.map((h) => ({ handle: h.replace(/^@/, '') })); }
+  async function resolveTrustedSources() {
+    if (!C.TRUSTED_SOURCES.length) return [];
+    try { return (await xrpc('app.bsky.actor.getProfiles', C.TRUSTED_SOURCES.map((h) => ['actors', h.replace(/^@/, '')]))).profiles; }
+    catch { return C.TRUSTED_SOURCES.map((h) => ({ handle: h.replace(/^@/, '') })); }
   }
 
   // The logged-out API rejects `since`, so page by latest and stop at the cutoff.
@@ -67,13 +67,13 @@
     return out;
   }
 
-  async function readModeratorFeeds(mods) {
+  async function readTrustedFeeds(mods) {
     const verif = new Map(); const posts = new Map(); const standalone = []; const metaUris = new Set();
     const state = (uri) => { if (!verif.has(uri)) verif.set(uri, { verifiedBy: new Set(), notes: [], cleared: false, rejected: false }); return verif.get(uri); };
     await Promise.all(mods.map(async (m) => {
       let feed;
       try { feed = (await xrpc('app.bsky.feed.getAuthorFeed', { actor: m.did || m.handle, limit: '100', filter: 'posts_no_replies' })).feed; }
-      catch (e) { console.warn('Moderator feed failed', m.handle, e); return; }
+      catch (e) { console.warn('Trusted-source feed failed', m.handle, e); return; }
       for (const item of feed) {
         const p = item.post;
         if (item.reason?.$type === 'app.bsky.feed.defs#reasonRepost') {
@@ -112,7 +112,7 @@
     let searchFailed = false;
     const [tagged, feeds] = await Promise.all([
       searchTagged().catch((e) => { searchFailed = true; console.warn(e); return []; }),
-      readModeratorFeeds(mods),
+      readTrustedFeeds(mods),
     ]);
     const { verif, posts, standalone, metaUris } = feeds;
     const byUri = new Map();
@@ -167,7 +167,7 @@
 
   // ───────── State ─────────
   let items = [];
-  let moderators = [];
+  let trustedSources = [];
   let cams = [];
   const isWide = () => matchMedia('(min-width: 900px)').matches;
   const camPage = () => (isWide() ? 24 : 12);
@@ -488,11 +488,11 @@
   }
 
   // ───────── Info tab ─────────
-  function renderModerators() {
+  function renderTrustedSources() {
     const el = $('#mod-list');
-    el.innerHTML = moderators.length
-      ? moderators.map((m) => `<a class="mod" href="https://bsky.app/profile/${esc(m.handle)}" target="_blank" rel="noopener">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : '<i></i>'}@${esc(m.handle)}</a>`).join('')
-      : '<span class="muted small">No moderators set up yet.</span>';
+    el.innerHTML = trustedSources.length
+      ? trustedSources.map((m) => `<a class="mod" href="https://bsky.app/profile/${esc(m.handle)}" target="_blank" rel="noopener">${m.avatar ? `<img src="${esc(m.avatar)}" alt="">` : '<i></i>'}@${esc(m.handle)}</a>`).join('')
+      : '<span class="muted small">No trusted sources set up yet.</span>';
   }
 
   // ───────── Tabs & deep links ─────────
@@ -503,6 +503,11 @@
     const id = rest.length ? decodeURIComponent(rest.join('/')) : null;
     if (tab === 'cam') { showTab('live'); if (id) openCam(id); return; }
     showTab(['map', 'live', 'info'].includes(tab) ? tab : 'map');
+    if (currentTab === 'info') { // #info/<section-id> scrolls to that heading
+      pendingFocus = null;
+      if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+      return;
+    }
     pendingFocus = id ? { tab: currentTab, id } : null;
     applyFocus();
   }
@@ -585,7 +590,7 @@
     const now = Date.now();
     const base = { author: { handle: 'demo.bsky.social' }, url: 'https://bsky.app', media: { images: [], videos: [], links: [] }, notes: [], cleared: false, approx: false, verifiedBy: [], verified: false, stream: null, kind: 'sighting' };
     const mk = (o) => ({ ...base, created: o.when || new Date(now - 20 * 60e3), ...o });
-    const mod = ['demo-moderator.bsky.social'];
+    const mod = ['demo-source.bsky.social'];
     return [
       mk({ id: 'demo-1', where: 'Bloor St W & Islington Ave', what: 'Crew removing lane', heading: 'East toward Kipling', when: new Date(now - 35 * 60e3), coords: [43.64480, -79.52320], verified: true, verifiedBy: mod, text: '', notes: [{ by: mod[0], text: 'Confirmed with three photos. Two trucks and a skid steer.' }] }),
       mk({ id: 'demo-2', where: 'Bloor St W & Spadina Ave', what: 'Posted notice of upcoming work', when: new Date(now + 20 * 3600e3), coords: [43.66651, -79.40384], verified: true, verifiedBy: mod, text: '' }),
@@ -602,7 +607,7 @@
     try {
       if (DEMO) items = demoItems();
       else {
-        const { list, searchFailed } = await loadItems(moderators);
+        const { list, searchFailed } = await loadItems(trustedSources);
         items = list;
         if (searchFailed) toast("Couldn't reach Bluesky search");
       }
@@ -708,8 +713,8 @@
     route();
     loadWorks();
     const camsReady = loadCams().then(() => { if (prefs.cams) setCamLayer(true); if (currentTab === 'live') renderCams(); if (location.hash.startsWith('#cam/')) route(); });
-    moderators = DEMO ? [{ handle: 'demo-moderator.bsky.social' }] : await resolveModerators();
-    renderModerators();
+    trustedSources = DEMO ? [{ handle: 'demo-source.bsky.social' }] : await resolveTrustedSources();
+    renderTrustedSources();
     await refresh();
     await camsReady;
     setInterval(() => { if (!document.hidden) refresh(); }, C.REFRESH_SECONDS * 1000);

@@ -13,7 +13,7 @@
     "check": "node tools/check.mjs",
     "test": "node tools/check.mjs",
     "release": "node tools/release.mjs",
-    "preview": "node tools/release.mjs --allow-no-moderators && node tools/serve.mjs --dist",
+    "preview": "node tools/release.mjs --allow-no-trusted-sources && node tools/serve.mjs --dist",
     "images": "node tools/make-images.mjs",
     "data:cameras": "python3 tools/update-cameras.py",
     "data:basemap": "python3 tools/build-basemap.py"

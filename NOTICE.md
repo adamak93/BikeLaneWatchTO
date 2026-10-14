@@ -27,4 +27,4 @@ Notes on the camera feed:
 - **OpenStreetMap Nominatim:** used only when someone types a street address, rather than an intersection, into a report. Data © OpenStreetMap contributors, ODbL.
 
 ## Name
-The license covers the code, not the name. If you fork this, please **use your own name, hashtag and moderators**, so a copy can't be mistaken for the original's verified reports. Visitors make safety decisions based on what this site marks as verified.
+The license covers the code, not the name. If you fork this, please **use your own name, hashtag and trusted sources**, so a copy can't be mistaken for the original's verified reports. Visitors make safety decisions based on what this site marks as verified.
