@@ -1,8 +1,8 @@
 /* Bike Lane Watch TO — fully static client. No accounts, no backend.
- *  • Crew reports + live feeds: public Bluesky posts tagged #HASHTAG
+ *  • Crew reports: public Bluesky posts tagged #HASHTAG
  *  • Verification: a trusted-source account reposts / quote-posts the report
  *  • Traffic cameras: City of Toronto Open Data (list in cameras.json, images live)
- *  • Tabs + deep links via the URL hash: #map, #live, #info, #map/<id>, #live/<id>, #cam/<id>
+ *  • Tabs + deep links via the URL hash: #map, #info, #map/<id>, #cam/<id>
  */
 (() => {
   'use strict';
@@ -170,21 +170,12 @@
   let trustedSources = [];
   let cams = [];
   const isWide = () => matchMedia('(min-width: 900px)').matches;
-  const camPage = () => (isWide() ? 24 : 12);
-  let camFilter = null;
-  let camFilterChosen = false; // until the visitor picks a chip, follow the data (prefer "Near crews")
-  let camLimit = camPage();
   let works = []; // confirmed removal work (config.ACTIVE_WORKS), placed on the street network
-  let map; let camsDrawn = false; let pinMap; let pinMarker; let pin = null; let livePin = null;
+  let map; let camsDrawn = false; let pinMap; let pinMarker; let pin = null;
   const markers = new Map();
   const prefs = { pending: store.get('pref:pending', false), cams: store.get('pref:cams', false) };
 
   function statusOf(s) {
-    if (s.kind === 'live') {
-      if (Date.now() - s.created.getTime() > C.LIVE_EXPIRE_HOURS * 3600e3) return 'expired';
-      if (s.cleared) return 'cleared';
-      return s.verified ? 'live' : 'pending';
-    }
     const age = Date.now() - s.when.getTime();
     if (age > C.EXPIRE_HOURS * 3600e3) return 'expired';
     if (s.cleared) return 'cleared';
@@ -196,11 +187,11 @@
   function titleOf(s) {
     if (s.where) return s.where;
     const l = firstLine(s.text);
-    return l ? (l.length > 70 ? `${l.slice(0, 68)}…` : l) : (s.kind === 'live' ? 'Live stream' : 'Location not given');
+    return l ? (l.length > 70 ? `${l.slice(0, 68)}…` : l) : 'Location not given';
   }
   const PILL = {
     active: ['pill-verified', 'Verified'], upcoming: ['pill-upcoming', 'Verified · upcoming'], pending: ['pill-pending', 'Unverified'],
-    cleared: ['pill-cleared', 'Cleared'], live: ['pill-live', 'LIVE · verified'],
+    cleared: ['pill-cleared', 'Cleared'],
   };
   const pill = (st) => `<span class="pill ${PILL[st][0]}">${PILL[st][1]}</span>`;
 
@@ -228,15 +219,15 @@
     for (const s of items.filter(visible)) {
       if (!s.coords) continue;
       const st = statusOf(s);
-      const color = st === 'live' ? cssVar('--live') : st === 'pending' || st === 'cleared' ? cssVar('--pending') : cssVar('--crew');
+      const color = st === 'pending' || st === 'cleared' ? cssVar('--pending') : cssVar('--crew');
       const m = map.marker('items', s.coords, {
         r: st === 'pending' ? 9 : 12, fill: color, stroke: color, strokeWidth: 3,
         fillOpacity: st === 'pending' ? 0.15 : st === 'cleared' ? 0.35 : 0.85, dash: st === 'pending' ? '4 4' : null,
-      }).bindPopup(`<div class="pop-t">${s.kind === 'live' ? '🔴 ' : ''}${esc(titleOf(s))}</div><div>${PILL[st][1]} · ${esc(relTime(s.kind === 'live' ? s.created : s.when))}</div>${s.kind === 'live' ? `<a href="#live/${encodeURIComponent(s.id)}">Watch stream →</a>` : ''}`);
+      }).bindPopup(`<div class="pop-t">${esc(titleOf(s))}</div><div>${PILL[st][1]} · ${esc(relTime(s.when))}</div>`);
       m.bindTooltip(titleOf(s));
       m.on('click', () => highlight(s.id));
       markers.set(s.id, m);
-      if (s.kind === 'sighting') pts.push(s.coords);
+      pts.push(s.coords);
     }
     if (pts.length) works.forEach((w) => pts.push(...w.latlngs));
     if (pts.length && !map.userMoved) {
@@ -281,7 +272,6 @@
         .on('click', () => highlight(w.id));
     }
     renderSheet();
-    if (currentTab === 'live') renderCams();
     applyFocus();
   }
   function worksCard(w) {
@@ -341,11 +331,10 @@
   }
   function renderSheet() {
     const order = { active: 0, upcoming: 1, pending: 2, cleared: 3 };
-    const list = items.filter((s) => s.kind === 'sighting' && visible(s))
+    const list = items.filter(visible)
       .sort((a, b) => order[statusOf(a)] - order[statusOf(b)] || (statusOf(a) === 'upcoming' ? a.when - b.when : b.when - a.when));
-    const verified = items.filter((s) => s.kind === 'sighting' && ['active', 'upcoming'].includes(statusOf(s))).length;
-    const pending = items.filter((s) => s.kind === 'sighting' && statusOf(s) === 'pending').length;
-    const lives = items.filter((s) => s.kind === 'live' && statusOf(s) === 'live').length;
+    const verified = items.filter((s) => ['active', 'upcoming'].includes(statusOf(s))).length;
+    const pending = items.filter((s) => statusOf(s) === 'pending').length;
     let summary;
     if (works.length) { // keep it to one line on phones
       summary = `🚧 ${works.length} removal${works.length > 1 ? 's' : ''} underway · ${verified ? `${verified} verified` : 'no crew reports'}${pending ? ` · ${pending} unverified` : ''}`;
@@ -355,11 +344,8 @@
         : pending ? `No verified crews · ${pending} unverified` : 'No crews reported right now';
     }
     $('#sheet-summary').textContent = summary;
-    const strip = lives ? `<a class="live-strip" href="#live">🔴 ${lives} live stream${lives > 1 ? 's' : ''} now <span>Watch →</span></a>` : '';
     const empty = !list.length ? `<div class="empty">No ${prefs.pending ? '' : 'verified '}crew reports right now.<br>Seen a crew? Tap <b>＋ Report crew</b>.${!prefs.pending && pending ? `<br><button class="btn btn-ghost btn-sm" data-show-pending style="margin-top:8px">Show ${pending} unverified</button>` : ''}</div>` : '';
-    $('#sightings').innerHTML = works.map(worksCard).join('') + strip + empty + list.map(sightingCard).join('');
-    const badge = $('#live-badge');
-    badge.hidden = !lives; badge.textContent = lives;
+    $('#sightings').innerHTML = works.map(worksCard).join('') + empty + list.map(sightingCard).join('');
   }
   function highlight(id) {
     $$('.focused').forEach((e) => e.classList.remove('focused'));
@@ -378,102 +364,16 @@
     $('#sheet-toggle').setAttribute('aria-expanded', o);
   }
 
-  // ───────── Live tab: streams ─────────
-  function streamCard(s) {
-    const st = statusOf(s);
-    const sv = s.stream;
-    const thumb = sv.thumb || s.media.images[0]?.thumb || '';
-    const player = sv.kind === 'embed'
-      ? `<button class="player" data-play="${esc(s.id)}" aria-label="Play ${esc(sv.host)} stream">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" data-hide-on-error>` : ''}<span class="play-btn">▶</span><span class="host">${esc(sv.host)}</span></button>`
-      : `<a class="player" href="${esc(sv.url)}" target="_blank" rel="noopener">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" data-hide-on-error>` : ''}<span class="play-btn">↗</span><span class="host">Watch on ${esc(sv.host)}</span></a>`;
-    return `
-      <article class="card item stream ${st}" data-id="${esc(s.id)}">
-        ${player}
-        <div class="body">
-          <div class="i-top"><div>${pill(st)}<div class="i-title">${esc(titleOf(s))}</div></div><span class="small muted">${esc(relTime(s.created))}</span></div>
-          ${s.notes.map((n) => `<div class="i-note"><b>@${esc(n.by)}:</b> ${esc(n.text)}</div>`).join('')}
-          <div class="i-by">${s.verified ? `Verified by ${s.verifiedBy.map((h) => `@${esc(h)}`).join(', ')}` : 'Unverified, so treat with caution'} · streamer @${esc(s.author.handle)}</div>
-          <div class="i-actions">
-            ${s.coords ? `<a class="btn btn-ghost btn-sm" href="#map/${encodeURIComponent(s.id)}">📍 Map</a>` : ''}
-            <button class="btn btn-ghost btn-sm" data-share="live" data-id="${esc(s.id)}">Share</button>
-            <a class="btn btn-ghost btn-sm" href="${esc(sv.url)}" target="_blank" rel="noopener">${esc(sv.host)} ↗</a>
-          </div>
-        </div>
-      </article>`;
-  }
-  function renderStreams() {
-    const list = items.filter((s) => s.kind === 'live' && visible(s)).sort((a, b) => (statusOf(a) === 'live' ? 0 : 1) - (statusOf(b) === 'live' ? 0 : 1) || b.created - a.created);
-    const pending = items.filter((s) => s.kind === 'live' && statusOf(s) === 'pending').length;
-    $('#streams').innerHTML = list.length ? list.map(streamCard).join('')
-      : `<div class="empty">No ${prefs.pending ? '' : 'verified '}live streams right now.<br>Streaming from a site? Tap <b>🔴 Add a live feed</b>.${!prefs.pending && pending ? `<br><button class="btn btn-ghost btn-sm" data-show-pending style="margin-top:8px">Show ${pending} unverified</button>` : ''}</div>`;
-  }
-  function play(id) {
-    const s = items.find((x) => x.id === id);
-    const btn = document.querySelector(`[data-play="${CSS.escape(id)}"]`);
-    if (!s || !btn) return;
-    const f = document.createElement('iframe');
-    f.src = s.stream.embed;
-    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    f.allowFullscreen = true;
-    f.title = `${s.stream.host} live stream`;
-    btn.replaceWith(f);
-  }
-
-  // ───────── Live tab: traffic cameras ─────────
-  const km = (a, b) => {
-    const R = 6371; const r = Math.PI / 180;
-    const dLat = (b[0] - a[0]) * r; const dLng = (b[1] - a[1]) * r;
-    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(x));
-  };
-  function kmToLine(p, line) { // distance from a point to a polyline (local flat approximation, fine at city scale)
-    const kx = 111.32 * Math.cos((p[0] * Math.PI) / 180); const ky = 110.54;
-    let best = Infinity;
-    for (let i = 1; i < line.length; i++) {
-      const ax = (line[i - 1][1] - p[1]) * kx; const ay = (line[i - 1][0] - p[0]) * ky;
-      const bx = (line[i][1] - p[1]) * kx; const by = (line[i][0] - p[0]) * ky;
-      const dx = bx - ax; const dy = by - ay; const L = dx * dx + dy * dy;
-      const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
-      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
-    }
-    return line.length === 1 ? km(p, line[0]) : best;
-  }
+  // ───────── Traffic cameras ─────────
   async function loadCams() {
     try {
       const d = await (await fetch('cameras.json')).json();
-      cams = d.cameras.map(([id, lat, lng, name]) => ({
-        id, lat, lng, name, groups: Object.entries(C.CAMERA_GROUPS).filter(([, re]) => new RegExp(re, 'i').test(name)).map(([k]) => k),
-      }));
+      cams = d.cameras.map(([id, lat, lng, name]) => ({ id, lat, lng, name }));
     } catch (e) { console.warn('cameras.json failed', e); }
   }
-  function nearCams() {
-    const hot = items.filter((s) => s.coords && ['active', 'upcoming', 'live'].includes(statusOf(s))).map((s) => s.coords);
-    if (!hot.length && !works.length) return [];
-    const dist = (c) => Math.min(...hot.map((h) => km(h, [c.lat, c.lng])), ...works.map((w) => kmToLine([c.lat, c.lng], w.latlngs)));
-    return cams.map((c) => ({ ...c, dist: dist(c) }))
-      .filter((c) => c.dist <= C.CAMERA_NEAR_KM).sort((a, b) => a.dist - b.dist);
-  }
-  function renderCams() {
-    if (!cams.length) { $('#cams').innerHTML = '<div class="empty">Camera list unavailable.</div>'; return; }
-    const near = nearCams();
-    const groups = [['near', `Near crews (${near.length})`], ...Object.keys(C.CAMERA_GROUPS).map((g) => [g, `${g} (${cams.filter((c) => c.groups.includes(g)).length})`]), ['all', `All (${cams.length})`]];
-    if (!camFilterChosen || (camFilter === 'near' && !near.length)) camFilter = near.length ? 'near' : Object.keys(C.CAMERA_GROUPS)[0];
-    $('#cam-filters').innerHTML = groups.filter(([g]) => g !== 'near' || near.length)
-      .map(([g, label]) => `<button class="chip" data-camfilter="${esc(g)}" aria-pressed="${g === camFilter}">${esc(label)}</button>`).join('');
-    const list = camFilter === 'near' ? near : camFilter === 'all' ? cams : cams.filter((c) => c.groups.includes(camFilter));
-    $('#cams').innerHTML = list.slice(0, camLimit).map((c) => `
-      <button class="cam" data-cam="${c.id}">
-        <img src="${CAM_IMG(c.id)}" data-camimg="${c.id}" alt="Traffic camera: ${esc(c.name)}" loading="lazy" width="320" height="240">
-        <span>${esc(c.name)}${c.dist != null ? ` <span class="dist">· ${c.dist < 1 ? `${Math.round(c.dist * 1000)} m` : `${c.dist.toFixed(1)} km`}</span>` : ''}</span>
-      </button>`).join('');
-    $('#cams-more').hidden = list.length <= camLimit;
-    $('#cam-updated').textContent = `Updated ${fmtTime(new Date())}`;
-  }
   function refreshCamImages() {
-    $$('[data-camimg]').forEach((img) => { img.src = CAM_IMG(img.dataset.camimg); });
     const big = $('#cam-img');
     if ($('#cam-dialog').open && big.dataset.id) { big.src = CAM_IMG(big.dataset.id); $('#cam-time').textContent = `Refreshed ${fmtTime(new Date())}`; }
-    if (currentTab === 'live') $('#cam-updated').textContent = `Updated ${fmtTime(new Date())}`;
   }
   function openCam(id) {
     const c = cams.find((x) => String(x.id) === String(id));
@@ -501,8 +401,8 @@
   function route() {
     const [tab, ...rest] = location.hash.slice(1).split('/');
     const id = rest.length ? decodeURIComponent(rest.join('/')) : null;
-    if (tab === 'cam') { showTab('live'); if (id) openCam(id); return; }
-    showTab(['map', 'live', 'info'].includes(tab) ? tab : 'map');
+    if (tab === 'cam') { showTab('map'); if (id) openCam(id); return; }
+    showTab(tab === 'info' ? 'info' : 'map');
     if (currentTab === 'info') { // #info/<section-id> scrolls to that heading
       pendingFocus = null;
       if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
@@ -513,12 +413,11 @@
   }
   function showTab(tab) {
     currentTab = tab;
-    for (const t of ['map', 'live', 'info']) {
+    for (const t of ['map', 'info']) {
       $(`#panel-${t}`).hidden = t !== tab;
       $(`#tab-${t}`).setAttribute('aria-selected', t === tab);
     }
     if (tab === 'map') requestAnimationFrame(() => map.invalidateSize());
-    if (tab === 'live') { renderCams(); refreshCamImages(); }
   }
   function applyFocus() {
     if (!pendingFocus) return;
@@ -528,9 +427,7 @@
     pendingFocus = null;
     if (tab === 'map') {
       focusOnMap(s);
-      if (s.kind !== 'live') highlight(s.id);
-    } else if (tab === 'live') {
-      requestAnimationFrame(() => highlight(s.id));
+      highlight(s.id);
     }
   }
 
@@ -545,15 +442,8 @@
     if (v('#r-video')) lines.push(v('#r-video'));
     return lines.join('\n');
   }
-  function buildLive() {
-    const v = (id) => $(id).value.trim();
-    const lines = [`🔴 LIVE at a bike lane removal #${TAG}`, `Live: ${v('#l-url') || '…'}`];
-    if (v('#l-where')) lines.push(`Where: ${v('#l-where')}`);
-    if (livePin) lines.push(`GPS: ${livePin[0].toFixed(5)},${livePin[1].toFixed(5)}`);
-    return lines.join('\n');
-  }
-  const previews = { 'r-preview': buildReport, 'l-preview': buildLive };
-  function updatePreviews() { $('#r-preview').value = buildReport(); $('#l-preview').value = buildLive(); }
+  const previews = { 'r-preview': buildReport };
+  function updatePreviews() { $('#r-preview').value = buildReport(); }
   function postToBluesky(text) {
     if (graphemes(text) > 300) { toast('Too long for Bluesky (300 characters)'); return; }
     window.open(`https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
@@ -595,7 +485,6 @@
       mk({ id: 'demo-1', where: 'Bloor St W & Islington Ave', what: 'Crew removing lane', heading: 'East toward Kipling', when: new Date(now - 35 * 60e3), coords: [43.64480, -79.52320], verified: true, verifiedBy: mod, text: '', notes: [{ by: mod[0], text: 'Confirmed with three photos. Two trucks and a skid steer.' }] }),
       mk({ id: 'demo-2', where: 'Bloor St W & Spadina Ave', what: 'Posted notice of upcoming work', when: new Date(now + 20 * 3600e3), coords: [43.66651, -79.40384], verified: true, verifiedBy: mod, text: '' }),
       mk({ id: 'demo-3', where: 'University Ave & Dundas St W', what: 'Crew/equipment staging', when: new Date(now - 10 * 60e3), coords: [43.65500, -79.38870], text: '' }),
-      mk({ id: 'demo-live-1', kind: 'live', where: 'Bloor St W & Islington Ave', coords: [43.64530, -79.52200], verified: true, verifiedBy: mod, text: '🔴 LIVE', created: new Date(now - 25 * 60e3), when: new Date(now - 25 * 60e3), stream: { kind: 'link', host: 'YouTube', url: 'https://www.youtube.com/' } }),
     ];
   }
 
@@ -608,7 +497,7 @@
       if (DEMO) items = demoItems();
       else {
         const { list, searchFailed } = await loadItems(trustedSources);
-        items = list;
+        items = list.filter((s) => s.kind !== 'live'); // livestream posts: feature parked on the feature/live-tab branch
         if (searchFailed) toast("Couldn't reach Bluesky search");
       }
       renderAll();
@@ -622,8 +511,6 @@
   function renderAll() {
     renderSheet();
     renderMarkers();
-    renderStreams();
-    if (currentTab === 'live') renderCams();
   }
   let geocoding = false;
   async function geocodeMissing() {
@@ -651,10 +538,8 @@
     $$('[data-tag-link]').forEach((a) => { a.textContent = `#${TAG}`; a.href = `https://bsky.app/hashtag/${encodeURIComponent(TAG)}`; a.target = '_blank'; a.rel = 'noopener'; });
     syncToggles();
 
-    $('#share-site').addEventListener('click', () => share(C.SITE_NAME, linkTo(currentTab), 'Where are the bike lane removal crews in Toronto? Verified live map, streams and know-your-rights.'));
+    $('#share-site').addEventListener('click', () => share(C.SITE_NAME, linkTo(currentTab), 'Where are the bike lane removal crews in Toronto? Verified live map, traffic cameras and know-your-rights.'));
     $('#sheet-toggle').addEventListener('click', () => { if (!isWide()) toggleSheet(); });
-    $('#open-live').addEventListener('click', () => { $('#live-dialog').showModal(); updatePreviews(); });
-    $('#cams-more').addEventListener('click', () => { camLimit += camPage(); renderCams(); });
 
     document.addEventListener('click', (e) => {
       const t = e.target;
@@ -663,14 +548,11 @@
       const sh = t.closest('[data-share]');
       if (sh) {
         const s = findAny(sh.dataset.id);
-        if (s) share(s.latlngs ? `🚧 Bike lane removal underway: ${s.title}` : `${s.kind === 'live' ? '🔴 Live: ' : 'Bike lane crew: '}${titleOf(s)}`, linkTo(`${sh.dataset.share}/${encodeURIComponent(s.id)}`));
+        if (s) share(s.latlngs ? `🚧 Bike lane removal underway: ${s.title}` : `Bike lane crew: ${titleOf(s)}`, linkTo(`${sh.dataset.share}/${encodeURIComponent(s.id)}`));
         return;
       }
       const tg = t.closest('[data-toggle]'); if (tg) { if (tg.dataset.toggle === 'cams') setCamLayer(!prefs.cams); else setPending(!prefs.pending); return; }
       if (t.closest('[data-action="report"]')) { openReport(); return; }
-      const pl = t.closest('[data-play]'); if (pl) { play(pl.dataset.play); return; }
-      const cf = t.closest('[data-camfilter]'); if (cf) { camFilter = cf.dataset.camfilter; camFilterChosen = true; camLimit = camPage(); renderCams(); return; }
-      const cam = t.closest('[data-cam]'); if (cam) { openCam(cam.dataset.cam); return; }
       if (t.closest('[data-show-pending]')) { setPending(true); return; }
       const cp = t.closest('[data-copy]');
       if (cp) { const text = previews[cp.dataset.copy](); navigator.clipboard?.writeText(text).then(() => toast('Copied'), () => toast('Copy failed')); return; }
@@ -679,14 +561,12 @@
       const close = t.closest('[data-close]'); if (close) close.closest('dialog')?.close();
     });
     $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
-    $('#cam-dialog').addEventListener('close', () => { if (location.hash.startsWith('#cam/')) history.replaceState(null, '', '#live'); });
+    $('#cam-dialog').addEventListener('close', () => { if (location.hash.startsWith('#cam/')) history.replaceState(null, '', '#map'); });
     if (C.TIPS_EMAIL) $$('[data-tip]').forEach((a) => { a.hidden = false; });
 
-    $$('#report-form input, #report-form select, #live-form input').forEach((el) => el.addEventListener('input', updatePreviews));
+    $$('#report-form input, #report-form select').forEach((el) => el.addEventListener('input', updatePreviews));
     $('#report-form').addEventListener('submit', (e) => { e.preventDefault(); postToBluesky(buildReport()); });
-    $('#live-form').addEventListener('submit', (e) => { e.preventDefault(); postToBluesky(buildLive()); });
     $('#use-location').addEventListener('click', () => locate((ll) => { setPin(ll); pinMap.flyTo(ll, 17); }, $('#pin-readout')));
-    $('#l-locate').addEventListener('click', () => locate((ll) => { livePin = ll; $('#l-readout').textContent = `📍 ${ll[0].toFixed(4)}, ${ll[1].toFixed(4)}`; updatePreviews(); }, $('#l-readout')));
 
     const list = $('#sightings');
     list.addEventListener('mouseover', (e) => { const c = e.target.closest('[data-id]'); if (c) overlayFor(c.dataset.id)?.openTooltip(); });
@@ -698,7 +578,6 @@
       if (s) { highlight(s.id); focusOnMap(s); }
     });
 
-    document.addEventListener('error', (e) => { if (e.target.matches?.('img[data-hide-on-error]')) e.target.remove(); }, true);
     window.addEventListener('hashchange', route);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); refreshCamImages(); } });
   }
@@ -712,13 +591,13 @@
     initMap();
     route();
     loadWorks();
-    const camsReady = loadCams().then(() => { if (prefs.cams) setCamLayer(true); if (currentTab === 'live') renderCams(); if (location.hash.startsWith('#cam/')) route(); });
+    const camsReady = loadCams().then(() => { if (prefs.cams) setCamLayer(true); if (location.hash.startsWith('#cam/')) route(); });
     trustedSources = DEMO ? [{ handle: 'demo-source.bsky.social' }] : await resolveTrustedSources();
     renderTrustedSources();
     await refresh();
     await camsReady;
     setInterval(() => { if (!document.hidden) refresh(); }, C.REFRESH_SECONDS * 1000);
-    setInterval(() => { if (!document.hidden && (currentTab === 'live' || $('#cam-dialog').open)) refreshCamImages(); }, 60000);
+    setInterval(() => { if (!document.hidden && $('#cam-dialog').open) refreshCamImages(); }, 60000);
   }
 
   main();

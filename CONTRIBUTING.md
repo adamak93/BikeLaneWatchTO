@@ -13,7 +13,7 @@ npm run dev
 ```
 
 Then open:
-- **http://localhost:8000/?demo**: sample reports, a live stream and the active works stripe. A striped "SAMPLE DATA" bar marks it.
+- **http://localhost:8000/?demo**: sample reports and the active works stripe. A striped "SAMPLE DATA" bar marks it.
 - **http://localhost:8000/**: live data from Bluesky. With no `TRUSTED_SOURCES` set, everything shows as unverified, so tap **Unverified** to see it.
 
 `npm run dev` serves `site/` with caching turned off, so a page reload always picks up your edits. You can also use `python3 -m http.server 8000 --directory site`.
@@ -64,7 +64,7 @@ tools/                dev server, checks, release, image and data builders
 Add a case there when you fix a parsing or geocoding bug.
 
 **In a browser:**
-- `?demo` covers every state (verified, upcoming, unverified, cleared, live, active works) without touching Bluesky.
+- `?demo` covers every state (verified, upcoming, unverified, cleared, active works) without touching Bluesky.
 - Resize across 900px to check both the phone and desktop layouts. Browser dev tools' device mode is fine for layout, but not for touch.
 
 **On a phone:**

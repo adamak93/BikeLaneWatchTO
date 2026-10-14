@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.bsky.app https://video.bsky.app https://i.ytimg.com https://static-cdn.jtvnw.net https://opendata.toronto.ca; connect-src 'self' https://api.bsky.app https://public.api.bsky.app https://nominatim.openstreetmap.org; frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://player.kick.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Bike Lane Watch TO</title>
-  <meta name="description" content="Live map of where bike lane removal crews are heading in Toronto, community livestreams, traffic cameras and legal help for demonstrators.">
+  <meta name="description" content="Live map of where bike lane removal crews are heading in Toronto, traffic cameras and legal help for demonstrators.">
   <meta name="theme-color" content="#0f7b45">
   <meta property="og:title" content="Bike Lane Watch TO">
-  <meta property="og:description" content="Where are the bike lane removal crews? Verified live map, livestreams, traffic cameras and know-your-rights for Toronto.">
+  <meta property="og:description" content="Where are the bike lane removal crews? Verified live map, traffic cameras and know-your-rights for Toronto.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.jpg">
   <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <header class="top">
@@ -61,41 +61,10 @@
           <span><i style="background:var(--crew)"></i>Verified</span>
           <span><i class="dash"></i>Unverified</span>
           <span><i style="background:var(--pending)"></i>Cleared</span>
-          <span><i style="background:var(--live)"></i>Live</span>
           <span><i class="sm" style="background:var(--cam)"></i>Camera</span>
           <span><i class="line works"></i>Removal underway</span>
           <span><i class="line" style="background:var(--map-threat)"></i>Bike lanes at risk (Bill 212)</span>
           <span><i class="line thin" style="background:var(--map-bike)"></i>Other bike lanes</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═════════════ LIVE ═════════════ -->
-    <section class="panel scroll" id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden>
-      <div class="wrap live-wrap">
-        <div class="col col-streams">
-        <div class="panel-head">
-          <h1>Live</h1>
-          <button class="btn btn-live" id="open-live">🔴 Add a live feed</button>
-        </div>
-
-        <div class="row-head">
-          <h2>Community streams</h2>
-          <button class="chip chip-sm" data-toggle="pending" aria-pressed="false">Unverified</button>
-        </div>
-        <div id="streams" class="streams"></div>
-        </div>
-
-        <div class="col col-cams">
-
-        <div class="row-head">
-          <h2>Traffic cameras</h2>
-          <span class="muted small" id="cam-updated"></span>
-        </div>
-        <p class="muted small">City of Toronto cameras. Images refresh every minute.</p>
-        <div class="chips" id="cam-filters" role="group" aria-label="Filter cameras"></div>
-        <div id="cams" class="cam-grid"></div>
-        <button class="btn btn-ghost btn-block" id="cams-more" hidden>Show more cameras</button>
         </div>
       </div>
     </section>
@@ -106,8 +75,8 @@
         <aside class="info-side">
         <div class="arm">
           <p class="eyebrow">Write this on your arm</p>
-          <a class="arm-num" href="tel:18002650451">1-800-265-0451</a>
-          <p class="small">Legal Aid Ontario duty counsel (free). If you're arrested, say: <em>"I want to speak to duty counsel."</em> Police must let you.</p>
+          <a class="arm-num" href="tel:+14168336137">416-833-6137</a>
+          <p class="small">Movement Defence Committee: legal support for protesters. If you're arrested, say: <em>"I want to speak to a lawyer."</em> Police must give you the chance to call one without delay: this line, your own lawyer, or free duty counsel (1-800-265-0451).</p>
         </div>
         <div class="say">
           <p class="eyebrow">If police stop you, say</p>
@@ -118,6 +87,7 @@
 
         <h2>Legal help</h2>
         <ul class="res">
+          <li><div><strong>Movement Defence Committee</strong><span>Legal support for people arrested at protests</span></div><a href="tel:+14168336137">416-833-6137</a></li>
           <li><div><strong>Legal Aid Ontario: duty counsel</strong><span>Free legal advice if you're arrested or detained</span></div><a href="tel:18002650451">1-800-265-0451</a></li>
           <li><div><strong>Legal Aid Ontario</strong><span>Applications and advice, Mon–Fri 8–5</span></div><a href="tel:18006688258">1-800-668-8258</a></li>
           <li><div><strong>Law Society Referral Service</strong><span>Free 30-minute consult. Crisis line for people in custody, Mon–Fri 9–5</span></div><a href="tel:4169475255">416-947-5255</a></li>
@@ -159,7 +129,7 @@
           <details>
             <summary>Before you go</summary>
             <ul>
-              <li>Write the duty counsel number on your arm in permanent marker.</li>
+              <li>Write the Movement Defence Committee number (416-833-6137) on your arm in permanent marker.</li>
               <li>Lock your phone with a passcode and turn off face and fingerprint unlock. Turn on cloud backup so footage survives if your phone is seized.</li>
               <li>Go with a buddy, set a check-in time, and bring water and any medication you need.</li>
               <li>If you cycle there: the <em>Highway Traffic Act</em> requires you to give your correct name and address if police stop you for a traffic offence.</li>
@@ -189,10 +159,10 @@
             <ul>
               <li><strong>Don't resist, run or argue</strong>, even if the arrest seems unfair. Resisting is a separate charge. Fight it later in court.</li>
               <li>Say <strong>"I'm going to remain silent. I want to speak to a lawyer."</strong> Then stay silent.</li>
-              <li>Ask for <strong>duty counsel</strong>. It's free and private.</li>
+              <li>Ask to call a lawyer: the <strong>Movement Defence Committee</strong>, your own lawyer, or <strong>duty counsel</strong> (free). The call is private.</li>
               <li>Don't discuss your case with police, other detainees or on jail phones.</li>
               <li>Don't unlock your phone or share passwords.</li>
-              <li><strong>Don't sign anything you don't understand.</strong> Read any release conditions carefully, because breaking one is a criminal offence. Ask duty counsel first.</li>
+              <li><strong>Don't sign anything you don't understand.</strong> Read any release conditions carefully, because breaking one is a criminal offence. Ask a lawyer first.</li>
             </ul>
           </details>
           <details>
@@ -223,18 +193,18 @@
         </ul>
 
         <h2>How reports are verified</h2>
-        <p class="small">Anyone can report a crew or add a live feed by posting on Bluesky with <a class="tag" data-tag-link></a>. When one of the trusted sources below reposts or quote-posts it, it shows as <span class="pill pill-verified">Verified</span> here. Everything else stays marked unverified. There's no account system and no database: this site only reads public posts.</p>
+        <p class="small">Anyone can report a crew by posting on Bluesky with <a class="tag" data-tag-link></a>. When one of the trusted sources below reposts or quote-posts it, it shows as <span class="pill pill-verified">Verified</span> here. Everything else stays marked unverified. There's no account system and no database: this site only reads public posts.</p>
         <p class="res-group">Trusted sources</p>
         <div id="mod-list" class="mod-list"></div>
 
         <h2>Privacy</h2>
         <ul class="plain small">
           <li><strong>We store nothing about you.</strong> There are no accounts, no analytics and no cookies. A few preferences, like whether unverified reports are shown, stay in your own browser.</li>
-          <li>To show live information, your browser contacts <strong>Bluesky</strong> (reports), the <strong>City of Toronto</strong> (camera images) and, when you press play, <strong>YouTube, Twitch or Kick</strong>. Typing a street address in a report also asks <strong>OpenStreetMap's Nominatim</strong> for its location. Intersections are found on your device.</li>
+          <li>To show live information, your browser contacts <strong>Bluesky</strong> (reports) and the <strong>City of Toronto</strong> (camera images). Typing a street address in a report also asks <strong>OpenStreetMap's Nominatim</strong> for its location. Intersections are found on your device.</li>
           <li>The map itself is served from this site, so no map company sees where you're looking.</li>
           <li>Links under "Get involved" open Action Network, Google Sheets, Instagram, Reddit and Telegram, which have their own privacy policies. Nothing loads from them until you tap.</li>
           <li>The ◎ location button and "Use my location" never send your position anywhere. A report only includes your location if you choose to post it.</li>
-          <li><strong>Posting on Bluesky is public</strong> and tied to your account. If you live-stream, viewers can see where you are.</li>
+          <li><strong>Posting on Bluesky is public</strong> and tied to your account.</li>
         </ul>
 
         <p class="foot muted small">Volunteer-run. Reports may be incomplete or out of date. Map, cameras and bike network: City of Toronto Open Data, <a href="https://open.toronto.ca/open-data-license/" target="_blank" rel="noopener">Open Government Licence – Toronto</a>. Nothing here is legal advice.</p>
@@ -246,9 +216,6 @@
   <nav class="tabs" role="tablist" aria-label="Sections">
     <a href="#map" id="tab-map" role="tab" data-tab="map">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Map
-    </a>
-    <a href="#live" id="tab-live" role="tab" data-tab="live">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live<span class="badge" id="live-badge" hidden></span>
     </a>
     <a href="#info" id="tab-info" role="tab" data-tab="info">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0L7 7zM17 7l-3 7a3 3 0 0 0 6 0l-3-7zM8 21h8"/></svg>Rights &amp; info
@@ -294,23 +261,6 @@
     </form>
   </dialog>
 
-  <!-- Add a live feed -->
-  <dialog id="live-dialog" class="sheet-dialog">
-    <form id="live-form" class="form" autocomplete="off">
-      <div class="d-head"><h3>🔴 Add a live feed</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
-      <p class="muted small">Streaming on YouTube, Twitch, Kick, Instagram or TikTok? Paste the link and we'll write the Bluesky post. YouTube, Twitch and Kick streams play right on this site once a trusted source reposts them.</p>
-      <label>Stream link <input id="l-url" type="url" required placeholder="https://youtube.com/live/…" maxlength="150"></label>
-      <label>Where are you? <input id="l-where" placeholder="Bloor St W & Islington Ave" maxlength="80"></label>
-      <div class="pin-row"><button type="button" class="btn btn-ghost btn-sm" id="l-locate">📍 Add my location</button><span id="l-readout" class="muted small"></span></div>
-      <textarea id="l-preview" rows="5" readonly aria-label="Post preview"></textarea>
-      <div class="d-actions">
-        <button type="submit" class="btn btn-live">Post on Bluesky</button>
-        <button type="button" class="btn btn-ghost" data-copy="l-preview">Copy</button>
-        <a class="btn btn-ghost" data-tip="l-preview" hidden>Email tip</a>
-      </div>
-    </form>
-  </dialog>
-
   <!-- Camera viewer -->
   <dialog id="cam-dialog" class="sheet-dialog">
     <div class="form">
@@ -326,9 +276,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=7"></script>
+  <script src="config.js?v=8"></script>
   <script src="core.js?v=1"></script>
   <script src="basemap.js?v=15"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

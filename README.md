@@ -5,12 +5,12 @@
 ### Where things stand
 
 **Built and tested**
-- **The site:** a three-tab, phone-first static site (Map, Live, Rights & info) with a separate desktop layout. No accounts, no backend, no tracking.
+- **The site:** a two-tab, phone-first static site (Map, Rights & info) with a separate desktop layout. No accounts, no backend, no tracking.
 - **Self-hosted vector map** of every Toronto street (about 255 KB, cached after the first visit):
   - the full cycling network, with the Bill 212 lanes highlighted
   - offline intersection lookup
   - a hazard stripe for confirmed removal work (currently Bloor St W, Clissold Rd to Royal York Rd)
-- **Reports and livestreams** read live from Bluesky (`#TOBikeLaneWatch`), verified when a trusted source reposts them. The read path was tested against real posts; posting still needs a real end-to-end test (see below).
+- **Reports** read live from Bluesky (`#TOBikeLaneWatch`), verified when a trusted source reposts them. The read path was tested against real posts; posting still needs a real end-to-end test (see below).
 - **City of Toronto traffic cameras:** all 336, sorted by distance from active crews and works.
 - **Rights & info:** Ontario know-your-rights guidance, legal contacts, a removal timeline and a privacy statement.
 - **Production setup:** security policy, caching headers, link-preview image, app icons, and a release script that refuses to build without trusted sources.
@@ -20,7 +20,7 @@
 
 **Blockers before launch** (need people):
 - [ ] **Trusted sources:** `TRUSTED_SOURCES` in `site/config.js` is set to @cycletoronto and @thebikinglawyer. Get both accounts' OK before launch (they're named on the site), and explain the repost, `#cleared` and `#notverified` rules to them.
-- [ ] **A real end-to-end test on Bluesky** using a throwaway hashtag: post a report and a livestream from the site, then repost, `#cleared` and `#notverified` it as a trusted source, and check each result on a phone.
+- [ ] **A real end-to-end test on Bluesky** using a throwaway hashtag: post a report from the site, then repost, `#cleared` and `#notverified` it as a trusted source, and check each result on a phone.
 - [ ] **Legal review:** a legal clinic reads the know-your-rights text. Confirm the duty counsel number's hours, which I couldn't verify, and which Bill 212 segments the map highlights.
 - [ ] **Domain and deploy:** set `SITE_URL` (and `TIPS_EMAIL` if wanted), then run `npm run release` and upload `dist/`.
 
@@ -38,18 +38,16 @@
 
 ---
 
-A lightweight, mobile-first static site with three tabs:
+A lightweight, mobile-first static site with two tabs:
 
 | Tab | What's on it |
 |---|---|
 | **Map** | Verified crew locations from Bluesky. Toggles for unverified reports and City traffic cameras. A ＋ Report crew button |
-| **Live** | Community livestreams (YouTube, Twitch and Kick play in the page; Instagram, TikTok and others link out) plus City of Toronto traffic cameras, sorted by distance from active crews |
 | **Rights & info** | Duty counsel number, know-your-rights, legal help, a timeline of the removals, and how verification works |
 
 **Phones** get a bottom tab bar, a pull-up crew list and full-screen sheets. **Desktop (900px and wider)** gets its own layout:
 - tabs move into the header
 - the map gets a docked sidebar, where hovering a report highlights its marker and clicking it flies the map there
-- Live shows streams beside a camera wall, and each column scrolls on its own
 - Rights & info keeps the emergency number and legal contacts in a sticky left column
 - the report form is two columns
 
@@ -68,7 +66,7 @@ Forking it, testing on a phone, or contributing? See [CONTRIBUTING.md](CONTRIBUT
 site/
   index.html            all content (rights, legal, removal timeline)
   styles.css            mobile-first styles, light + dark
-  app.js                Bluesky reader, verification, map, streams, cameras, tab routing
+  app.js                Bluesky reader, verification, map, cameras, tab routing
   core.js               pure logic (post parsing, stream detection, Toronto time), shared with the checks
   basemap.js            the SVG map: pan/pinch/zoom, street labels, markers, popups, offline intersection lookup
   map/core.json         main roads, collectors, water, rail, cycling network (~89 KB gzipped, drawn first)
@@ -90,7 +88,6 @@ tools/build-basemap.py   rebuilds map/*.json from Toronto Open Data (Centreline 
 Submissions go through Bluesky, so the site never stores anything:
 
 - **Report a crew:** ＋ Report crew → fill in the form → **Post on Bluesky**. The form opens the Bluesky composer with the text filled in, and the person adds photos or video there.
-- **Add a live feed:** Live tab → 🔴 Add a live feed → paste the stream link → **Post on Bluesky**.
 - **No Bluesky account?** Set `TIPS_EMAIL` and an "Email tip" button appears. Trusted sources re-post those tips themselves.
 
 ## Verification (trusted sources)
@@ -100,21 +97,21 @@ Only the handles listed in `TRUSTED_SOURCES` in `config.js` can verify. On Blues
 |---|---|
 | Reposts the post | **Verified** |
 | Quote-posts it with a note | **Verified**, and the note is shown |
-| Quote-posts it with `#cleared` | **Cleared** (crew gone or stream over) |
+| Quote-posts it with `#cleared` | **Cleared** (crew gone) |
 | Quote-posts it with `#notverified` | Hidden from the unverified list |
 | Posts their own report with the hashtag | **Verified**. Quote or link the original (news, video) as evidence |
 
-Unverified items are hidden unless a visitor taps **Unverified**. Crew sightings expire 36 hours after their time, and live posts after 8 hours (both set in `config.js`).
+Unverified items are hidden unless a visitor taps **Unverified**. Crew sightings expire 36 hours after their time (set in `config.js`).
 
 ## Sharing
 - **Share** in the header uses the phone's native share sheet, or copies the link on desktop.
-- Every crew, stream and camera has its own link: `#map/<id>`, `#live/<id>`, `#cam/8052`.
-- Tabs are links too: `#map`, `#live`, `#info`.
+- Every crew and camera has its own link: `#map/<id>`, `#cam/8052`.
+- Tabs are links too: `#map`, `#info`.
 - Add `?demo` to any URL to see sample data.
 
 ## Launch checklist
 1. **Trusted sources:** confirm the accounts in `TRUSTED_SOURCES` have agreed, and know how reposts and the `#cleared` / `#notverified` tags work.
-2. **End-to-end test** on a throwaway hashtag (change `HASHTAG`): post a report and a live link from the site, have a trusted source repost, quote-post with `#cleared` and with `#notverified`, and check each result on a phone. Then switch the hashtag back.
+2. **End-to-end test** on a throwaway hashtag (change `HASHTAG`): post a report from the site, have a trusted source repost, quote-post with `#cleared` and with `#notverified`, and check each result on a phone. Then switch the hashtag back.
 3. **Review:** a legal clinic reads the know-your-rights text; confirm phone numbers and the Bill 212 lanes highlighted on the map.
 4. **Domain:** set `SITE_URL` in `config.js` (and `TIPS_EMAIL` if you want email tips), then run `node tools/make-images.mjs` if you changed the name or the works.
 5. **Release:** `node tools/release.mjs` and upload `dist/`.
@@ -153,8 +150,7 @@ The site finds the street between the two cross streets and draws a yellow-and-b
 - Have a legal clinic look over the know-your-rights text, and re-check phone numbers now and then.
 
 ## Notes
-- Twitch embeds only work on the domain the site is served from, which happens automatically. A YouTube channel's `/@name/live` link can't be embedded, so it links out. Paste the `youtube.com/live/<id>` link instead.
-- The City's camera images are about 110 KB each, so the Live tab loads 12 at a time, lazy-loads them, and only refreshes while the tab is open.
+- **Livestreams are parked.** The old Live tab (community livestreams + a traffic camera wall) lives on the `feature/live-tab` branch. `core.js` still parses stream posts, but the site drops them for now.
 - Nominatim is only used when someone types a street address rather than an intersection, which keeps its traffic low.
 - Moderation guideline: don't verify posts that identify individual workers or show their faces.
 - Tested in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, tap targets, deep links, camera tiles. Not yet tested on a physical Android phone.

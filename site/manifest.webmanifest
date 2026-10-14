@@ -1,7 +1,7 @@
 {
   "name": "Bike Lane Watch TO",
   "short_name": "Lane Watch",
-  "description": "Verified map of bike lane removal crews in Toronto, livestreams, traffic cameras and know-your-rights.",
+  "description": "Verified map of bike lane removal crews in Toronto, traffic cameras and know-your-rights.",
   "start_url": "./#map",
   "display": "standalone",
   "background_color": "#f5f3ec",
