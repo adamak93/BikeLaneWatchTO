@@ -1,6 +1,9 @@
-/* Bike Lane Watch TO — fully static client. No accounts, no backend.
+/* Bike Lane Watch TO — static client. No accounts, no database.
+ *  • Live data: /api/status from the site's Cloudflare Worker (worker/index.js), refreshed on a timer.
+ *    If it's missing or stale, the page reads Bluesky directly instead.
  *  • Crew reports: public Bluesky posts tagged #HASHTAG
  *  • Verification: a trusted-source account reposts / quote-posts the report
+ *  • Removal work: City of Toronto road-restriction permits (via the Worker) + config.ACTIVE_WORKS
  *  • Traffic cameras: City of Toronto Open Data (list in cameras.json, images live)
  *  • Tabs + deep links via the URL hash: #map, #info, #map/<id>, #cam/<id>
  */
@@ -9,9 +12,7 @@
 
   const C = window.SITE_CONFIG;
   const TAG = C.HASHTAG.replace(/^#/, '');
-  const TAG_LC = TAG.toLowerCase();
   const DEMO = new URLSearchParams(location.search).has('demo');
-  const BSKY = ['https://api.bsky.app/xrpc', 'https://public.api.bsky.app/xrpc'];
   const BOX = { s: 43.55, n: 43.90, w: -79.70, e: -79.05 };
   const BASEMAP_VERSION = '2026-10-14d'; // bump after re-running tools/build-basemap.py
   const CAM_IMG = (id) => `https://opendata.toronto.ca/transportation/tmc/rescucameraimages/CameraImages/loc${id}.jpg?t=${Math.floor(Date.now() / 60000)}`;
@@ -25,118 +26,12 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const {
-    esc, safeUrl, toLocalInput, torontoToDate, fmtDate, fmtTime, relTime, recOf, optedOut, tagsOf, quotedRecord, postUrl, toItem,
+    esc, safeUrl, toLocalInput, torontoToDate, fmtDate, fmtTime, relTime,
   } = window.BLWCore;
-  const hasTag = (p, tag = TAG_LC) => window.BLWCore.hasTag(p, tag);
 
   // ───────── Bluesky ─────────
-  async function xrpc(method, params) {
-    const qs = new URLSearchParams(params).toString();
-    let err;
-    for (const base of BSKY) {
-      try {
-        const r = await fetch(`${base}/${method}?${qs}`);
-        if (r.ok) return await r.json();
-        err = new Error(`${method}: HTTP ${r.status}`);
-      } catch (e) { err = e; }
-    }
-    throw err;
-  }
-
-  async function resolveTrustedSources() {
-    if (!C.TRUSTED_SOURCES.length) return [];
-    try { return (await xrpc('app.bsky.actor.getProfiles', C.TRUSTED_SOURCES.map((h) => ['actors', h.replace(/^@/, '')]))).profiles; }
-    catch { return C.TRUSTED_SOURCES.map((h) => ({ handle: h.replace(/^@/, '') })); }
-  }
-
-  // The logged-out API rejects `since`, so page by latest and stop at the cutoff.
-  const newerThan = (p, cutoff) => new Date(recOf(p).createdAt || p.indexedAt).getTime() >= cutoff;
-  async function searchTagged() {
-    const cutoff = Date.now() - C.LOOKBACK_HOURS * 3600e3;
-    const out = [];
-    let cursor;
-    for (let page = 0; page < 3; page++) {
-      const p = { q: `#${TAG}`, sort: 'latest', limit: '100' };
-      if (cursor) p.cursor = cursor;
-      const d = await xrpc('app.bsky.feed.searchPosts', p);
-      const posts = d.posts || [];
-      out.push(...posts.filter((x) => newerThan(x, cutoff)));
-      cursor = d.cursor;
-      if (!cursor || posts.length < 100 || !posts.every((x) => newerThan(x, cutoff))) break;
-    }
-    return out;
-  }
-
-  async function readTrustedFeeds(mods) {
-    const verif = new Map(); const posts = new Map(); const standalone = []; const metaUris = new Set();
-    const state = (uri) => { if (!verif.has(uri)) verif.set(uri, { verifiedBy: new Set(), notes: [], cleared: false, rejected: false }); return verif.get(uri); };
-    await Promise.all(mods.map(async (m) => {
-      let feed;
-      try { feed = (await xrpc('app.bsky.feed.getAuthorFeed', { actor: m.did || m.handle, limit: '100', filter: 'posts_no_replies' })).feed; }
-      catch (e) { console.warn('Trusted-source feed failed', m.handle, e); return; }
-      for (const item of feed) {
-        const p = item.post;
-        if (item.reason?.$type === 'app.bsky.feed.defs#reasonRepost') {
-          if (hasTag(p)) { state(p.uri).verifiedBy.add(m.handle); posts.set(p.uri, p); }
-          continue;
-        }
-        if (!hasTag(p)) continue;
-        const q = quotedRecord(p.embed);
-        if (q && hasTag(q)) {
-          metaUris.add(p.uri);
-          const s = state(q.uri);
-          const tags = tagsOf(p);
-          const note = (recOf(p).text || '').replace(new RegExp(`#(${TAG}|${C.CLEARED_TAG}|${C.REJECT_TAG})\\b`, 'gi'), '').trim();
-          if (tags.has(C.REJECT_TAG.toLowerCase())) { s.rejected = true; continue; }
-          if (tags.has(C.CLEARED_TAG.toLowerCase())) s.cleared = true;
-          s.verifiedBy.add(m.handle);
-          if (note) s.notes.push({ by: m.handle, text: note });
-        } else {
-          standalone.push({ post: p, by: m.handle, evidence: q });
-        }
-      }
-    }));
-    return { verif, posts, standalone, metaUris };
-  }
-
-  async function fetchPosts(uris) {
-    const out = [];
-    for (let i = 0; i < uris.length; i += 25) {
-      try { out.push(...(await xrpc('app.bsky.feed.getPosts', uris.slice(i, i + 25).map((u) => ['uris', u]))).posts); }
-      catch (e) { console.warn('getPosts failed', e); }
-    }
-    return out;
-  }
-
-  async function loadItems(mods) {
-    let searchFailed = false;
-    const [tagged, feeds] = await Promise.all([
-      searchTagged().catch((e) => { searchFailed = true; console.warn(e); return []; }),
-      readTrustedFeeds(mods),
-    ]);
-    const { verif, posts, standalone, metaUris } = feeds;
-    const byUri = new Map();
-    for (const p of tagged) {
-      if (metaUris.has(p.uri) || optedOut(p.author)) continue;
-      const q = quotedRecord(p.embed);
-      if (q && hasTag(q)) continue; // commentary on another report
-      byUri.set(p.uri, p);
-    }
-    posts.forEach((p, uri) => byUri.set(uri, p));
-    (await fetchPosts([...verif.keys()].filter((u) => !byUri.has(u)))).forEach((p) => byUri.set(p.uri, p));
-
-    const list = standalone.map((s) => toItem(s.post, { verifiedBy: [s.by], evidence: s.evidence }));
-    const standaloneUris = new Set(standalone.map((s) => s.post.uri));
-    const modDids = new Set(mods.map((m) => m.did).filter(Boolean));
-    for (const [uri, p] of byUri) {
-      if (standaloneUris.has(uri)) continue;
-      if (modDids.has(p.author.did) && !verif.has(uri)) continue;
-      const v = verif.get(uri);
-      if (v?.rejected && !v.verifiedBy.size) continue;
-      list.push(toItem(p, v ? { verifiedBy: [...v.verifiedBy], notes: v.notes, cleared: v.cleared } : {}));
-    }
-    return { list, searchFailed };
-  }
+  // Read straight from Bluesky only when the Worker's /api/status isn't available (see refresh()).
+  const { resolveTrustedSources, loadItems } = window.BLWBluesky.create(C, window.BLWCore);
 
   // ───────── Geocoding (cached, rate-limited) ─────────
   const geoCache = store.get('geo:v2', {});
@@ -170,7 +65,8 @@
   let trustedSources = [];
   let cams = [];
   const isWide = () => matchMedia('(min-width: 900px)').matches;
-  let works = []; // confirmed removal work (config.ACTIVE_WORKS), placed on the street network
+  let works = []; // removal work: City permits (from the Worker) + config.ACTIVE_WORKS, placed on the street network
+  let permits = []; // latest City permits from /api/status
   let map; let camsDrawn = false; let pinMap; let pinMarker; let pin = null;
   const markers = new Map();
   const prefs = { pending: store.get('pref:pending', false), cams: store.get('pref:cams', false) };
@@ -229,7 +125,7 @@
       markers.set(s.id, m);
       pts.push(s.coords);
     }
-    if (pts.length) works.forEach((w) => pts.push(...w.latlngs));
+    if (pts.length) works.filter((w) => w.status === 'active').forEach((w) => pts.push(...w.latlngs));
     if (pts.length && !map.userMoved) {
       const wide = isWide(); // mobile: keep markers clear of the chips and the peeking sheet
       map.fitBounds(pts, { paddingTopLeft: wide ? [60, 60] : [40, 70], paddingBottomRight: wide ? [60, 60] : [40, 100], maxZoom: 15 });
@@ -252,38 +148,75 @@
   function flyTo(coords, zoom = 16) { map.userMoved = true; map.flyTo(coords, zoom); }
 
   // ───────── Active works (confirmed removals) ─────────
-  const fmtDay = (ymd) => (ymd ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(torontoToDate(ymd, '12:00')) : '');
+  // Dates are 'YYYY-MM-DD' (config.js) or ISO timestamps (City permits).
+  const dayOf = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? torontoToDate(v, '12:00') : new Date(v));
+  const fmtDay = (v) => (v ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(dayOf(v)) : '');
+  const sameStretch = (a, b) => {
+    const n = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return n(a.street) === n(b.street) && [n(a.from), n(a.to)].sort().join('|') === [n(b.from), n(b.to)].sort().join('|');
+  };
   const todayToronto = () => toLocalInput(new Date()).slice(0, 10);
+  function worksStatus(w) {
+    if (!w.permit) { // config.js: whole days
+      const today = todayToronto();
+      return w.end && w.end < today ? 'ended' : w.start && w.start > today ? 'planned' : 'active';
+    }
+    const now = Date.now();
+    if (w.status === 'ended' || (w.end && Date.parse(w.end) < now)) return 'ended';
+    return w.start && Date.parse(w.start) > now ? 'planned' : 'active';
+  }
+  const WORKS = {
+    active: { pill: '<span class="pill pill-works">🚧 Removal underway</span>', line: 'vm-works', when: (w) => (w.start ? `since ${fmtDay(w.start)}` : '') },
+    planned: { pill: '<span class="pill pill-planned">🚧 Scheduled</span>', line: 'vm-works vm-planned', when: (w) => `starts ${fmtDay(w.start)}` },
+    ended: { pill: '<span class="pill pill-cleared">Permit ended</span>', line: 'vm-ended', when: (w) => (w.end ? `ended ${fmtDay(w.end)}` : '') },
+  };
+  const permitLine = (w) => (w.permit ? `City permit${w.start ? `: ${fmtDay(w.start)}${w.end ? ` – ${fmtDay(w.end)}` : ''}` : ''}${w.contractor ? ` · ${w.contractor}` : ''}` : '');
+  let worksGen = 0;
   async function loadWorks() {
-    const today = todayToronto();
-    const placed = await Promise.all((C.ACTIVE_WORKS || []).map(async (w, i) => {
-      if (w.end && w.end < today) return null;
-      const latlngs = await VectorMap.streetBetween(w.street, w.from, w.to).catch(() => null);
-      if (!latlngs) { console.warn('ACTIVE_WORKS: could not find', `${w.street} between ${w.from} and ${w.to}`); return null; }
-      return { ...w, id: `works-${i + 1}`, title: w.title || `${w.street}: ${w.from} to ${w.to}`, latlngs };
+    const gen = ++worksGen; // a newer call (fresh permits) wins over one still placing streets
+    const manual = (C.ACTIVE_WORKS || []).map((w, i) => ({ ...w, id: `works-${i + 1}`, title: w.title || `${w.street}: ${w.from} to ${w.to}` }));
+    // A hand-entered stretch that matches a City permit becomes one entry: the permit's dates and
+    // shape, plus the hand-written details and news link.
+    const merged = permits.map((p) => {
+      const m = manual.find((w) => sameStretch(w, p));
+      return m ? { ...p, details: m.details || p.details, news: m.source, title: m.title || p.title } : p;
+    });
+    const all = [...merged, ...manual.filter((w) => !permits.some((p) => sameStretch(w, p)))];
+    const placed = await Promise.all(all.map(async (w) => {
+      const status = worksStatus(w);
+      if (status === 'ended' && !w.permit) return null; // hand-entered work just disappears after `end`
+      const latlngs = w.latlngs?.length > 1 ? w.latlngs : await VectorMap.streetBetween(w.street, w.from, w.to).catch(() => null);
+      if (!latlngs) { console.warn('Removal work: could not find', `${w.street} between ${w.from} and ${w.to}`); return null; }
+      return { ...w, status, latlngs };
     }));
-    works = placed.filter(Boolean);
+    if (gen !== worksGen) return;
+    const order = { active: 0, planned: 1, ended: 2 };
+    works = placed.filter(Boolean).sort((a, b) => order[a.status] - order[b.status]);
     map.clearLayer('works');
     for (const w of works) {
-      const src = safeUrl(w.source);
-      w.line = map.polyline('works', w.latlngs, { className: 'vm-works' })
-        .bindTooltip(`🚧 ${w.title}`)
-        .bindPopup(() => `<div class="pop-t">🚧 Removal underway</div><div>${esc(w.title)}</div>${w.start ? `<div class="small muted">Since ${esc(fmtDay(w.start))}</div>` : ''}${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">Source ↗</a>` : ''}`)
+      const k = WORKS[w.status];
+      w.line = map.polyline('works', w.latlngs, { className: k.line })
+        .bindTooltip(`${w.status === 'ended' ? '' : '🚧 '}${w.title}`)
+        .bindPopup(() => `<div class="pop-t">${k.pill}</div><div>${esc(w.title)}</div>${permitLine(w) ? `<div class="small muted">${esc(permitLine(w))}</div>` : w.start ? `<div class="small muted">Since ${esc(fmtDay(w.start))}</div>` : ''}${worksLinks(w).map(([href, label]) => `<a href="${esc(href)}" target="_blank" rel="noopener">${label} ↗</a>`).join(' · ')}`)
         .on('click', () => highlight(w.id));
     }
     renderSheet();
     applyFocus();
   }
+  function worksLinks(w) {
+    return [[safeUrl(w.news || (!w.permit && w.source)), 'Source'], [w.permit && safeUrl(w.source), 'City permit']].filter(([u]) => u);
+  }
   function worksCard(w) {
-    const src = safeUrl(w.source);
+    const k = WORKS[w.status];
     return `
-      <article class="card item works" data-id="${esc(w.id)}">
-        <div class="i-top"><div><span class="pill pill-works">🚧 Removal underway</span><div class="i-title">${esc(w.title)}</div></div>${w.start ? `<span class="small muted">since ${esc(fmtDay(w.start))}</span>` : ''}</div>
+      <article class="card item works ${w.status}" data-id="${esc(w.id)}">
+        <div class="i-top"><div>${k.pill}<div class="i-title">${esc(w.title)}</div></div><span class="small muted">${esc(k.when(w))}</span></div>
         ${w.details ? `<p class="small">${esc(w.details)}</p>` : ''}
+        ${permitLine(w) ? `<div class="i-by">${esc(permitLine(w))}</div>` : ''}
         <div class="i-actions">
           <button class="btn btn-ghost btn-sm" data-fly="${esc(w.id)}">📍 Map</button>
           <button class="btn btn-ghost btn-sm" data-share="map" data-id="${esc(w.id)}">Share</button>
-          ${src ? `<a class="btn btn-ghost btn-sm" href="${esc(src)}" target="_blank" rel="noopener">Source ↗</a>` : ''}
+          ${worksLinks(w).map(([href, label]) => `<a class="btn btn-ghost btn-sm" href="${esc(href)}" target="_blank" rel="noopener">${label} ↗</a>`).join('')}
         </div>
       </article>`;
   }
@@ -336,8 +269,9 @@
     const verified = items.filter((s) => ['active', 'upcoming'].includes(statusOf(s))).length;
     const pending = items.filter((s) => statusOf(s) === 'pending').length;
     let summary;
-    if (works.length) { // keep it to one line on phones
-      summary = `🚧 ${works.length} removal${works.length > 1 ? 's' : ''} underway · ${verified ? `${verified} verified` : 'no crew reports'}${pending ? ` · ${pending} unverified` : ''}`;
+    const underway = works.filter((w) => w.status === 'active').length;
+    if (underway) { // keep it to one line on phones
+      summary = `🚧 ${underway} removal${underway > 1 ? 's' : ''} underway · ${verified ? `${verified} verified` : 'no crew reports'}${pending ? ` · ${pending} unverified` : ''}`;
     } else {
       summary = verified
         ? `${verified} verified crew location${verified > 1 ? 's' : ''}${pending ? ` · ${pending} unverified` : ''}`
@@ -345,7 +279,9 @@
     }
     $('#sheet-summary').textContent = summary;
     const empty = !list.length ? `<div class="empty">No ${prefs.pending ? '' : 'verified '}crew reports right now.<br>Seen a crew? Tap <b>＋ Report crew</b>.${!prefs.pending && pending ? `<br><button class="btn btn-ghost btn-sm" data-show-pending style="margin-top:8px">Show ${pending} unverified</button>` : ''}</div>` : '';
-    $('#sightings').innerHTML = works.map(worksCard).join('') + empty + list.map(sightingCard).join('');
+    const current = works.filter((w) => w.status !== 'ended');
+    const ended = works.filter((w) => w.status === 'ended');
+    $('#sightings').innerHTML = current.map(worksCard).join('') + empty + list.map(sightingCard).join('') + ended.map(worksCard).join('');
   }
   function highlight(id) {
     $$('.focused').forEach((e) => e.classList.remove('focused'));
@@ -488,17 +424,55 @@
     ];
   }
 
+  function demoPermits() { // shapes match what worker/permits.js produces
+    const day = 864e5; const now = Date.now();
+    const base = { contractor: 'Demo Contracting Ltd.', impact: 'High', source: 'https://www.toronto.ca/services-payments/streets-parking-transportation/road-restrictions-closures/restrictions-map/', latlngs: [] };
+    return [
+      { ...base, id: 'permit-demo-1', permit: 'DEMO-1', street: 'Bloor St W', from: 'Royal York Rd', to: 'Clissold Rd', title: 'Bloor St W: Royal York Rd to Clissold Rd', details: 'Removal of asphalt and line marking. New asphalt and line configuration works.', start: new Date(now - 2 * day).toISOString(), end: new Date(now + 34 * day).toISOString(), status: 'active' },
+      { ...base, id: 'permit-demo-2', permit: 'DEMO-2', street: 'Bloor St W', from: 'Islington Ave', to: 'Kipling Ave', title: 'Bloor St W: Islington Ave to Kipling Ave', details: 'Removal of line marking. New line configuration works.', start: new Date(now + 5 * day).toISOString(), end: new Date(now + 30 * day).toISOString(), status: 'planned' },
+      { ...base, id: 'permit-demo-3', permit: 'DEMO-3', street: 'Bloor St W', from: 'Jane St', to: 'Runnymede Rd', title: 'Bloor St W: Jane St to Runnymede Rd', details: 'Line marking and lane configuration works.', start: new Date(now - 40 * day).toISOString(), end: new Date(now - 3 * day).toISOString(), status: 'ended' },
+    ];
+  }
+
   // ───────── Refresh loop ─────────
   let loading = false;
+  let permitsChanged = null;
+  async function loadStatus() {
+    try {
+      const r = await fetch('api/status', { cache: 'no-cache' });
+      return r.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+  // The Worker saves at least every 15 min (reports) and 60 min (permits); older means it's stuck.
+  const fresh = (part, minutes) => part?.data && Date.now() - Date.parse(part.checked) < minutes * 60e3;
+  const revive = (s) => ({ ...s, created: new Date(s.created), when: new Date(s.when) });
+  function setTrustedSources(list) {
+    trustedSources = list;
+    renderTrustedSources();
+  }
   async function refresh() {
     if (loading) return;
     loading = true;
     try {
       if (DEMO) items = demoItems();
       else {
-        const { list, searchFailed } = await loadItems(trustedSources);
-        items = list.filter((s) => s.kind !== 'live'); // livestream posts: feature parked on the feature/live-tab branch
-        if (searchFailed) toast("Couldn't reach Bluesky search");
+        const st = await loadStatus();
+        if (fresh(st?.permits, 120) && st.permits.changed !== permitsChanged) {
+          permitsChanged = st.permits.changed;
+          permits = st.permits.data.works;
+          loadWorks();
+        }
+        if (fresh(st?.bluesky, 20)) {
+          const b = st.bluesky.data;
+          items = b.items.map(revive);
+          if (!trustedSources.length) setTrustedSources(b.trustedSources);
+          if (b.searchFailed) toast("Couldn't reach Bluesky search");
+        } else { // no Worker (local dev) or it's behind: read Bluesky from this browser
+          if (!trustedSources.length) setTrustedSources(await resolveTrustedSources());
+          const { list, searchFailed } = await loadItems(trustedSources);
+          items = list.filter((s) => s.kind !== 'live'); // livestream posts: feature parked on the feature/live-tab branch
+          if (searchFailed) toast("Couldn't reach Bluesky search");
+        }
       }
       renderAll();
       applyFocus();
@@ -592,8 +566,7 @@
     route();
     loadWorks();
     const camsReady = loadCams().then(() => { if (prefs.cams) setCamLayer(true); if (location.hash.startsWith('#cam/')) route(); });
-    trustedSources = DEMO ? [{ handle: 'demo-source.bsky.social' }] : await resolveTrustedSources();
-    renderTrustedSources();
+    if (DEMO) { setTrustedSources([{ handle: 'demo-source.bsky.social' }]); permits = demoPermits(); loadWorks(); }
     await refresh();
     await camsReady;
     setInterval(() => { if (!document.hidden) refresh(); }, C.REFRESH_SECONDS * 1000);

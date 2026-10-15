@@ -10,6 +10,7 @@
   - the full cycling network, with the Bill 212 lanes highlighted
   - offline intersection lookup
   - a hazard stripe for confirmed removal work (currently Bloor St W, Clissold Rd to Royal York Rd)
+- **Updates itself:** a Cloudflare Worker checks Bluesky every 3 minutes and the City's road-restriction permits every 15, and the site reads the result from `/api/status`. Removal permits on the Bill 212 streets appear on the map without anyone editing code. See [The Worker](#the-worker-self-updating-data).
 - **Reports** read live from Bluesky (`#TOBikeLaneWatch`), verified when a trusted source reposts them. The read path was tested against real posts; posting still needs a real end-to-end test (see below).
 - **City of Toronto traffic cameras:** all 336, sorted by distance from active crews and works.
 - **Rights & info:** Ontario know-your-rights guidance, legal contacts, a removal timeline and a privacy statement.
@@ -31,7 +32,7 @@
 
 **Risks to accept or watch:**
 - **Bluesky search:** Bluesky could close logged-out search. Unverified reports would disappear, but verified ones keep working.
-- **Active works are entered by hand** in `config.js` from news or Ministry notices. Someone needs to own updating them as work moves.
+- **Removal stretches depend on the City's wording.** The Worker picks up permits whose description sounds like lane removal. Someone should glance at `review` in `/api/status` now and then for work it missed. Hand-entered `ACTIVE_WORKS` still work for anything the City doesn't list.
 - **The removal timeline** in `index.html` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
 
 **Want to help?** Run it locally in one command (below), try to break it, and open an issue. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, testing on phones and forking.
@@ -66,7 +67,8 @@ Forking it, testing on a phone, or contributing? See [CONTRIBUTING.md](CONTRIBUT
 site/
   index.html            all content (rights, legal, removal timeline)
   styles.css            mobile-first styles, light + dark
-  app.js                Bluesky reader, verification, map, cameras, tab routing
+  app.js                map, cards, cameras, tab routing; reads /api/status (falls back to Bluesky directly)
+  bsky.js               Bluesky reader and verification, shared by the site and the Worker
   core.js               pure logic (post parsing, stream detection, Toronto time), shared with the checks
   basemap.js            the SVG map: pan/pinch/zoom, street labels, markers, popups, offline intersection lookup
   map/core.json         main roads, collectors, water, rail, cycling network (~89 KB gzipped, drawn first)
@@ -76,6 +78,9 @@ site/
   icon.svg, *.png, manifest.webmanifest   app icons and home-screen install
   og.jpg                link-preview image (drawn from the real map)
   _headers              security and caching headers for Netlify / Cloudflare Pages
+worker/index.js          Cloudflare Worker: timers, KV, /api/status
+worker/permits.js        City road restrictions → removal permits on the Bill 212 streets (tested)
+wrangler.jsonc           Worker settings: name, site folder, timers, KV
 tools/serve.mjs          local dev server (`npm run dev`), no dependencies
 tools/check.mjs          pre-deploy checks: runs the site's own code under Node, no dependencies
 tools/release.mjs        checks, then builds dist/ with content-hashed asset URLs
@@ -122,21 +127,45 @@ node tools/release.mjs        # runs every check, then builds dist/
 ```
 The release stops if anything fails, including having no trusted sources (use `--allow-no-trusted-sources` for a soft launch). It stamps every file URL with a content hash, so visitors never get stale code after an update. No manual version bumps needed.
 
+- **How the live site is hosted:** torontobikelanewatch.com is the Cloudflare Worker `bikelanewatchto`, connected to this GitHub repo. Every push to `main` runs `npx wrangler deploy`, which reads `wrangler.jsonc` and serves `site/` as-is (not `dist/`), plus the Worker code. See [The Worker](#the-worker-self-updating-data).
 - **Netlify Drop or Cloudflare Pages:** drag the `dist/` folder onto the page. Both apply `_headers` automatically.
 - **GitHub Pages:** publish `dist/`. The security policy lives in `index.html`, so it still applies; the caching headers don't.
 - **Preview locally:** `npm run dev` (or `python3 -m http.server --directory site`), and add `?demo` to see sample data. `npm run preview` serves the exact release build. Demo mode shows a striped "SAMPLE DATA" banner so it can't pass for real reports.
 
 `node tools/check.mjs` on its own runs the checks: post parsing (including Bluesky's shortened links), Toronto time across daylight saving, stream detection, link sanitising, offline intersections, that every active-works entry can be placed, file-size budgets, no inline scripts, and that the security policy allows every outside service the code calls.
 
-## Active works (confirmed removals)
-Edit `ACTIVE_WORKS` in `config.js`. No map rebuild is needed:
+## The Worker (self-updating data)
+`worker/index.js` runs on Cloudflare on two timers (set in `wrangler.jsonc`):
+
+| Timer | Job |
+|---|---|
+| every 3 min | Reads Bluesky (the same code as the site, `site/bsky.js`) and saves the reports and trusted sources |
+| every 15 min | Downloads the City's [road restrictions](https://open.toronto.ca/dataset/road-restrictions/) (~4 MB), keeps permits on the Bill 212 streets whose description matches lane removal wording (`worker/permits.js`), and saves them |
+
+Results go into Cloudflare KV (binding `STATUS`, created automatically on the first deploy). `GET /api/status` returns them, cached for a minute. The site reads that file. If it's missing or more than 20 minutes old, the site reads Bluesky directly, as it always did.
+
+**Check it's working:** open https://torontobikelanewatch.com/api/status.
+- `bluesky.checked` and `permits.checked` should be within the last 15 and 60 minutes.
+- `errors` lists the last failure per job, if any.
+- `permits.data.review` lists other high-impact permits on those streets that didn't match the removal wording. Glance at it now and then: if the City words a later phase differently, it shows up there first. Add it to `ACTIVE_WORKS`, or add the wording to `REMOVAL` in `worker/permits.js`.
+
+**Known risk:** `secure.toronto.ca`, which serves the road restrictions, sends an incomplete certificate chain. Browsers, curl and Node accept it, but the local Workers runtime (`wrangler dev`) refuses it. If production does too, `errors.permits` will say so, and permits won't update until we fetch the feed another way.
+
+**Free plan limits** (Workers Free): 10 ms of CPU per timer run, and 1,000 KV writes a day. The permit scan reads only the records on our streets instead of parsing all 4 MB, which takes about 3–7 ms. The Worker only writes when something changed, plus a heartbeat (Bluesky every 15 min, permits every hour). If Cloudflare's logs show "exceeded CPU", the Workers Paid plan ($5/month) raises the limit to 30 seconds.
+
+**Run it locally:** `npm run dev:worker`, then trigger the timers with `curl "http://localhost:8787/__scheduled?cron=*/3+*+*+*+*"` (Bluesky) and `curl "http://localhost:8787/__scheduled?cron=*/15+*+*+*+*"` (permits). Because of the certificate problem above, point the permit job at a saved copy of the feed: download it with curl, serve the folder (`python3 -m http.server 8792`), and add `--var PERMITS_FEED_URL:http://localhost:8792/rr.json`.
+
+## Active works (removal stretches)
+Most removal stretches now come from City permits automatically (above). Each shows as **Removal underway**, **Scheduled** (before its start date) or **Permit ended** (after its end date, or once the City drops it from the feed; kept for 60 days).
+
+To add one by hand, or to add details and a news link to a City permit, edit `ACTIVE_WORKS` in `config.js`. No map rebuild is needed:
 ```js
 { street: 'Bloor St W', from: 'Clissold Rd', to: 'Royal York Rd', title: '…', start: '2026-10-13', end: '', details: '…', source: 'https://…' }
 ```
 The site finds the street between the two cross streets and draws a yellow-and-black hazard stripe. It also adds a card at the top of the list, includes the stretch in "Near crews" cameras, and gives it a shareable link (`#map/works-1`). Entries disappear after `end` (YYYY-MM-DD). Use the City's street names, such as `Rd`, `Ave` and `St W`. `node tools/check.mjs` fails if a cross street can't be found, and prints the stretch's length so you can sanity-check it.
 
 ## The map
-- **Yellow-and-black stripe:** removal confirmed underway (`ACTIVE_WORKS`).
+- **Yellow-and-black stripe:** removal underway (City permit or `ACTIVE_WORKS`). Faded: scheduled. Grey dots: the permit has ended.
 - **Bright green with a glow:** the bike lanes named in Bill 212: the whole Bloor West bikeway from Yonge to Etobicoke, the Yonge cycle track up to Davisville, and University Ave. Thin green: the rest of the cycling network. Dashed green: trails.
 - The `threatened()` function in `tools/build-basemap.py` sets which segments are highlighted. Edit it if the scope changes, then rebuild.
 - Street labels appear as you zoom in: highways and arterials first, then collectors, then local streets.

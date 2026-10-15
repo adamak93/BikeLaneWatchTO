@@ -16,6 +16,9 @@ desktop.ini
 # local AI-assistant settings (e.g. the in-app preview config)
 .claude/
 
+# Wrangler's local dev state (npm run dev:worker)
+.wrangler/
+
 # Tooling leftovers (the project has no dependencies, but people add their own)
 node_modules/
 __pycache__/

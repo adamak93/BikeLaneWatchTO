@@ -149,6 +149,79 @@ await test('every ACTIVE_WORKS entry can be placed on the map', async () => {
   }
 });
 
+// ── Bluesky reader (bsky.js, shared by the site and the Worker) ──
+await test('Bluesky reader: a report reposted by a trusted source comes back verified', async () => {
+  const fresh = { ...reportPost, record: { ...reportPost.record, createdAt: new Date().toISOString() } };
+  const calls = [];
+  const fake = async (url) => {
+    const u = new URL(url); const m = u.pathname.split('/').pop(); calls.push(m);
+    const body = {
+      'app.bsky.actor.getProfiles': { profiles: [{ did: 'did:plc:source1', handle: 'source.bsky.social' }] },
+      'app.bsky.feed.searchPosts': { posts: [fresh] },
+      'app.bsky.feed.getAuthorFeed': { feed: [{ post: fresh, reason: { $type: 'app.bsky.feed.defs#reasonRepost' } }] },
+      'app.bsky.feed.getPosts': { posts: [] },
+    }[m];
+    return { ok: !!body, status: body ? 200 : 404, json: async () => body };
+  };
+  const ctx = vm.createContext({ console, URL, URLSearchParams, Intl, Date, Math, Promise, Set, Map, fetch: fake, BLWCore: Core });
+  vm.runInContext(read('bsky.js'), ctx, { filename: 'bsky.js' });
+  const B = ctx.BLWBluesky.create({ ...C, TRUSTED_SOURCES: ['source.bsky.social'] }, Core);
+  const sources = await B.resolveTrustedSources();
+  const { list, searchFailed } = await B.loadItems(sources);
+  ok(!searchFailed, 'search reported as failed');
+  ok(list.length === 1, `${list.length} items (expected 1)`);
+  ok(list[0].verified && list[0].verifiedBy[0] === 'source.bsky.social', `not verified: ${JSON.stringify(list[0].verifiedBy)}`);
+  ok(JSON.parse(JSON.stringify(list[0])).when === list[0].when.toISOString(), 'item must survive JSON (the Worker sends it as JSON)');
+});
+
+// ── City road restrictions → removal work (worker/permits.js) ──
+const Permits = await import(new URL('../worker/permits.js', import.meta.url));
+const rec = (o) => ({
+  id: 'Tor-X', road: 'Bloor St W', name: '', district: 'ETOBICOKE YORK', latitude: '43.6470', longitude: '-79.5120', planned: 1,
+  startTime: String(Date.parse('2026-10-13T04:01:00Z')), endTime: String(Date.parse('2026-11-18T04:59:00Z')), expired: 0,
+  contractor: 'Verdi Alliance Civil', description: '', specialEvent: 'No', fromRoad: 'Royal York Rd', toRoad: 'Clissold Rd',
+  maxImpact: 'High', geoPolyline: '[-79.510820,43.647480],[-79.511360,43.647360],[-79.511360,43.647360],[-79.512480,43.647120]', ...o,
+});
+// Same layout as the live feed, including the invalid "\ " escape it has carried.
+const feed = (records) => `{"Closure": [${records.map((r) => JSON.stringify(r)).join(',\n')}                ]}`.replace('Water - Sewer', 'Water \\ Sewer');
+const records = [
+  rec({ id: 'Tor-RD032026-228', description: 'Toronto-TMC: Removal of asphalt and line marking. New asphalt and line configuration works.' }),
+  rec({ id: 'Tor-WATER', road: 'Queen St W', description: 'Toronto-TMC: Water - Sewer' }),
+  rec({ id: 'Tor-RUN', description: 'Road is temporarily closed due to the Toronto Waterfront Marathon', specialEvent: 'Yes' }),
+  rec({ id: 'Tor-UNIV', road: 'University Ave', fromRoad: 'Armoury St', toRoad: 'Dundas St W', description: 'Installation of watermain' }),
+  rec({ id: 'Tor-YONGE-N', road: 'Yonge St', latitude: '43.7600', description: 'Bike lane removal' }),
+  rec({ id: 'Tor-SMALL', description: 'Sidewalk repair', maxImpact: 'Low' }),
+];
+await test('City permits: finds the bike lane removal, ignores everything else', () => {
+  const now = Date.parse('2026-10-15T12:00:00Z');
+  const r = Permits.update(feed(records), {}, now);
+  ok(r.works.length === 1, `${r.works.length} works: ${r.works.map((w) => w.permit)}`);
+  const w = r.works[0];
+  ok(w.permit === 'Tor-RD032026-228' && w.status === 'active', `${w.permit} ${w.status}`);
+  ok(w.title === 'Bloor St W: Royal York Rd to Clissold Rd', w.title);
+  ok(w.details.startsWith('Removal of asphalt'), `details "${w.details}" (Toronto-TMC: prefix should be gone)`);
+  ok(w.latlngs.length === 3 && w.latlngs[0][0] === 43.64748 && w.latlngs[0][1] === -79.51082, `latlngs ${JSON.stringify(w.latlngs)}`);
+  ok(r.review.map((x) => x.permit).join() === 'Tor-UNIV', `review: ${r.review.map((x) => x.permit)} (expected only the University Ave watermain)`);
+});
+await test('City permits: scheduled, then active, then "permit ended" after the City drops it', () => {
+  const day = 864e5; const start = Date.parse('2026-10-13T04:01:00Z');
+  const first = Permits.update(feed(records), {}, start - 2 * day);
+  ok(first.works[0].status === 'planned', `before start: ${first.works[0].status}`);
+  const gone = Permits.update(feed(records.slice(1)), first.seen, start + 10 * day);
+  ok(gone.works.length === 1 && gone.works[0].status === 'ended', `after it left the feed: ${gone.works.map((w) => w.status)}`);
+  const later = Permits.update(feed(records.slice(1)), gone.seen, Date.parse('2026-11-18T05:00:00Z') + 61 * day);
+  ok(later.works.length === 0, 'ended permits should drop off after 60 days');
+});
+await test('City permits: scan stays cheap on a feed the size of the real one (~4 MB)', () => {
+  const filler = Array.from({ length: 3000 }, (_, i) => rec({ id: `Tor-F${i}`, road: 'Queen St E', description: 'x'.repeat(900) }));
+  const big = feed([...filler.slice(0, 1500), records[0], ...filler.slice(1500)]);
+  ok(big.length > 3e6, `fixture only ${(big.length / 1e6).toFixed(1)} MB`);
+  const t = performance.now(); const r = Permits.update(big, {}); const ms = performance.now() - t;
+  ok(r.works.length === 1, `${r.works.length} works`);
+  ok(ms < 25, `${ms.toFixed(1)} ms — the Workers Free plan allows 10 ms of CPU per timer run`);
+  console.log(`  · permit scan over ${(big.length / 1e6).toFixed(1)} MB: ${ms.toFixed(1)} ms`);
+});
+
 // ── Files & budgets ──
 const gz = (f) => zlib.gzipSync(fs.readFileSync(path.join(SITE, f)), { level: 9 }).length / 1024;
 await test('basemap and camera data present and within size budget', () => {
@@ -167,7 +240,7 @@ await test('every local file referenced by index.html exists', () => {
 });
 await test('no inline scripts or event handlers (the CSP would block them)', () => {
   ok(!/<script(?![^>]*\ssrc=)[^>]*>/i.test(html), 'inline <script> in index.html');
-  for (const f of ['index.html', 'app.js', 'core.js', 'basemap.js']) ok(!/\son[a-z]+\s*=\s*["']/i.test(read(f)), `inline on…= handler in ${f}`);
+  for (const f of ['index.html', 'app.js', 'core.js', 'bsky.js', 'basemap.js']) ok(!/\son[a-z]+\s*=\s*["']/i.test(read(f)), `inline on…= handler in ${f}`);
 });
 await test('Content-Security-Policy allows every service the code uses', () => {
   const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
@@ -178,7 +251,7 @@ await test('Content-Security-Policy allows every service the code uses', () => {
     'frame-src': ['https://www.youtube-nocookie.com', 'https://player.twitch.tv', 'https://player.kick.com'],
   };
   for (const [d, hosts] of Object.entries(need)) for (const h of hosts) ok(dir(d).includes(h), `${d} is missing ${h}`);
-  const code = read('app.js') + read('core.js') + read('basemap.js');
+  const code = read('app.js') + read('core.js') + read('bsky.js') + read('basemap.js');
   for (const h of ['api.bsky.app', 'nominatim.openstreetmap.org', 'youtube-nocookie.com', 'player.twitch.tv', 'opendata.toronto.ca']) ok(code.includes(h), `expected ${h} in code (update this check if removed)`);
 });
 

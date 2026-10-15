@@ -24,6 +24,7 @@ Then open:
 |---|---|
 | `npm run dev` | Serves `site/` on port 8000 (`--port 3000` or `PORT=3000` to change it) |
 | `npm run dev:phone` | Same, but reachable from a phone on your Wi-Fi (prints the address) |
+| `npm run dev:worker` | Runs the site and the Cloudflare Worker locally on port 8787 (downloads Wrangler on first run). See "The Worker" in the README |
 | `npm run check` | All automated checks (also runs on GitHub for every push and pull request) |
 | `npm run preview` | Builds `dist/` exactly as it would be deployed and serves it |
 | `npm run release` | Checks, then builds `dist/` for deployment (needs `TRUSTED_SOURCES`) |
@@ -31,7 +32,7 @@ Then open:
 | `npm run data:cameras` | Refreshes `cameras.json` from Toronto Open Data |
 | `npm run data:basemap` | Rebuilds `map/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
 
-`npm` only runs these scripts. Nothing is installed, and there's no `node_modules`.
+`npm` only runs these scripts. Nothing is installed, and there's no `node_modules` (`dev:worker` fetches Wrangler into npm's cache).
 
 ## How it fits together
 
@@ -40,14 +41,17 @@ site/                 everything that gets deployed
   index.html          page structure and all text: rights, legal help, timeline, privacy
   config.js           ← settings: hashtag, trusted sources, active works, map centre
   core.js             pure logic: Bluesky post → report/stream, Toronto time, link safety (tested)
-  app.js              UI: tabs, Bluesky polling, moderation, sheets, cameras, sharing
+  bsky.js             Bluesky reader + verification, shared with the Worker (tested)
+  app.js              UI: tabs, /api/status polling, sheets, cameras, sharing
   basemap.js          the self-hosted SVG map: gestures, labels, markers, offline geocoding
   map/*.json          basemap data (generated, committed)
   styles.css          mobile-first styles; the desktop layout is the min-width: 900px block
+worker/               Cloudflare Worker: timers that refresh Bluesky + City permits, /api/status
+wrangler.jsonc        Worker settings (name, site folder, timers, KV)
 tools/                dev server, checks, release, image and data builders
 ```
 
-**Data flow:** the browser searches Bluesky for posts with the hashtag and reads each trusted source's feed. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no server of ours anywhere.
+**Data flow:** every few minutes the Worker searches Bluesky for posts with the hashtag, reads each trusted source's feed, and reads the City's road-restriction permits. It saves the result in Cloudflare KV, and the page reads it from `/api/status`. If that's unavailable (for example with `npm run dev`), the browser reads Bluesky itself. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no database and no accounts.
 
 ## Testing
 
@@ -58,13 +62,15 @@ tools/                dev server, checks, release, image and data builders
 - link sanitising
 - offline intersection lookup against known coordinates
 - placing every `ACTIVE_WORKS` entry
+- the shared Bluesky reader (a trusted-source repost comes back verified)
+- City permits: picking out removal work, ignoring marathons and utility work, scheduled → underway → ended, and that the scan stays fast on a 4 MB feed
 - file-size budgets
 - that the security policy allows every outside service the code uses
 
 Add a case there when you fix a parsing or geocoding bug.
 
 **In a browser:**
-- `?demo` covers every state (verified, upcoming, unverified, cleared, active works) without touching Bluesky.
+- `?demo` covers every state (verified, upcoming, unverified, cleared; removal underway, scheduled and permit ended) without touching Bluesky or the Worker.
 - Resize across 900px to check both the phone and desktop layouts. Browser dev tools' device mode is fine for layout, but not for touch.
 
 **On a phone:**

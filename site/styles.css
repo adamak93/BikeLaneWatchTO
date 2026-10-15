@@ -89,6 +89,7 @@ main { position: relative; overflow: hidden; overflow: clip; }
 .pill-pending { border: 1.5px dashed var(--pending); color: var(--ink-2); }
 .pill-cleared { background: var(--bg-2); color: var(--ink-2); }
 .pill-works { background: #ffc61a; color: #1a1a1a; }
+.pill-planned { background: var(--card); color: var(--ink); border: 1.5px dashed #c99a00; }
 .tag { font-weight: 700; text-decoration: none; }
 
 /* Map panel */
@@ -102,6 +103,8 @@ main { position: relative; overflow: hidden; overflow: clip; }
 .map-key .k-t { background: var(--map-threat); height: 5px; }
 .map-key .k-b { background: var(--map-bike); height: 2px; }
 .map-key .k-w, .legend i.works { height: 6px; border-radius: 0; background: repeating-linear-gradient(90deg, #ffc61a 0 5px, #1a1a1a 5px 9px); }
+.legend i.works.planned { opacity: .5; }
+.legend i.ended { height: 3px; background: repeating-linear-gradient(90deg, var(--pending) 0 3px, transparent 3px 7px); }
 .fab { position: absolute; right: 14px; bottom: 82px; z-index: 6; min-height: 52px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--crew); color: var(--crew-ink); font: inherit; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.25); cursor: pointer; transition: opacity .2s; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; height: 72%; background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,.18); display: flex; flex-direction: column; transform: translateY(calc(100% - 68px)); transition: transform .25s ease; }
 .sheet.open { transform: translateY(0); }
@@ -120,6 +123,8 @@ main { position: relative; overflow: hidden; overflow: clip; }
 .item.focused { outline: 3px solid var(--crew); outline-offset: 1px; }
 .item.works { border-left: 6px solid; border-image: repeating-linear-gradient(180deg, #ffc61a 0 8px, #1a1a1a 8px 14px) 1; }
 .item.works p { margin: 0; color: var(--ink-2); }
+.item.works.planned { border-image: repeating-linear-gradient(180deg, #ffc61a 0 8px, transparent 8px 14px) 1; }
+.item.works.ended { border-left: 6px solid var(--pending); border-image: none; }
 ul.plain { padding-left: 1.15em; display: grid; gap: 6px; margin: 0; }
 .i-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .i-title { font-size: 1.05rem; font-weight: 800; margin-top: 4px; overflow-wrap: anywhere; }
@@ -224,6 +229,9 @@ textarea { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; resiz
 .vm-line .hit { stroke: transparent; stroke-width: 22px; stroke-linecap: round; pointer-events: stroke; }
 .vm-works .casing { stroke: #1a1a1a; stroke-width: calc(var(--wt) * 1px + 7px); stroke-linecap: round; }
 .vm-works .main { stroke: #ffc61a; stroke-width: calc(var(--wt) * 1px + 3px); stroke-dasharray: 9 7; stroke-linecap: butt; }
+.vm-works.vm-planned { opacity: .5; }
+.vm-ended .casing { stroke: none; }
+.vm-ended .main { stroke: var(--pending); stroke-width: calc(var(--wt) * 1px + 2px); stroke-dasharray: 2 6; stroke-linecap: round; }
 .vm-pop, .vm-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; }
 .vm-pop-box { pointer-events: auto; position: relative; transform: translate(-50%, calc(-100% - 12px)); background: var(--card); color: var(--ink); border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px var(--line); padding: 10px 32px 10px 12px; width: max-content; min-width: 150px; max-width: 260px; font-size: .9rem; cursor: auto; }
 .vm-pop-box::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; background: var(--card); transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 var(--line); }

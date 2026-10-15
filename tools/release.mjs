@@ -44,7 +44,7 @@ vm.runInContext(fs.readFileSync(path.join(DIST, 'config.js'), 'utf8'), ctx);
 const SITE_URL = ctx.window.SITE_CONFIG.SITE_URL;
 
 edit('index.html', (html) => {
-  for (const f of ['styles.css', 'config.js', 'core.js', 'basemap.js', 'app.js']) {
+  for (const f of ['styles.css', 'config.js', 'core.js', 'bsky.js', 'basemap.js', 'app.js']) {
     const re = new RegExp(`((?:src|href)=")${f.replace('.', '\\.')}(?:\\?v=[^"]*)?"`, 'g');
     if (!re.test(html)) throw new Error(`index.html no longer references ${f}`);
     html = html.replace(re, `$1${f}?v=${hash(f)}"`);
