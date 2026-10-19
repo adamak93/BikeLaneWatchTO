@@ -179,7 +179,7 @@ The site finds the street between the two cross streets and draws a yellow-and-b
 - Have a legal clinic look over the know-your-rights text, and re-check phone numbers now and then.
 
 ## Notes
-- **Livestreams are parked.** The old Live tab (community livestreams + a traffic camera wall) lives on the `feature/live-tab` branch. `core.js` still parses stream posts, but the site drops them for now.
+- **Livestreams are parked.** The old Live tab (community livestreams + a traffic camera wall) is saved in commit `8ca62c6` (run `git checkout 8ca62c6` to see it). `core.js` still parses stream posts, but the site drops them for now.
 - Nominatim is only used when someone types a street address rather than an intersection, which keeps its traffic low.
 - Moderation guideline: don't verify posts that identify individual workers or show their faces.
 - Tested in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, tap targets, deep links, camera tiles. Not yet tested on a physical Android phone.

@@ -34,7 +34,7 @@ async function save(env, key, data) {
 async function updateBluesky(env) {
   const profiles = await Bsky.resolveTrustedSources();
   const { list, searchFailed } = await Bsky.loadItems(profiles);
-  const items = list.filter((s) => s.kind !== 'live'); // livestreams are parked on the feature/live-tab branch
+  const items = list.filter((s) => s.kind !== 'live'); // livestreams are parked (last version in commit 8ca62c6)
   const trustedSources = profiles.map((p) => ({ handle: p.handle, did: p.did, avatar: p.avatar }));
   const wrote = await save(env, 'bluesky', { items, trustedSources, searchFailed });
   console.log(`bluesky: ${items.length} items${searchFailed ? ' (search failed)' : ''}${wrote ? ', saved' : ''}`);

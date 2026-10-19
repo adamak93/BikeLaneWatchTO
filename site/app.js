@@ -503,7 +503,7 @@
         } else { // no Worker (local dev) or it's behind: read Bluesky from this browser
           if (!trustedSources.length) setTrustedSources(await resolveTrustedSources());
           const { list, searchFailed } = await loadItems(trustedSources);
-          items = list.filter((s) => s.kind !== 'live'); // livestream posts: feature parked on the feature/live-tab branch
+          items = list.filter((s) => s.kind !== 'live'); // livestream posts: feature parked (last version in commit 8ca62c6)
           if (searchFailed) toast("Couldn't reach Bluesky search");
         }
       }
