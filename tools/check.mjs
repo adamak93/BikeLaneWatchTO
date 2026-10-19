@@ -32,6 +32,10 @@ const coreCtx = vm.createContext({ console, URL, Intl, Date, Math, location: { h
 vm.runInContext(read('core.js'), coreCtx, { filename: 'core.js' });
 const Core = coreCtx.BLWCore;
 
+const camCtx = vm.createContext({ Math, Date });
+vm.runInContext(read('cameras.js'), camCtx, { filename: 'cameras.js' });
+const Cams = camCtx.BLWCameras;
+
 const cfgCtx = vm.createContext({ window: {} });
 vm.runInContext(read('config.js'), cfgCtx, { filename: 'config.js' });
 const C = cfgCtx.window.SITE_CONFIG;
@@ -149,6 +153,39 @@ await test('every ACTIVE_WORKS entry can be placed on the map', async () => {
   }
 });
 
+// ── cameras.js: nearby traffic cameras ──
+const CAMS = Cams.parse(JSON.parse(read('cameras.json')));
+await test('cameras: the list has direction photos, and they use https', () => {
+  const withDirs = CAMS.filter((c) => c.dirs);
+  ok(withDirs.length > 250, `only ${withDirs.length} cameras have direction photos (re-run npm run data:cameras?)`);
+  const photos = Cams.directionPhotos(CAMS.find((c) => c.dirs === 'NESW'));
+  ok(photos.map((d) => d.dir).join() === 'North,East,South,West', photos.map((d) => d.dir).join());
+  ok(photos.every((d) => d.url.startsWith('https://opendata.toronto.ca/')), photos[0].url);
+  ok(Cams.directionPhotos({ id: 1, dirs: '' }).length === 0, 'a camera without directions should have no photos');
+  const names = CAMS.map((c) => c.name);
+  ok(new Set(names).size > names.length - 5, `${names.length - new Set(names).size} cameras still share a name`);
+});
+await test('cameras: nearest to a removal stretch and to a crew report', async () => {
+  const w = C.ACTIVE_WORKS?.[0];
+  if (w) {
+    const latlngs = await VM.streetBetween(w.street, w.from, w.to);
+    const near = Cams.nearest(CAMS, { latlngs });
+    ok(near.length > 0, `no cameras within 1.5 km of ${w.title}`);
+    ok(near.every((c, i) => c.km <= 1.5 && (i === 0 || near[i - 1].km <= c.km)), 'not sorted by distance or too far');
+    console.log(`  · ${w.title}: ${near.map((c) => `${c.name} (${Cams.fmtDistance(c.km)})`).join(', ')}`);
+  }
+  const atSpadina = Cams.nearest(CAMS, { coords: [43.6667, -79.4038] }, { limit: 1 });
+  ok(atSpadina.length === 1 && /bloor/i.test(atSpadina[0].name) && /spadina/i.test(atSpadina[0].name), `Bloor & Spadina → ${atSpadina[0]?.name}`);
+  ok(Cams.nearest(CAMS, { coords: [43.2557, -79.8711] }).length === 0, 'Hamilton should have no Toronto cameras nearby');
+  ok(Cams.nearest(CAMS, {}).length === 0, 'an unmapped report should have no cameras');
+});
+await test('cameras: distances', () => {
+  const km = Cams.kmBetween([43.6667, -79.4038], [43.6449, -79.5236]); // Bloor: Spadina → Islington
+  ok(km > 9.5 && km < 10.3, `${km.toFixed(2)} km`);
+  ok(Cams.kmToLine([43.65, -79.40], [[43.64, -79.40], [43.66, -79.40]]) < 0.001, 'point on the line should be 0 km away');
+  ok(Cams.fmtDistance(0.123) === '120 m' && Cams.fmtDistance(1.26) === '1.3 km', `${Cams.fmtDistance(0.123)} / ${Cams.fmtDistance(1.26)}`);
+});
+
 // ── Bluesky reader (bsky.js, shared by the site and the Worker) ──
 await test('Bluesky reader: a report reposted by a trusted source comes back verified', async () => {
   const fresh = { ...reportPost, record: { ...reportPost.record, createdAt: new Date().toISOString() } };
@@ -240,7 +277,7 @@ await test('every local file referenced by index.html exists', () => {
 });
 await test('no inline scripts or event handlers (the CSP would block them)', () => {
   ok(!/<script(?![^>]*\ssrc=)[^>]*>/i.test(html), 'inline <script> in index.html');
-  for (const f of ['index.html', 'app.js', 'core.js', 'bsky.js', 'basemap.js']) ok(!/\son[a-z]+\s*=\s*["']/i.test(read(f)), `inline on…= handler in ${f}`);
+  for (const f of ['index.html', 'app.js', 'core.js', 'bsky.js', 'cameras.js', 'basemap.js']) ok(!/\son[a-z]+\s*=\s*["']/i.test(read(f)), `inline on…= handler in ${f}`);
 });
 await test('Content-Security-Policy allows every service the code uses', () => {
   const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
@@ -251,7 +288,7 @@ await test('Content-Security-Policy allows every service the code uses', () => {
     'frame-src': ['https://www.youtube-nocookie.com', 'https://player.twitch.tv', 'https://player.kick.com'],
   };
   for (const [d, hosts] of Object.entries(need)) for (const h of hosts) ok(dir(d).includes(h), `${d} is missing ${h}`);
-  const code = read('app.js') + read('core.js') + read('bsky.js') + read('basemap.js');
+  const code = read('app.js') + read('core.js') + read('bsky.js') + read('cameras.js') + read('basemap.js');
   for (const h of ['api.bsky.app', 'nominatim.openstreetmap.org', 'youtube-nocookie.com', 'player.twitch.tv', 'opendata.toronto.ca']) ok(code.includes(h), `expected ${h} in code (update this check if removed)`);
 });
 

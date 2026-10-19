@@ -22,7 +22,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <header class="top">
@@ -269,6 +269,10 @@
     <div class="form">
       <div class="d-head"><h3 id="cam-title">Camera</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
       <img id="cam-img" alt="" class="cam-big">
+      <div class="cam-dirs" id="cam-dirs" hidden>
+        <p class="muted small">Fixed views from this camera. Compare them with the live photo to see which way it's pointing.</p>
+        <div class="cam-dirs-list" id="cam-dirs-list"></div>
+      </div>
       <div class="d-actions">
         <button class="btn btn-ghost btn-sm" id="cam-map">Show on map</button>
         <button class="btn btn-ghost btn-sm" id="cam-share">Share</button>
@@ -282,7 +286,8 @@
   <script src="config.js?v=8"></script>
   <script src="core.js?v=1"></script>
   <script src="bsky.js?v=1"></script>
+  <script src="cameras.js?v=1"></script>
   <script src="basemap.js?v=15"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

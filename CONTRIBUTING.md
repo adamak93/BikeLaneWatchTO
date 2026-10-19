@@ -43,6 +43,7 @@ site/                 everything that gets deployed
   core.js             pure logic: Bluesky post → report/stream, Toronto time, link safety (tested)
   bsky.js             Bluesky reader + verification, shared with the Worker (tested)
   app.js              UI: tabs, /api/status polling, sheets, cameras, sharing
+  cameras.js          camera list, image addresses, closest cameras to a crew or removal
   basemap.js          the self-hosted SVG map: gestures, labels, markers, offline geocoding
   map/*.json          basemap data (generated, committed)
   styles.css          mobile-first styles; the desktop layout is the min-width: 900px block

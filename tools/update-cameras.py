@@ -3,6 +3,8 @@
 
 The City's portal doesn't allow cross-origin requests, so the site ships a
 compact snapshot of the camera list. Images themselves load live from the City.
+Each row is [id, lat, lng, name, directions]. Directions lists which fixed reference
+photos the camera has, e.g. "NESW" (see site/cameras.js).
 Run occasionally:  python3 tools/update-cameras.py
 """
 import json, pathlib, urllib.request, datetime
@@ -22,7 +24,8 @@ for f in features:
     p = f["properties"]
     lng, lat = f["geometry"]["coordinates"][0]
     name = title(p["MAINROAD"]) + (" & " + title(p["CROSSROAD"]) if p.get("CROSSROAD") else "")
-    cams.append([p["REC_ID"], round(lat, 5), round(lng, 5), name])
+    dirs = "".join(p[f"DIRECTION{i}"][0] for i in range(1, 5) if p.get(f"DIRECTION{i}") in ("North", "East", "South", "West"))
+    cams.append([p["REC_ID"], round(lat, 5), round(lng, 5), name, dirs])
 
 cams.sort()
 OUT.write_text(json.dumps({

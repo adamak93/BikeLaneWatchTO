@@ -4,7 +4,7 @@
  *  • Crew reports: public Bluesky posts tagged #HASHTAG
  *  • Verification: a trusted-source account reposts / quote-posts the report
  *  • Removal work: City of Toronto road-restriction permits (via the Worker) + config.ACTIVE_WORKS
- *  • Traffic cameras: City of Toronto Open Data (list in cameras.json, images live)
+ *  • Traffic cameras: City of Toronto Open Data (list in cameras.json, images live; see cameras.js)
  *  • Tabs + deep links via the URL hash: #map, #info, #map/<id>, #cam/<id>
  */
 (() => {
@@ -15,7 +15,7 @@
   const DEMO = new URLSearchParams(location.search).has('demo');
   const BOX = { s: 43.55, n: 43.90, w: -79.70, e: -79.05 };
   const BASEMAP_VERSION = '2026-10-14d'; // bump after re-running tools/build-basemap.py
-  const CAM_IMG = (id) => `https://opendata.toronto.ca/transportation/tmc/rescucameraimages/CameraImages/loc${id}.jpg?t=${Math.floor(Date.now() / 60000)}`;
+  const NEAR_CAMS = { maxKm: 1.5, limit: 3 }; // cameras listed on each removal and crew card
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -28,6 +28,7 @@
   const {
     esc, safeUrl, toLocalInput, torontoToDate, fmtDate, fmtTime, relTime,
   } = window.BLWCore;
+  const Cams = window.BLWCameras;
 
   // ───────── Bluesky ─────────
   // Read straight from Bluesky only when the Worker's /api/status isn't available (see refresh()).
@@ -140,7 +141,7 @@
       for (const c of cams) {
         map.marker('cams', [c.lat, c.lng], { r: 5, fill: color, stroke: color, strokeWidth: 2, fillOpacity: 0.6 })
           .bindTooltip(c.name)
-          .bindPopup(() => `<div class="pop-t">📷 ${esc(c.name)}</div><img class="pop-img" src="${CAM_IMG(c.id)}" alt="Traffic camera at ${esc(c.name)}"><a href="#cam/${c.id}">Open larger →</a>`);
+          .bindPopup(() => `<div class="pop-t">📷 ${esc(c.name)}</div><img class="pop-img" src="${Cams.liveUrl(c.id)}" alt="Traffic camera at ${esc(c.name)}"><a href="#cam/${c.id}">Open larger →</a>`);
       }
     }
     map.setLayerVisible('cams', on);
@@ -213,6 +214,7 @@
         <div class="i-top"><div>${k.pill}<div class="i-title">${esc(w.title)}</div></div><span class="small muted">${esc(k.when(w))}</span></div>
         ${w.details ? `<p class="small">${esc(w.details)}</p>` : ''}
         ${permitLine(w) ? `<div class="i-by">${esc(permitLine(w))}</div>` : ''}
+        ${w.status === 'ended' ? '' : camStrip(w)}
         <div class="i-actions">
           <button class="btn btn-ghost btn-sm" data-fly="${esc(w.id)}">📍 Map</button>
           <button class="btn btn-ghost btn-sm" data-share="map" data-id="${esc(w.id)}">Share</button>
@@ -254,6 +256,7 @@
         ${imgs || vids ? `<div class="i-media">${imgs}${vids}</div>` : ''}
         ${links}
         ${s.notes.map((n) => `<div class="i-note"><b>@${esc(n.by)}:</b> ${esc(n.text)}</div>`).join('')}
+        ${st === 'cleared' ? '' : camStrip(s)}
         <div class="i-by">${s.verified ? `Verified by ${s.verifiedBy.map((h) => `@${esc(h)}`).join(', ')}` : `Unverified · posted by @${esc(s.author.handle)}`}</div>
         <div class="i-actions">
           ${s.coords ? `<button class="btn btn-ghost btn-sm" data-fly="${esc(s.id)}">📍 Map</button>` : ''}
@@ -303,21 +306,51 @@
   // ───────── Traffic cameras ─────────
   async function loadCams() {
     try {
-      const d = await (await fetch('cameras.json')).json();
-      cams = d.cameras.map(([id, lat, lng, name]) => ({ id, lat, lng, name }));
+      cams = Cams.parse(await (await fetch('cameras.json?v=2')).json());
     } catch (e) { console.warn('cameras.json failed', e); }
   }
+  // "Cameras nearby" on a card starts closed, and its photos only load once it's opened (each is
+  // ~150 KB). Open strips are remembered so they stay open when the list re-renders.
+  const openCamStrips = new Set();
+  function camStrip(x) {
+    const near = cams.length ? Cams.nearest(cams, x, NEAR_CAMS) : [];
+    if (!near.length) return '';
+    const open = openCamStrips.has(x.id);
+    return `
+        <details class="i-cams" data-cams-for="${esc(x.id)}"${open ? ' open' : ''}>
+          <summary>📷 ${near.length} traffic camera${near.length > 1 ? 's' : ''} nearby</summary>
+          <div class="cam-strip">${near.map((c) => `
+            <button class="cam-thumb" data-cam="${c.id}">
+              <img data-cam-img="${c.id}"${open ? ` src="${Cams.liveUrl(c.id)}"` : ''} alt="Traffic camera at ${esc(c.name)}" width="160" height="120">
+              <span>${esc(c.name)} · ${Cams.fmtDistance(c.km)}</span>
+            </button>`).join('')}
+          </div>
+        </details>`;
+  }
+  function onCamStripToggle(e) {
+    const d = e.target;
+    if (!d.matches?.('.i-cams')) return;
+    if (d.open) {
+      openCamStrips.add(d.dataset.camsFor);
+      $$('img[data-cam-img]', d).forEach((img) => { if (!img.src) img.src = Cams.liveUrl(img.dataset.camImg); });
+    } else openCamStrips.delete(d.dataset.camsFor);
+  }
+  const camTimeLabel = () => `Loaded ${fmtTime(new Date())} · the City's time is printed on the photo`;
   function refreshCamImages() {
+    $$('.i-cams[open] img[data-cam-img]').forEach((img) => { img.src = Cams.liveUrl(img.dataset.camImg); });
     const big = $('#cam-img');
-    if ($('#cam-dialog').open && big.dataset.id) { big.src = CAM_IMG(big.dataset.id); $('#cam-time').textContent = `Refreshed ${fmtTime(new Date())}`; }
+    if ($('#cam-dialog').open && big.dataset.id) { big.src = Cams.liveUrl(big.dataset.id); $('#cam-time').textContent = camTimeLabel(); }
   }
   function openCam(id) {
     const c = cams.find((x) => String(x.id) === String(id));
     if (!c) return;
     $('#cam-title').textContent = `📷 ${c.name}`;
     const img = $('#cam-img');
-    img.dataset.id = c.id; img.src = CAM_IMG(c.id); img.alt = `Traffic camera at ${c.name}`;
-    $('#cam-time').textContent = `Refreshed ${fmtTime(new Date())}`;
+    img.dataset.id = c.id; img.src = Cams.liveUrl(c.id); img.alt = `Traffic camera at ${c.name}`;
+    $('#cam-time').textContent = camTimeLabel();
+    const dirs = Cams.directionPhotos(c);
+    $('#cam-dirs').hidden = !dirs.length;
+    $('#cam-dirs-list').innerHTML = dirs.map((d) => `<figure><img src="${d.url}" alt="${d.dir} view from this camera" loading="lazy" width="160" height="120"><figcaption>${d.dir}</figcaption></figure>`).join('');
     $('#cam-map').onclick = () => { $('#cam-dialog').close(); location.hash = 'map'; setCamLayer(true); setTimeout(() => flyTo([c.lat, c.lng], 17), 50); };
     $('#cam-share').onclick = () => share(`Traffic camera: ${c.name}`, linkTo(`cam/${c.id}`));
     if (!$('#cam-dialog').open) $('#cam-dialog').showModal();
@@ -525,6 +558,7 @@
         if (s) share(s.latlngs ? `🚧 Bike lane removal underway: ${s.title}` : `Bike lane crew: ${titleOf(s)}`, linkTo(`${sh.dataset.share}/${encodeURIComponent(s.id)}`));
         return;
       }
+      const cam = t.closest('[data-cam]'); if (cam) { openCam(cam.dataset.cam); return; }
       const tg = t.closest('[data-toggle]'); if (tg) { if (tg.dataset.toggle === 'cams') setCamLayer(!prefs.cams); else setPending(!prefs.pending); return; }
       if (t.closest('[data-action="report"]')) { openReport(); return; }
       if (t.closest('[data-show-pending]')) { setPending(true); return; }
@@ -543,6 +577,7 @@
     $('#use-location').addEventListener('click', () => locate((ll) => { setPin(ll); pinMap.flyTo(ll, 17); }, $('#pin-readout')));
 
     const list = $('#sightings');
+    list.addEventListener('toggle', onCamStripToggle, true); // 'toggle' doesn't bubble
     list.addEventListener('mouseover', (e) => { const c = e.target.closest('[data-id]'); if (c) overlayFor(c.dataset.id)?.openTooltip(); });
     list.addEventListener('mouseout', (e) => { const c = e.target.closest('[data-id]'); if (c && !c.contains(e.relatedTarget)) overlayFor(c.dataset.id)?.closeTooltip(); });
     list.addEventListener('click', (e) => {
@@ -565,12 +600,12 @@
     initMap();
     route();
     loadWorks();
-    const camsReady = loadCams().then(() => { if (prefs.cams) setCamLayer(true); if (location.hash.startsWith('#cam/')) route(); });
+    const camsReady = loadCams().then(() => { renderSheet(); if (prefs.cams) setCamLayer(true); if (location.hash.startsWith('#cam/')) route(); });
     if (DEMO) { setTrustedSources([{ handle: 'demo-source.bsky.social' }]); permits = demoPermits(); loadWorks(); }
     await refresh();
     await camsReady;
     setInterval(() => { if (!document.hidden) refresh(); }, C.REFRESH_SECONDS * 1000);
-    setInterval(() => { if (!document.hidden && $('#cam-dialog').open) refreshCamImages(); }, 60000);
+    setInterval(() => { if (!document.hidden) refreshCamImages(); }, 60000);
   }
 
   main();

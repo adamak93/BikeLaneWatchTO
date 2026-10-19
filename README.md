@@ -12,7 +12,7 @@
   - a hazard stripe for confirmed removal work (currently Bloor St W, Clissold Rd to Royal York Rd)
 - **Updates itself:** a Cloudflare Worker checks Bluesky every 3 minutes and the City's road-restriction permits every 15, and the site reads the result from `/api/status`. Removal permits on the Bill 212 streets appear on the map without anyone editing code. See [The Worker](#the-worker-self-updating-data).
 - **Reports** read live from Bluesky (`#TOBikeLaneWatch`), verified when a trusted source reposts them. The read path was tested against real posts; posting still needs a real end-to-end test (see below).
-- **City of Toronto traffic cameras:** all 336, sorted by distance from active crews and works.
+- **City of Toronto traffic cameras:** all 336 on the map. Each removal and crew card lists its closest cameras (up to 3 within 1.5 km). Their photos load only when someone opens the list, since each is about 150 KB. The large view shows the camera's fixed north/east/south/west photos, so you can tell which way it's pointing.
 - **Rights & info:** Ontario know-your-rights guidance, legal contacts, a removal timeline and a privacy statement.
 - **Production setup:** security policy, caching headers, link-preview image, app icons, and a release script that refuses to build without trusted sources.
 - **Tested** in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, taps, deep links, all three tabs.
@@ -28,7 +28,6 @@
 **Known issues:**
 - [ ] **Traffic camera links reported as not working reliably.** I couldn't reproduce it. Opening a shared `#cam/…` link, tapping a camera tile, "Show on map", and tapping a camera on the map then "Open larger" all worked in Chrome and iOS Safari. The City's images load with or without a referrer. **To fix it we need a repro:** which link, which device and browser, and what happens instead. Please open an issue.
 - [ ] **Not tested on a physical Android phone,** or on a mid-range phone over mobile data.
-- [ ] **Camera "Updated" time** shows when the page last refreshed, not when the City captured the image. The capture time is printed on each image, but the label could be clearer.
 
 **Risks to accept or watch:**
 - **Bluesky search:** Bluesky could close logged-out search. Unverified reports would disappear, but verified ones keep working.
@@ -67,7 +66,8 @@ Forking it, testing on a phone, or contributing? See [CONTRIBUTING.md](CONTRIBUT
 site/
   index.html            all content (rights, legal, removal timeline)
   styles.css            mobile-first styles, light + dark
-  app.js                map, cards, cameras, tab routing; reads /api/status (falls back to Bluesky directly)
+  app.js                map, cards, tab routing; reads /api/status (falls back to Bluesky directly)
+  cameras.js            camera list, image addresses and "closest cameras to this" (no DOM, tested by the checks)
   bsky.js               Bluesky reader and verification, shared by the site and the Worker
   core.js               pure logic (post parsing, stream detection, Toronto time), shared with the checks
   basemap.js            the SVG map: pan/pinch/zoom, street labels, markers, popups, offline intersection lookup
@@ -162,7 +162,7 @@ To add one by hand, or to add details and a news link to a City permit, edit `AC
 ```js
 { street: 'Bloor St W', from: 'Clissold Rd', to: 'Royal York Rd', title: '…', start: '2026-10-13', end: '', details: '…', source: 'https://…' }
 ```
-The site finds the street between the two cross streets and draws a yellow-and-black hazard stripe. It also adds a card at the top of the list, includes the stretch in "Near crews" cameras, and gives it a shareable link (`#map/works-1`). Entries disappear after `end` (YYYY-MM-DD). Use the City's street names, such as `Rd`, `Ave` and `St W`. `node tools/check.mjs` fails if a cross street can't be found, and prints the stretch's length so you can sanity-check it.
+The site finds the street between the two cross streets and draws a yellow-and-black hazard stripe. It also adds a card at the top of the list, lists the cameras closest to the stretch, and gives it a shareable link (`#map/works-1`). Entries disappear after `end` (YYYY-MM-DD). Use the City's street names, such as `Rd`, `Ave` and `St W`. `node tools/check.mjs` fails if a cross street can't be found, and prints the stretch's length so you can sanity-check it.
 
 ## The map
 - **Yellow-and-black stripe:** removal underway (City permit or `ACTIVE_WORKS`). Faded: scheduled. Grey dots: the permit has ended.
