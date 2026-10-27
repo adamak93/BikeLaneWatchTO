@@ -1,0 +1,14 @@
+// Four projects, because the code runs in different places:
+//   app    — the browser (src/, except the Worker)
+//   worker — Cloudflare's runtime (src/worker and src/shared; no DOM, so shared/ can't use it by accident)
+//   node   — build and test tooling (configs, scripts/, e2e/)
+//   test   — the app's tests (browser code plus Node APIs)
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.worker.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.test.json" }
+  ]
+}

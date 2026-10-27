@@ -1,0 +1,515 @@
+/* Site-wide styles: design tokens, base elements and the map renderer's styles (vector-map.js creates
+   those elements itself, so they can't use CSS Modules). Everything else lives in a CSS Module next to
+   its component. Mobile-first: base styles target phones; desktop changes are in min-width: 900px. */
+:root {
+  --bg: #f5f3ec;
+  --bg-2: #ebe8de;
+  --card: #fff;
+  --ink: #15201a;
+  --ink-2: #4c5750;
+  --line: #dbd7ca;
+  --lane: #0f7b45;
+  --lane-ink: #fff;
+  --lane-soft: #dcefe3;
+  --crew: #e8501a;
+  --crew-ink: #fff;
+  --crew-soft: #fde4d8;
+  --pending: #8a8f8b;
+  --works: #ffc61a;
+  --works-ink: #1a1a1a;
+  --top: 52px;
+  --tabs: 60px;
+  --r: 14px;
+  --map-bg: #ece8dc;
+  --map-water: #b5d3ec;
+  --map-shore: #8fb7dc;
+  --map-l: #fff;
+  --map-c: #fff;
+  --map-m: #fff3d1;
+  --map-a: #f6d488;
+  --map-x: #eca763;
+  --map-rail: #aaa596;
+  --map-river: #8fb7dc;
+  --map-bike: #2f9c63;
+  --map-trail: #5fb383;
+  --map-threat: #08884a;
+  --map-label: #3a433d;
+  --map-halo: #ece8dc;
+  --shadow: 0 2px 12px rgba(20, 30, 25, 0.12);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0e1310;
+    --bg-2: #151c18;
+    --card: #1a231e;
+    --ink: #e8eee9;
+    --ink-2: #a6b1aa;
+    --line: #2b3630;
+    --lane: #34b872;
+    --lane-ink: #04140b;
+    --lane-soft: #163323;
+    --crew: #ff7a45;
+    --crew-ink: #1d0a02;
+    --crew-soft: #3a1d10;
+    --pending: #8e9691;
+    --shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+    --map-bg: #121815;
+    --map-water: #0c2134;
+    --map-shore: #1e4669;
+    --map-l: #29322d;
+    --map-c: #36413b;
+    --map-m: #46524b;
+    --map-a: #5f6c64;
+    --map-x: #8b7650;
+    --map-rail: #3b413d;
+    --map-river: #1e4669;
+    --map-bike: #2b9a5d;
+    --map-trail: #23683f;
+    --map-threat: #3fe28b;
+    --map-label: #c4cec7;
+    --map-halo: #121815;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e1310;
+  --bg-2: #151c18;
+  --card: #1a231e;
+  --ink: #e8eee9;
+  --ink-2: #a6b1aa;
+  --line: #2b3630;
+  --lane: #34b872;
+  --lane-ink: #04140b;
+  --lane-soft: #163323;
+  --crew: #ff7a45;
+  --crew-ink: #1d0a02;
+  --crew-soft: #3a1d10;
+  --pending: #8e9691;
+  --shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  --map-bg: #121815;
+  --map-water: #0c2134;
+  --map-shore: #1e4669;
+  --map-l: #29322d;
+  --map-c: #36413b;
+  --map-m: #46524b;
+  --map-a: #5f6c64;
+  --map-x: #8b7650;
+  --map-rail: #3b413d;
+  --map-river: #1e4669;
+  --map-bike: #2b9a5d;
+  --map-trail: #23683f;
+  --map-threat: #3fe28b;
+  --map-label: #c4cec7;
+  --map-halo: #121815;
+  color-scheme: dark;
+}
+
+@media (min-width: 900px) {
+  :root {
+    --top: 60px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  color: var(--lane);
+}
+h2 {
+  font-size: 1.15rem;
+  margin: 28px 0 10px;
+  letter-spacing: -0.01em;
+}
+h3 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+p {
+  margin: 0 0 0.7em;
+}
+:focus-visible {
+  outline: 3px solid var(--crew);
+  outline-offset: 2px;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--lane);
+}
+
+/* Small shared text styles */
+.muted {
+  color: var(--ink-2);
+}
+.small {
+  font-size: 0.87rem;
+}
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+  opacity: 0.75;
+}
+.nowrap {
+  white-space: nowrap;
+}
+
+/* ───────── Vector map (features/map/vector-map.js) ───────── */
+.vmap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--map-bg);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+}
+.vmap:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--crew);
+}
+.vmap svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: none;
+}
+.vmap svg.moving {
+  cursor: grabbing;
+}
+.vm-roads path,
+.vm-water path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vm-water .lake {
+  fill: var(--map-water);
+  stroke: none;
+}
+.vm-water .island {
+  fill: var(--map-bg);
+  stroke: var(--map-shore);
+  stroke-width: 0.8;
+}
+.vm-water .shore {
+  stroke: var(--map-shore);
+  stroke-width: 0.8;
+}
+/* Line widths (screen px) per zoom band: z0 = whole city … z4 = street level */
+.vmap svg {
+  --wl: 0;
+  --wc: 0;
+  --wm: 0.7;
+  --wa: 1;
+  --wx: 1.6;
+  --wr: 0.6;
+  --wbt: 0.6;
+  --wb: 0.9;
+  --wt: 2.6;
+}
+.vmap svg.z1 {
+  --wc: 0.6;
+  --wm: 1.1;
+  --wa: 1.5;
+  --wx: 2.2;
+  --wbt: 0.9;
+  --wb: 1.2;
+  --wt: 3.2;
+}
+.vmap svg.z2 {
+  --wl: 0.7;
+  --wc: 1.3;
+  --wm: 2;
+  --wa: 2.6;
+  --wx: 3.4;
+  --wr: 1;
+  --wbt: 1.2;
+  --wb: 1.6;
+  --wt: 4.2;
+}
+.vmap svg.z3 {
+  --wl: 2;
+  --wc: 3;
+  --wm: 4;
+  --wa: 5;
+  --wx: 6;
+  --wr: 1.4;
+  --wbt: 1.8;
+  --wb: 2.2;
+  --wt: 5.5;
+}
+.vmap svg.z4 {
+  --wl: 4.5;
+  --wc: 6;
+  --wm: 7.5;
+  --wa: 9;
+  --wx: 10;
+  --wr: 2;
+  --wbt: 2.6;
+  --wb: 3;
+  --wt: 7;
+}
+.vmap svg.z0 .g-l,
+.vmap svg.z1 .g-l,
+.vmap svg.z0 .g-c {
+  display: none;
+}
+.g-l path {
+  stroke: var(--map-l);
+  stroke-width: var(--wl);
+}
+.g-c path {
+  stroke: var(--map-c);
+  stroke-width: var(--wc);
+}
+.g-m path {
+  stroke: var(--map-m);
+  stroke-width: var(--wm);
+}
+.g-a path {
+  stroke: var(--map-a);
+  stroke-width: var(--wa);
+}
+.g-x path {
+  stroke: var(--map-x);
+  stroke-width: var(--wx);
+}
+.g-r path {
+  stroke: var(--map-river);
+  stroke-width: var(--wr);
+}
+.g-rail path {
+  stroke: var(--map-rail);
+  stroke-width: var(--wr);
+  stroke-dasharray: 4 3;
+}
+.g-bt path {
+  stroke: var(--map-trail);
+  stroke-width: var(--wbt);
+  stroke-dasharray: 3 3;
+}
+.g-b path {
+  stroke: var(--map-bike);
+  stroke-width: var(--wb);
+}
+.g-tg path {
+  stroke: var(--map-threat);
+  stroke-width: calc(var(--wt) * 2.8);
+  opacity: 0.22;
+}
+.g-t path {
+  stroke: var(--map-threat);
+  stroke-width: var(--wt);
+}
+.vm-labels text {
+  fill: var(--map-label);
+  stroke: var(--map-halo);
+  paint-order: stroke;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-weight: 600;
+  pointer-events: none;
+}
+.vm-mk {
+  cursor: pointer;
+}
+.vm-line path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.vm-line .hit {
+  stroke: transparent;
+  stroke-width: 22px;
+  stroke-linecap: round;
+  pointer-events: stroke;
+}
+/* Removal work, by status (see WORK_LINE in features/map/MapView.tsx) */
+.vm-works .casing {
+  stroke: var(--works-ink);
+  stroke-width: calc(var(--wt) * 1px + 7px);
+  stroke-linecap: round;
+}
+.vm-works .main {
+  stroke: var(--works);
+  stroke-width: calc(var(--wt) * 1px + 3px);
+  stroke-dasharray: 9 7;
+  stroke-linecap: butt;
+}
+/* A City permit alone: same stripe, thinner and without the black casing, because nobody has
+   confirmed crews are there. */
+.vm-works.vm-permit .casing {
+  stroke-width: calc(var(--wt) * 1px + 4px);
+  opacity: 0.45;
+}
+.vm-works.vm-planned {
+  opacity: 0.5;
+}
+.vm-ended .casing {
+  stroke: none;
+}
+.vm-ended .main {
+  stroke: var(--pending);
+  stroke-width: calc(var(--wt) * 1px + 2px);
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.vm-pop,
+.vm-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.vm-pop-box {
+  pointer-events: auto;
+  position: relative;
+  transform: translate(-50%, calc(-100% - 12px));
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--line);
+  padding: 10px 32px 10px 12px;
+  width: max-content;
+  min-width: 150px;
+  max-width: 260px;
+  font-size: 0.9rem;
+  cursor: auto;
+}
+.vm-pop-box::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background: var(--card);
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 1px 1px 0 var(--line);
+}
+.vm-pop-x {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.vm-tip-box {
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--ink);
+  color: var(--bg);
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vm-ctrl {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 4;
+  display: grid;
+  gap: 6px;
+}
+.vm-ctrl button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font:
+    700 20px/1 system-ui,
+    sans-serif;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.vm-attr {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  z-index: 4;
+  font-size: 10.5px;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  padding: 1px 6px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+/* Popup contents (built in MapView.tsx) */
+.pop-t {
+  font-weight: 800;
+}
+.pop-src {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  margin-top: 4px;
+}

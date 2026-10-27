@@ -30,3 +30,12 @@ npm-debug.log*
 #   site/map/*.json   basemap built from ~97 MB of City data: `npm run data:basemap`
 #   site/cameras.json camera list:                           `npm run data:cameras`
 #   site/og.jpg, site/*.png  preview image and icons:         `npm run images`
+
+# Playwright output
+test-results/
+playwright-report/
+
+# Screenshots from the Playwright MCP browser tool
+.playwright-mcp/
+
+CLAUDE.md

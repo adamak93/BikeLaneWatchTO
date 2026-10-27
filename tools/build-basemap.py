@@ -18,7 +18,10 @@ TCL_URL = ("https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/1d079757-377
            "resource/7bc94ccf-7bcf-4a7d-88b1-bdfc8ec5aaf1/download/centreline-version-2-4326.geojson")
 CYC_URL = ("https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/abbe5ee3-e249-4f86-a219-f0022eaddcc9/"
            "resource/023da9a2-8848-4e10-9cad-e7f9119cd874/download/cycling-network-4326.geojson")
-OUT = pathlib.Path(__file__).resolve().parent.parent / "site" / "map"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "public" / "map"
+# The Bill 212 bike lanes: one definition, shared with the Worker (which permits count).
+CORRIDORS = json.loads((ROOT / "src" / "shared" / "corridors.json").read_text(encoding="utf-8"))["corridors"]
 
 LAT0, LNG0 = 43.7, -79.4
 KX = 111320 * math.cos(math.radians(LAT0))   # metres per degree of longitude at LAT0
@@ -37,23 +40,30 @@ ROAD = {
 }
 STREETS_FILE = {"l"}  # loaded second, after the core map is on screen
 
-# Bike lanes named in Bill 212 (highlighted as "threatened"). Edit if the scope changes.
-def threatened(p):
-    name, infra = p.get("STREET_NAME") or "", (p.get("INFRA_HIGHORDER") or "") + (p.get("INFRA_LOWORDER") or "")
-    ends = f"{p.get('FROM_STREET')} {p.get('TO_STREET')}"
-    if "Track" not in infra and "Bike Lane" not in infra:
-        return False
-    if name == "Bloor St W":        # the whole Bloor West bikeway, Yonge St → Etobicoke (removal began at Clissold Rd–Royal York Rd, Oct 2026)
-        return True
-    if name == "Yonge St":          # Bloor → Davisville cycle track
-        return "Track" in infra
-    if name == "University Ave":    # College → Adelaide/Wellington
-        return True
-    return False
+def within(v, rng):
+    return rng[0] <= v <= rng[1]
 
-def bike_class(p):
+def corridor_at(name, lat, lng):
+    """Same rule as corridorAt() in src/shared/corridors.ts."""
+    for c in CORRIDORS:
+        if name not in c["roads"]: continue
+        if "lng" in c and not within(lng, c["lng"]): continue
+        if "lat" in c and not any(within(lat, r) for r in c["lat"]): continue
+        return c
+    return None
+
+def threatened(p, geom):
+    """A bike lane or cycle track on one of the Bill 212 corridors (highlighted on the map)."""
+    infra = (p.get("INFRA_HIGHORDER") or "") + (p.get("INFRA_LOWORDER") or "")
+    if "Track" not in infra and "Bike Lane" not in infra:
+        return None
+    line = geom["coordinates"][0]
+    lng, lat = line[len(line) // 2][:2]   # the segment's middle point
+    return corridor_at(p.get("STREET_NAME") or "", lat, lng)
+
+def bike_class(p, geom):
     infra = ((p.get("INFRA_HIGHORDER") or "") + " " + (p.get("INFRA_LOWORDER") or "")).lower()
-    if threatened(p): return "t"
+    if threatened(p, geom): return "t"
     if "trail" in infra or "park road" in infra: return "bt"
     if any(k in infra for k in ("track", "bike lane", "contra-flow", "contraflow", "buffered")): return "b"
     return None  # sharrows / signed routes: too faint to be worth drawing
@@ -130,11 +140,20 @@ def main():
                 cls = ROAD[kind]
                 name = (p.get("LINEAR_NAME_FULL") or "") if cls in "lcmax" else ""
                 groups[(cls, name)].append(pts)
+    found = collections.defaultdict(lambda: [math.inf, -math.inf, math.inf, -math.inf, 0])
     for f in cyc:
-        cls = bike_class(f["properties"])
+        cls = bike_class(f["properties"], f["geometry"])
+        if cls == "t":   # print each corridor's extent, to check against corridors.json
+            c = found[threatened(f["properties"], f["geometry"])["id"]]
+            for lng, lat, *_ in (pt for line in f["geometry"]["coordinates"] for pt in line):
+                c[:4] = [min(c[0], lat), max(c[1], lat), min(c[2], lng), max(c[3], lng)]
+            c[4] += 1
         if cls:
             for line in f["geometry"]["coordinates"]:
                 groups[(cls, "")].append([proj(*c[:2]) for c in line])
+    for c in CORRIDORS:
+        e = found.get(c["id"])
+        print(f"corridor {c['id']:10s} " + (f"{e[4]:3d} segments, lat {e[0]:.4f}..{e[1]:.4f}, lng {e[2]:.4f}..{e[3]:.4f}" if e else "NO SEGMENTS FOUND"))
 
     # Lake: the longest open shoreline chain, closed off along the bottom of the map. Closed rings are islands.
     chains = join(shore)

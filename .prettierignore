@@ -1,0 +1,18 @@
+dist
+.wrangler
+playwright-report
+test-results
+package-lock.json
+worker-configuration.d.ts
+public
+
+# Ported unchanged from v1; replaced by the planned map rework.
+src/features/map/vector-map.js
+
+# Markdown is written by people, including non-developers editing content/. Don't reformat it.
+*.md
+
+# v1, kept as a reference until each part is ported, then deleted.
+site
+worker
+tools

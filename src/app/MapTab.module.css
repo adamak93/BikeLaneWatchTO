@@ -1,0 +1,92 @@
+.tab {
+  position: absolute;
+  inset: 0;
+}
+/* Phones: hide the button while the list is pulled up over it. */
+.tab:has([data-sheet-open='true']) .fab {
+  opacity: 0;
+  pointer-events: none;
+}
+.map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+/* Keep the map credit above the peeking list on phones. */
+.map :global(.vm-attr) {
+  bottom: 72px;
+  left: 6px;
+  right: auto;
+}
+.key {
+  position: absolute;
+  right: 8px;
+  top: 10px;
+  z-index: 4;
+  display: grid;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  padding: 5px 8px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.key i {
+  display: inline-block;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+.kThreat {
+  background: var(--map-threat);
+  height: 5px;
+}
+.kBike {
+  background: var(--map-bike);
+  height: 2px;
+}
+.kWorks {
+  height: 6px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--works) 0 5px, var(--works-ink) 5px 9px);
+}
+.fab {
+  position: absolute;
+  right: 14px;
+  bottom: 82px;
+  z-index: 6;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--crew);
+  color: var(--crew-ink);
+  font: inherit;
+  font-weight: 800;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+@media (min-width: 900px) {
+  .map {
+    left: 400px;
+  }
+  .map :global(.vm-attr) {
+    bottom: 4px;
+    left: auto;
+    right: 6px;
+  }
+  .key,
+  .fab {
+    display: none;
+  }
+}
+@media (min-width: 1400px) {
+  .map {
+    left: 440px;
+  }
+}

@@ -1,0 +1,25 @@
+/* Phones: header, content, bottom tab bar. Desktop: the tab bar moves into the header (Chrome.module.css). */
+.app {
+  display: grid;
+  grid-template-rows: var(--top) 1fr calc(var(--tabs) + env(safe-area-inset-bottom));
+  height: 100dvh;
+}
+.demo {
+  --banner: 28px; /* the demo banner's height; fixed elements move down by it */
+  padding-top: var(--banner);
+  height: 100dvh;
+}
+.main {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+}
+.panel {
+  position: absolute;
+  inset: 0;
+}
+@media (min-width: 900px) {
+  .app {
+    grid-template-rows: var(--top) 1fr;
+  }
+}

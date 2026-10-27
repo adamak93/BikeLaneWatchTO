@@ -1,20 +1,24 @@
-// Cloudflare Worker for torontobikelanewatch.com. Deployed by Cloudflare on every push to main
-// (dashboard: Build command none, Deploy command `npx wrangler deploy`, Root directory /).
+// Cloudflare Worker for Bike Lane Watch TO (v2). `npm run dev` runs it through @cloudflare/vite-plugin;
+// `npm run build` writes the deployable config into dist/. Rerun `npm run cf-typegen` after editing.
 {
-  // Must match the Worker's name in the Cloudflare dashboard, or a second Worker gets created
-  // and the domain stays on the old one.
-  "name": "bikelanewatchto",
-  "main": "worker/index.js",
+  // "-v2" until cutover, so a deploy from this branch can't replace the live site. See docs/rewrite-plan.md.
+  "name": "bikelanewatchto-v2",
+  "main": "./src/worker/index.ts",
   "compatibility_date": "2026-10-01",
 
-  // The site itself: every file in site/ is served as-is, before the Worker code runs.
-  "assets": { "directory": "./site", "binding": "ASSETS" },
+  // The built app. Files are served before the Worker code runs; the Worker sees everything else.
+  "assets": { "binding": "ASSETS" },
 
-  // Keep in step with BLUESKY_CRON and PERMITS_CRON in worker/index.js.
+  // Keep in step with BLUESKY_CRON and PERMITS_CRON in src/worker/index.ts.
   "triggers": { "crons": ["*/3 * * * *", "*/15 * * * *"] },
 
-  // Saved status for /api/status. No id: Wrangler creates the namespace on the first deploy.
+  // Saved data for /api/status. No id: Wrangler creates the namespace on the first deploy.
+  // v2 saves under its own keys ("v2:…"), so it can share a namespace with v1 safely.
   "kv_namespaces": [{ "binding": "STATUS" }],
 
-  "observability": { "enabled": true }
+  // Only for local testing: point the permit job at a saved copy of the feed, e.g.
+  //   npx wrangler dev --var PERMITS_FEED_URL:http://localhost:8792/rr.json
+  "vars": { "PERMITS_FEED_URL": "" },
+
+  "observability": { "enabled": true },
 }

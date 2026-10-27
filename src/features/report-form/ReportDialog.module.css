@@ -1,0 +1,48 @@
+.form {
+  display: grid;
+  gap: 12px;
+}
+.form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.cols,
+.fields {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pin {
+  display: grid;
+  gap: 6px;
+}
+.pinRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.preview {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.82rem;
+  resize: none;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+}

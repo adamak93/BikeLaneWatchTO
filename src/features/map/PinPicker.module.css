@@ -1,0 +1,17 @@
+.pin {
+  position: relative;
+  height: 180px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  overflow: hidden;
+}
+.pin :global(.vm-ctrl) button {
+  width: 34px;
+  height: 34px;
+  font-size: 18px;
+}
+@media (min-width: 900px) {
+  .pin {
+    height: 260px;
+  }
+}

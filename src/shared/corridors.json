@@ -1,0 +1,47 @@
+{
+  "about": "The bike lanes covered by s. 195.6 of Ontario's Highway Traffic Act (added by Bill 212, Nov 25, 2024; amended Jun 5, 2025 to add Avenue Road and to say 'reconfigure' instead of 'remove'). The statute names streets, not limits, so the limits here are where the City's Cycling Network data shows a bike lane or cycle track on those streets. Read by the Worker (which permits count) and tools/build-basemap.py (which lanes the map highlights). Checked Oct 27, 2026; see docs/accuracy-audit.md.",
+  "sources": [
+    "Highway Traffic Act, R.S.O. 1990, c. H.8, s. 195.6, as quoted in Cycle Toronto et al. v. Ontario (Attorney General), Ontario Superior Court of Justice, July 30, 2025, para 106",
+    "Same judgment, paras 26-30 (the target bike lanes and their limits)",
+    "City of Toronto Open Data, Cycling Network (downloaded Oct 27, 2026)"
+  ],
+  "corridors": [
+    {
+      "id": "bloor",
+      "label": "Bloor St: Kipling Ave to the Bloor Viaduct",
+      "roads": ["Bloor St W", "Bloor St E"],
+      "lng": [-79.5385, -79.366],
+      "note": "The judgment (para 26) says 14 km from the Bloor Viaduct to Resurrection Rd; the City's data shows the cycle track continuing slightly west, to just past Kipling Ave."
+    },
+    {
+      "id": "yonge",
+      "label": "Yonge St: Bloor St to Davisville Ave, and Front St to Queens Quay",
+      "roads": ["Yonge St"],
+      "lat": [
+        [43.6415, 43.6475],
+        [43.669, 43.699]
+      ],
+      "note": "Judgment para 30: 3.2 km from Bloor St to Davisville Ave, plus a short painted lane between Front St and Queens Quay."
+    },
+    {
+      "id": "university",
+      "label": "University Ave: Wellington St W to College St",
+      "roads": ["University Ave"],
+      "lat": [[43.6455, 43.6605]],
+      "note": "Judgment para 27: 1.6 km from College St to Wellington St W."
+    },
+    {
+      "id": "avenue",
+      "label": "Avenue Rd and Queen's Park Cres: College St to Davenport Rd",
+      "roads": [
+        "Avenue Rd",
+        "Queen's Park Cres",
+        "Queen's Park Cres E",
+        "Queen's Park Cres W",
+        "Queen's Park"
+      ],
+      "lat": [[43.6595, 43.6755]],
+      "note": "Added to s. 195.6 on June 5, 2025. The statute defines Avenue Road to include Queen's Park Crescent East and West (judgment para 27)."
+    }
+  ]
+}
