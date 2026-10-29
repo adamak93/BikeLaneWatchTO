@@ -13,6 +13,7 @@
 .map-key .k-w, .legend i.works { height: 6px; border-radius: 0; background: repeating-linear-gradient(90deg, #ffc61a 0 5px, #1a1a1a 5px 9px); }
 .legend i.works.planned { opacity: .5; }
 .legend i.ended { height: 3px; background: repeating-linear-gradient(90deg, var(--pending) 0 3px, transparent 3px 7px); }
+.map-key .k-e { width: 10px; height: 10px; border-radius: 50%; background: var(--event); vertical-align: -1px; }
 .map-key .k-c, .legend i.city { height: 4px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--city) 0 6px, transparent 6px 10px); }
 .fab { position: absolute; right: 14px; bottom: 82px; z-index: 6; min-height: 52px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--crew); color: var(--crew-ink); font: inherit; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.25); cursor: pointer; transition: opacity .2s; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; height: 72%; background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,.18); display: flex; flex-direction: column; transform: translateY(calc(100% - 68px)); transition: transform .25s ease; }
@@ -35,11 +36,14 @@
 .item.works.planned { border-image: repeating-linear-gradient(180deg, #ffc61a 0 8px, transparent 8px 14px) 1; }
 .item.works.ended { border-left: 6px solid var(--pending); border-image: none; }
 .item.city { border-left: 5px dashed var(--city); }
+.item.event { border-left: 6px solid var(--event); background: var(--event-soft) !important; }
 .item.city p { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
 .list-head { font-size: .95rem; margin: 10px 0 0; }
 .list-note { margin: 0; }
 #city-work { display: grid; gap: 10px; margin-top: 8px; }
 #city-work:empty { display: none; }
+#map-event { margin-bottom: 8px; }
+#map-event:empty { display: none; }
 .i-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .i-title { font-size: 1.05rem; font-weight: 800; margin-top: 4px; overflow-wrap: anywhere; }
 .i-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .87rem; color: var(--ink-2); }

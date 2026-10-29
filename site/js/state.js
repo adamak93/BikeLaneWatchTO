@@ -17,6 +17,7 @@ export const state = {
   works: [],           // removal work: City permits + config.ACTIVE_WORKS, placed on the street network
   cityWork: [],        // other City permits on the at-risk streets (water mains, repaving…), in the City's words
   cams: [],            // City traffic cameras
+  events: [],          // events that haven't ended yet, soonest first (js/events.js)
   markers: new Map(),  // report id → map marker
   map: null,           // the main VectorMap
   prefs: { pending: store.get('pref:pending', false), cams: store.get('pref:cams', false) },

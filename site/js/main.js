@@ -4,6 +4,7 @@
  *   js/router.js        tabs and deep links
  *   js/map/*            the map tab: map, reports, removal work, City work, cameras, the report list
  *   js/live.js          live data (crew reports, City permits), only when SHOW_LIVE is on
+ *   js/events.js        events (content/events/): banner, map pins and cards, each until it ends
  *   js/report-form.js   "Report a crew"
  *   js/shared/*         code the Cloudflare Worker uses too
  */
@@ -19,6 +20,7 @@ import { loadCams, setCamLayer, wireCameras } from './map/cameras.js';
 import { startCityWork, renderQuietList } from './map/city-work.js';
 import { renderList } from './map/list.js';
 import { openReport, wireReportForm } from './report-form.js';
+import { startEvents, eventCards } from './events.js';
 
 function wire() {
   $$('[data-site-name]').forEach((e) => { e.textContent = C.SITE_NAME; });
@@ -78,9 +80,14 @@ async function main() {
     state.prefs.pending = false;
     $('#sheet-summary').textContent = 'Lanes at risk and City work';
   }
-  setContentReady(loadContent());
   wire();
   initMap();
+  // Events (content/events/): cards, banner and map pins, each until it ends.
+  const events = startEvents(() => {
+    if (LIVE) renderList(); else $('#map-event').innerHTML = eventCards();
+    applyFocus();
+  });
+  setContentReady(Promise.all([loadContent(), events])); // section links (/#critical-mass) scroll once both have loaded
   route();
   const camsReady = loadCams().then(() => { if (state.prefs.cams) setCamLayer(true); if (location.pathname.startsWith('/cam/')) route(); });
   // City work shows with or without live reports: in the report list when it's on, under the note when it's off.

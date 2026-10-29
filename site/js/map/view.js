@@ -10,7 +10,7 @@ export function initMap() {
   VectorMap.load('/basemap/', BASEMAP_VERSION);
   // The ◎ "show my location" button only helps with finding crews nearby, so it's there only with live reports.
   const map = new VectorMap($('#map-view'), { center: C.MAP_CENTER, zoom: C.MAP_ZOOM, locate: LIVE, label: LIVE ? 'Map of crew reports' : 'Map of the bike lanes at risk' });
-  map.layer('city'); map.layer('works'); map.layer('cams'); map.layer('items'); // draw order: City work, removal work, cameras, reports
+  map.layer('city'); map.layer('works'); map.layer('cams'); map.layer('items'); map.layer('event'); // draw order: City work, removal work, cameras, reports, the event pin
   map.setLayerVisible('cams', false);
   state.map = map;
 }
@@ -23,8 +23,8 @@ export function frameAtRisk() {
 
 export function flyTo(coords, zoom = 16) { state.map.userMoved = true; state.map.flyTo(coords, zoom); }
 
-/** A report, stretch of removal work or City work by id. */
-export const findAny = (id) => state.items.find((x) => x.id === id) || state.works.find((w) => w.id === id) || state.cityWork.find((w) => w.id === id);
+/** A report, stretch of removal work, City work or an event, by id. */
+export const findAny = (id) => state.items.find((x) => x.id === id) || state.works.find((w) => w.id === id) || state.cityWork.find((w) => w.id === id) || state.events.find((e) => e.id === id);
 /** Its marker or line on the map. */
 export const overlayFor = (id) => state.markers.get(id) || findAny(id)?.line;
 
@@ -38,6 +38,6 @@ export function focusOnMap(x) {
     setTimeout(() => x.line.openPopup(), 150);
   } else if (x.coords) {
     flyTo(x.coords);
-    setTimeout(() => state.markers.get(x.id)?.openPopup(), 700);
+    setTimeout(() => overlayFor(x.id)?.openPopup(), 700);
   }
 }

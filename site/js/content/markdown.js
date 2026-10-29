@@ -8,7 +8,7 @@
  *   const { section, problems } = parse(markdownText, 'content/info/privacy.md');
  *   el.innerHTML = render(section, 'section');   // or 'hero', 'emergency', 'boxed'
  */
-import { esc } from '../shared/core.js';
+import { esc, BOX, TZ, torontoToDate } from '../shared/core.js';
 import { pathFromHash } from '../lib/paths.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -270,9 +270,19 @@ const heading = (s) => (s.title ? `<h2${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(
  *   hero       the landing page's top: eyebrow, big heading, text, and a list of links as buttons
  *   emergency  "Write this on your arm": eyebrow, number and phone from the settings; a ### starts the second box
  *   boxed      heading outside, text inside a coloured box
+ *   event      an upcoming event: date, times and place from the settings (see eventOf), then the text
  */
 export function render(s, layout = 'section') {
   switch (layout) {
+    case 'event': {
+      const ev = eventOf(s);
+      if (!ev || Date.now() > ev.ends) return ''; // over: js/events.js hides the space it took
+      const when = [`Meet ${fmtClock(ev.starts)}`, ev.ride && `ride ${fmtClock(ev.ride)}`].filter(Boolean).join(' · ');
+      return `<p class="eyebrow">${esc(fmtEventDay(ev.starts))}</p><h3 class="event-title"${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h3>`
+        + `<p class="event-when"><strong>${esc(when)}</strong><br>${esc(ev.place)}</p>`
+        + `<div class="cta"><a class="btn btn-event" href="/map/${esc(ev.id)}">📍 Show on map</a>${ev.link ? `<a class="btn btn-ghost" ${linkAttrs(ev.link)}>${esc(s.meta.linkLabel || 'Updates')}</a>` : ''}</div>`
+        + renderBlocks(s.blocks);
+    }
     case 'hero':
       return `${s.meta.eyebrow ? `<p class="eyebrow">${esc(s.meta.eyebrow)}</p>` : ''}<h1${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h1>${renderBlocks(s.blocks, { buttons: true })}`;
     case 'emergency': {
@@ -288,11 +298,56 @@ export function render(s, layout = 'section') {
   }
 }
 
+// ───────── Events ─────────
+// An event file's settings: starts, ride (optional), ends as "YYYY-MM-DD HH:MM" Toronto time; place;
+// lat and lng (the map pin); link (where updates are posted). It shows until `ends`, then hides itself.
+const WHEN = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})$/;
+const toDate = (v) => { const m = WHEN.exec(String(v || '').trim()); return m ? torontoToDate(m[1], m[2]) : null; };
+const fmtEventDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' }).format(d);
+const fmtClock = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(d).replace(/\s?([ap])\.?m\.?/i, (_, x) => ` ${x.toUpperCase()}M`);
+
+/** "Fri, Oct 30 · meet 6:00 PM · ride 6:30 PM", for the map popup and cards. */
+export const fmtEventShort = (ev) => [
+  new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(ev.starts),
+  `meet ${fmtClock(ev.starts)}`, ev.ride && `ride ${fmtClock(ev.ride)}`,
+].filter(Boolean).join(' · ');
+
+/** "Walmer Rd & Lowther Ave" → ['Walmer Rd', 'Lowther Ave'], or null if it isn't two streets. */
+export const streetsOf = (at) => { const p = String(at || '').split(/\s+(?:&|and|at)\s+|\s*[&/]\s*/i).map((x) => x.trim()).filter(Boolean); return p.length === 2 ? p : null; };
+const hasLatLng = (m) => m.lat !== undefined && m.lng !== undefined;
+
+/**
+ * The event in a section's settings, or null if they're incomplete. Dates are real Date objects.
+ * The pin is `at` (an intersection, found on the map by js/events.js) or, for spots that aren't at
+ * one, `lat` and `lng`. `coords` is null until the intersection has been found.
+ */
+export function eventOf(s) {
+  const m = s.meta;
+  const [starts, ride, ends] = [toDate(m.starts), m.ride ? toDate(m.ride) : null, toDate(m.ends)];
+  const coords = hasLatLng(m) ? [Number(m.lat), Number(m.lng)] : null;
+  if (!starts || !ends || !m.place || !(coords ? coords.every(Number.isFinite) : streetsOf(m.at))) return null;
+  return { id: `event-${s.id}`, section: s.id, title: s.title, starts, ride, ends, place: m.place, at: streetsOf(m.at), coords, link: m.link || null, banner: m.banner || s.title };
+}
+
 /** Extra rules for a layout, checked by tools/check.mjs. */
 export function checkLayout(s, layout) {
   const problems = [];
   const need = (k, test, msg) => { if (!test(s.meta[k] || '')) problems.push(`${s.file}: ${msg}`); };
   if (layout === 'hero' && !s.title) problems.push(`${s.file}: the landing page's top needs a "title:"`);
+  if (layout === 'event') {
+    if (!s.title || !s.id) problems.push(`${s.file}: an event needs a "title:" and an "id:"`);
+    for (const k of ['starts', 'ends']) need(k, (v) => toDate(v), `"${k}" must be a Toronto date and time like 2026-10-30 18:00`);
+    if (s.meta.ride) need('ride', (v) => toDate(v), '"ride" must be a Toronto date and time like 2026-10-30 18:30');
+    if (toDate(s.meta.starts) && toDate(s.meta.ends) && toDate(s.meta.ends) <= toDate(s.meta.starts)) problems.push(`${s.file}: "ends" must be after "starts"`);
+    need('place', Boolean, '"place" (where to meet, as people should read it) is missing from the top of the file');
+    if (hasLatLng(s.meta)) {
+      need('lat', (v) => Number(v) > BOX.s && Number(v) < BOX.n, '"lat" must be the meeting spot\'s latitude in Toronto, like 43.66877');
+      need('lng', (v) => Number(v) > BOX.w && Number(v) < BOX.e, '"lng" must be the meeting spot\'s longitude in Toronto, like -79.40591');
+    } else {
+      need('at', streetsOf, '"at" (where the map pin goes) must be an intersection, like "Walmer Rd & Lowther Ave". For a spot that isn\'t at one, use lat and lng instead');
+    }
+    if (s.meta.link) need('link', (v) => /^https:\/\/\S+$/.test(v), '"link" must start with https://');
+  }
   if (layout === 'emergency') {
     need('eyebrow', Boolean, '"eyebrow" (the line above the number) is missing from the top of the file');
     need('number', Boolean, '"number" (the phone number as shown) is missing from the top of the file');

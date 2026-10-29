@@ -79,6 +79,7 @@ tools/                    dev server, checks, release, image and data builders
 | Add a link (volunteer, legal help…) | Add a line to the list in that section's `.md` file: `- **Name**: what it is [Label](https://…)` |
 | Add a section | Write a new `.md` file in `site/content/`, then add `<div data-content="folder/file.md"></div>` where it goes in `index.html`. The check fails if a file isn't placed or a placeholder has no file |
 | Change how sections look | Text styles are in `css/content.css`; special layouts (`hero`, `emergency`, `boxed`) are `render()` in `js/content/markdown.js` |
+| Add an event (ride, rally) | Copy `site/content/events/_template.md`, fill it in, and add its file name to `site/content/events/list.txt` (see "Events" in CONTENT.md). It shows on the landing page, the banner and the map until it ends |
 | Turn live crew reports back on | `SHOW_LIVE: true` in `config.js` |
 | Add a tab | A `<section class="panel" id="panel-x">` and a tab link (`href="/x"`) in `index.html`; add it to `TAB_PATHS` and `isPagePath` in `js/lib/paths.js`, to `TITLES` in `js/router.js`, and a `no-cache` rule for `/x` in `site/_headers` |
 | Change the map | `js/map/`: `view.js` sets it up, `reports.js` and `works.js` draw on it, `list.js` fills the side list |

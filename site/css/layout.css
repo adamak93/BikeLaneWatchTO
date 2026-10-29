@@ -6,6 +6,20 @@
 .icon-btn:active { background: var(--bg-2); }
 .icon-btn svg { width: 20px; height: 20px; }
 
+/* Fixed rows, so the layout doesn't shift when the event banner is hidden */
+.top { grid-row: 1; }
+.event-banner { grid-row: 2; }
+main { grid-row: 3; }
+.tabs { grid-row: 4; }
+
+/* Event banner (js/events.js): under the top bar on every tab */
+.event-banner { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; min-height: 40px; background: var(--event); color: #fff; z-index: 19; }
+.event-banner[hidden] { display: none; }
+.event-banner a { flex: 1; min-width: 0; color: inherit; font-weight: 800; font-size: .88rem; text-decoration: none; padding: 9px 0; }
+.event-banner a::before { content: "🚲 "; }
+.event-banner a::after { content: " →"; }
+.event-banner button { flex: none; width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 1rem; cursor: pointer; border-radius: 8px; }
+
 /* Panels */
 main { position: relative; overflow: hidden; overflow: clip; }
 .panel { position: absolute; inset: 0; }
@@ -21,7 +35,7 @@ main { position: relative; overflow: hidden; overflow: clip; }
 .tabs a[aria-selected="true"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--lane); }
 
 @media (min-width: 900px) {
-  body { grid-template-rows: var(--top) 1fr; }
+  body { grid-template-rows: var(--top) auto 1fr; }
 
   /* Header: brand · tabs · share */
   .top { padding: 0 20px 0 24px; }

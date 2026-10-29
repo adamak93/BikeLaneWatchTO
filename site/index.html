@@ -41,11 +41,22 @@
     </button>
   </header>
 
+  <!-- The next event (js/events.js), on every tab until it ends -->
+  <div class="event-banner" id="event-banner" hidden>
+    <a href="/" id="event-banner-text"></a>
+    <button type="button" id="event-banner-close" aria-label="Hide this notice">✕</button>
+  </div>
+
   <main>
     <!-- ═════════════ GET INVOLVED (landing) ═════════════ -->
     <section class="panel scroll" id="panel-involved" role="tabpanel" aria-labelledby="tab-involved">
       <div class="wrap involved-wrap">
         <div class="hero" data-content="involved/hero.md" data-layout="hero"></div>
+        <!-- Events from content/events/ (js/events.js). Hidden when none are coming up. -->
+        <section class="events-block" id="events-block" hidden>
+          <h2 id="events">Upcoming events</h2>
+          <div id="events-list"></div>
+        </section>
         <div class="involved-main">
           <div data-content="involved/volunteer.md"></div>
           <div data-content="involved/donate.md"></div>
@@ -61,7 +72,7 @@
     <!-- ═════════════ MAP ═════════════ -->
     <section class="panel panel-map" id="panel-map" role="tabpanel" aria-labelledby="tab-map" hidden>
       <div id="map-view"></div>
-      <div class="map-key" aria-hidden="true"><span class="live-only"><i class="k-w"></i>Removal now</span><span><i class="k-t"></i>Lanes at risk</span><span><i class="k-c"></i>City work</span><span><i class="k-b"></i>Bike lanes</span></div>
+      <div class="map-key" aria-hidden="true"><span class="event-only"><i class="k-e"></i>Event</span><span class="live-only"><i class="k-w"></i>Removal now</span><span><i class="k-t"></i>Lanes at risk</span><span><i class="k-c"></i>City work</span><span><i class="k-b"></i>Bike lanes</span></div>
       <div class="map-chips">
         <button class="chip live-only" data-toggle="pending" aria-pressed="false">Unverified</button>
         <button class="chip" data-toggle="cams" aria-pressed="false">📷 Cameras</button>
@@ -81,11 +92,13 @@
         </div>
         <div class="sheet-body live-only" id="sightings"></div>
         <div class="sheet-body quiet-only">
+          <div id="map-event"></div>
           <div class="quiet" data-content="map/note.md"></div>
           <div id="city-work"></div>
         </div>
         <a class="help-link" href="/">Want to help? Get involved →</a>
         <div class="legend small">
+          <span class="event-only"><i style="background:var(--event)"></i>Event</span>
           <span class="live-only"><i style="background:var(--crew)"></i>Verified</span>
           <span class="live-only"><i class="dash"></i>Unverified</span>
           <span class="live-only"><i style="background:var(--pending)"></i>Cleared</span>
@@ -109,6 +122,7 @@
           <div data-content="info/legal-help.md"></div>
         </aside>
         <div class="info-main">
+          <div data-content="info/what-to-bring.md"></div>
           <div data-content="info/rights.md"></div>
           <div data-content="info/removals.md"></div>
           <div class="live-only">

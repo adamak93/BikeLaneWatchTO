@@ -10,6 +10,7 @@ General information for Ontario. This is not legal advice.
 ### Before you go
 
 - Write the duty counsel number (1-800-265-0451) on your arm in permanent marker.
+- Bring lights (required after dark), an N95 mask, eye protection and water. See [What to bring](#info/what-to-bring).
 - Lock your phone with a passcode and turn off face and fingerprint unlock. Turn on cloud backup so footage survives if your phone is seized.
 - Go with a buddy, set a check-in time, and bring water and any medication you need.
 - If you cycle there: the *Highway Traffic Act* requires you to give your correct name and address if police stop you for a traffic offence.

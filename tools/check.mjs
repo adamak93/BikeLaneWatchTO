@@ -264,6 +264,8 @@ await test('Content-Security-Policy allows every service the code uses', () => {
 // ── Content (content/*.md, rules in CONTENT.md) ──
 const mounts = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<[^>]*\sdata-content="([^"]+)"[^>]*>/g)].map(([tag, file]) => ({ file: `content/${file}`, layout: (tag.match(/data-layout="([^"]+)"/) || [])[1] || 'section' }));
 const contentFiles = siteFiles('content', '.md');
+// Events are one file each in content/events/, shown when listed in content/events/list.txt (see js/events.js).
+const eventFiles = contentFiles.filter((f) => f.startsWith('content/events/'));
 const sections = new Map(); // file → parsed section
 await test('every content file follows the rules in CONTENT.md', () => {
   const problems = [];
@@ -273,12 +275,13 @@ await test('every content file follows the rules in CONTENT.md', () => {
     problems.push(...r.problems);
   }
   for (const m of mounts) if (sections.has(m.file)) problems.push(...Markdown.checkLayout(sections.get(m.file), m.layout));
+  for (const f of eventFiles) problems.push(...Markdown.checkLayout(sections.get(f), 'event'));
   ok(!problems.length, problems.join('\n      '));
 });
 await test('every content file is on the page, and every placeholder has a file', () => {
   const placed = new Set(mounts.map((m) => m.file));
   const missing = [...placed].filter((f) => !contentFiles.includes(f));
-  const unused = contentFiles.filter((f) => !placed.has(f));
+  const unused = contentFiles.filter((f) => !placed.has(f) && !eventFiles.includes(f));
   ok(!missing.length, `index.html shows ${missing.join(', ')}, which doesn't exist`);
   ok(!unused.length, `${unused.join(', ')} isn't shown anywhere: add <div data-content="${unused[0]?.replace('content/', '')}"></div> to index.html, or delete the file`);
 });
@@ -301,6 +304,24 @@ await test('links between sections go somewhere', () => {
     const [page, id] = to.split('#');
     if (id) ok(ids.has(id), `${f}: ${hash} points to a section id that doesn't exist`);
     ok(Paths.isPagePath(page), `${f}: ${hash} isn't a page`);
+  }
+});
+
+await test('events: every file is listed, every listed file exists, every map pin can be placed', async () => {
+  // Same reading as listedFiles() in js/events.js: one file name per line, # starts a comment.
+  const listed = read('content/events/list.txt').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
+  for (const f of listed) ok(eventFiles.includes(`content/events/${f}`), `content/events/list.txt lists "${f}", but there's no such file in content/events/`);
+  const unlisted = eventFiles.map((f) => f.replace('content/events/', '')).filter((f) => !f.startsWith('_') && !listed.includes(f));
+  ok(!unlisted.length, `content/events/${unlisted[0]} isn't shown: add the line "${unlisted[0]}" to content/events/list.txt (or delete the file)`);
+  for (const name of listed) {
+    const f = `content/events/${name}`;
+    const ev = Markdown.eventOf(sections.get(f));
+    if (!ev) continue; // incomplete settings are reported by the content check
+    if (ev.ends < Date.now()) warn(`${f} ended ${ev.ends.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}, so it's hidden. You can delete it and its line in list.txt.`);
+    if (ev.coords) continue;
+    const pt = await VM.findIntersection(...ev.at);
+    ok(pt, `${f}: can't find "${ev.at.join(' & ')}" on the map. Use the City's street names, like "Walmer Rd & Lowther Ave", or give lat and lng instead`);
+    console.log(`  · event pin: ${ev.at.join(' & ')} → ${pt.map((v) => v.toFixed(5)).join(', ')}`);
   }
 });
 

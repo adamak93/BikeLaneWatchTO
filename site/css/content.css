@@ -68,3 +68,21 @@ ul.plain { padding-left: 1.15em; display: grid; gap: 6px; margin: 0; }
 @media (hover: hover) {
   .res a:hover, .tag:hover { text-decoration: underline; }
 }
+
+/* The next event on the landing page (layout "event", js/events.js) */
+.events-block { margin: 20px 0 4px; }
+.events-block[hidden] { display: none; }
+.events-block > h2 { margin: 0 0 10px; }
+#events-list { display: grid; gap: 12px; }
+.event { padding: 16px 18px; border-radius: var(--r); background: var(--event-soft); border-left: 6px solid var(--event); }
+.event[hidden], .event:empty { display: none; }
+.event .eyebrow { color: var(--event); opacity: 1; }
+.event .event-title { margin: 2px 0 8px; font-size: 1.3rem; }
+.event-when { margin: 0 0 4px; }
+.event .cta { margin: 10px 0 14px; }
+.event ul.plain { margin-bottom: 10px; }
+.event p:last-child { margin: 0; }
+.btn-event { background: var(--event); color: #fff; }
+@media (min-width: 900px) {
+  .involved-wrap .events-block { grid-column: 1 / -1; max-width: 760px; }
+}

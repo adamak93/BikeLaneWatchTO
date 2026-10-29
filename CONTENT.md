@@ -15,6 +15,7 @@ Every word on the **Get involved** and **Rights & info** tabs, and the note on t
 | File | What it is |
 |---|---|
 | `involved/hero.md` | The top of the landing page: heading, intro and the two big buttons |
+| `events/*.md` | One file per event (rides, rallies…), shown while they're listed in `events/list.txt`. See "Events" below |
 | `involved/volunteer.md` | Volunteer links, and the Signal warning |
 | `involved/donate.md` | Donation links |
 | `involved/stay-updated.md` | Social accounts and chats to follow |
@@ -22,6 +23,7 @@ Every word on the **Get involved** and **Rights & info** tabs, and the note on t
 | `involved/closed-lane.md` | "See a bike lane closed?" |
 | `info/disclaimer.md` | The note at the top of the Rights & info tab |
 | `info/emergency.md` | "Write this on your arm" and the "If police stop you, say" box |
+| `info/what-to-bring.md` | What to bring (lights, N95 masks…), at the top of Rights & info |
 | `info/legal-help.md` | Legal help contacts |
 | `info/rights.md` | Know your rights (the sections that open and close) |
 | `info/removals.md` | The timeline and the organizations behind the legal fight |
@@ -68,6 +70,45 @@ Plain Markdown, with a few patterns that turn into the site's layouts:
 | A blank line | a new paragraph |
 
 HTML, images and tables aren't supported.
+
+## Events
+
+Each event (a ride, a rally…) is its own file in [`site/content/events/`](site/content/events/). Every current and upcoming event gets a card under "Upcoming events" on the landing page and a pin on the map, and the soonest one gets the banner on every tab. Several can run at once. **Each one disappears by itself after its end time, and when there are none, the whole "Upcoming events" section disappears too.**
+
+To add one:
+
+1. Copy [`events/_template.md`](site/content/events/_template.md) to a new file named after the date and event, like `2026-11-27-critical-mass.md`.
+2. Fill in the settings and the text (below).
+3. Add the file's name as a new line in [`events/list.txt`](site/content/events/list.txt). That list is what the site reads; the check fails if a file isn't on it, or if it lists a file that doesn't exist.
+
+Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted (the file and its line in `list.txt`).
+
+An event's settings say when and where:
+
+```
+---
+title: Join the Critical Mass ride
+id: critical-mass
+starts: 2026-10-30 18:00
+ride: 2026-10-30 18:30
+ends: 2026-10-30 21:00
+place: Gwendolyn MacEwen Parkette, Walmer Rd & Lowther Ave
+at: Walmer Rd & Lowther Ave
+link: https://t.me/+z9WQXc7EZhIzZDQx
+linkLabel: Updates on Telegram
+banner: Critical Mass ride · Fri Oct 30 · meet 6 PM at Gwendolyn MacEwen Parkette
+---
+```
+
+- **starts / ride / ends**: Toronto time, as `YYYY-MM-DD HH:MM` (24-hour). `ride` is optional. **After `ends`, the card, banner and map pin all disappear by themselves.**
+- **place**: where to meet, as people should read it.
+- **at**: the nearest intersection, which is where the map pin goes. Use the City's street names, like `Walmer Rd & Lowther Ave` or `Bloor St W & Spadina Ave`. The check tells you if it can't find it.
+- For a spot that isn't at an intersection, replace `at` with **lat** and **lng**: right-click the spot in Google Maps, click the numbers at the top to copy them, and paste them as `lat: 43.66877` and `lng: -79.40591`.
+- **link** and **linkLabel**: where updates are posted (optional).
+- **banner**: the one line shown on every tab. Keep it short.
+- **id**: a short name only this event uses, like `critical-mass-nov-27`. It's the event's link (`/#critical-mass-nov-27`), and people who closed one event's banner still see the next one's.
+
+Below the settings, write the description and a `### Bring` list. The check fails, saying which setting, if a date or the pin's position is off.
 
 ## Adding a new section
 
