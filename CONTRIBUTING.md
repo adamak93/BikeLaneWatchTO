@@ -66,6 +66,7 @@ site/                     everything that gets deployed, served as-is (no build 
     shared/bsky.js          Bluesky reader + verification (tested; also used by the Worker)
     lib/dom.js              small browser helpers
   basemap/*.json          basemap data (generated, committed)
+  media/                  ← images and other files for the site (served at /media/…)
 worker/                   Cloudflare Worker: timers that refresh Bluesky + City permits, /api/status
 wrangler.jsonc            Worker settings (name, site folder, timers, KV)
 tools/                    dev server, checks, release, image and data builders

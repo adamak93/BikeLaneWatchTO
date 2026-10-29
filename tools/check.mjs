@@ -307,6 +307,17 @@ await test('links between sections go somewhere', () => {
   }
 });
 
+await test('every photo exists and has alt text', () => {
+  const photos = mounts.filter((m) => m.layout === 'photo');
+  ok(photos.length, 'no photos found (expected the ones on Get involved and Rights & info)');
+  for (const m of photos) {
+    const s = sections.get(m.file);
+    if (!s) continue; // a missing file is reported by the placeholder check
+    for (const k of ['image', 'imageSmall']) {
+      if (s.meta[k]) ok(fs.existsSync(path.join(SITE, s.meta[k])), `${m.file}: "${k}" is ${s.meta[k]}, but there's no such file in site/media/`);
+    }
+  }
+});
 await test('events: every file is listed, every listed file exists, every map pin can be placed', async () => {
   // Same reading as listedFiles() in js/events.js: one file name per line, # starts a comment.
   const listed = read('content/events/list.txt').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);

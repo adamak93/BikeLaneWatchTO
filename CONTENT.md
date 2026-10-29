@@ -14,6 +14,7 @@ Every word on the **Get involved** and **Rights & info** tabs, and the note on t
 
 | File | What it is |
 |---|---|
+| `involved/photo.md` | The photo at the top of Get involved, and its description. See "Photos" below |
 | `involved/hero.md` | The top of the landing page: heading, intro and the two big buttons |
 | `events/*.md` | One file per event (rides, rallies…), shown while they're listed in `events/list.txt`. See "Events" below |
 | `involved/volunteer.md` | Volunteer links, and the Signal warning |
@@ -70,6 +71,27 @@ Plain Markdown, with a few patterns that turn into the site's layouts:
 | A blank line | a new paragraph |
 
 HTML, images and tables aren't supported.
+
+## Photos
+
+Photos live in [`site/media/`](site/media/). The photo at the top of Get involved is set in `involved/photo.md`:
+
+```
+---
+id: involved-photo
+image: /media/cyclists-sit-in-road-facing-police-line.jpg
+imageSmall: /media/cyclists-sit-in-road-facing-police-line-1024.jpg
+alt: At night, dozens of cyclists sit in the road among their bikes…
+credit:
+---
+```
+
+- **image**: the photo, about 2000 px wide. Name files with lowercase words joined by dashes that say what's in them, like `cyclists-ride-past-queens-park.jpg`.
+- **imageSmall** (optional): the same photo about 1000 px wide, for phones. It keeps the page fast on mobile data.
+- **alt**: what the photo shows, in a sentence, for people using screen readers: what's happening and who's there. Don't start with "Photo of". Required.
+- **credit** (optional): who took it. Shown as "Photo: …" under the image. Ask before crediting anyone by name.
+- Photos are wide and get cropped to a strip (about 3:1 on computers, 2:1 on phones), so keep the important part near the middle.
+- **Before adding a photo, check faces.** Don't use photos where workers' faces can be seen, and think twice about protesters' faces: people have been arrested at these protests. Blur faces, or pick photos taken from behind.
 
 ## Events
 

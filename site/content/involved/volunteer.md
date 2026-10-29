@@ -4,7 +4,7 @@ id: volunteer
 ---
 
 - **Join the email list**: Updates and calls to action from the organizers. Please share it widely. [Sign up](https://actionnetwork.org/forms/get-involved-194)
-- **Signal group**: Chat with other volunteers and organizers [Join](https://signal.group/#CjQKIEvmaE203lcly_br6R9Ff6cm9PWdsA_191kCIjXZSFthEhCHeImAynxTcq47oLPd5R-u)
+- **Telegram group**: Open chat for volunteers. Anyone can join and post. [Telegram](https://t.me/+z9WQXc7EZhIzZDQx)
 - **Email the organizers**: BikeLanesSaveLives@protonmail.com. Response times vary. [Email](mailto:BikeLanesSaveLives@protonmail.com)
 
-> **Anyone with the link can join the Signal group.** Messages are encrypted, but you don't know everyone who's reading. Don't post anything you wouldn't want made public.
+> **Telegram isn't fully secure.** Anyone with the link can join and read along, and Telegram groups aren't end-to-end encrypted. Treat it as public. Don't post your full name, address, or photos of people's faces.

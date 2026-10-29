@@ -271,17 +271,27 @@ const heading = (s) => (s.title ? `<h2${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(
  *   emergency  "Write this on your arm": eyebrow, number and phone from the settings; a ### starts the second box
  *   boxed      heading outside, text inside a coloured box
  *   event      an upcoming event: date, times and place from the settings (see eventOf), then the text
+ *   photo      a photo from site/media/: settings image, alt (required), and optionally imageSmall and credit
  */
-export function render(s, layout = 'section') {
+export function render(s, layout = 'section', { eager = false } = {}) {
   switch (layout) {
+    case 'photo': {
+      const m = s.meta;
+      const srcset = m.imageSmall ? ` srcset="${esc(m.imageSmall)} 1024w, ${esc(m.image)} 2048w" sizes="(min-width: 1200px) 1120px, 100vw"` : '';
+      return `<img class="photo" src="${esc(m.image)}"${srcset} alt="${esc(m.alt || '')}" decoding="async"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`
+        + (m.credit ? `<p class="photo-credit">Photo: ${esc(m.credit)}</p>` : '');
+    }
     case 'event': {
       const ev = eventOf(s);
       if (!ev || Date.now() > ev.ends) return ''; // over: js/events.js hides the space it took
       const when = [`Meet ${fmtClock(ev.starts)}`, ev.ride && `ride ${fmtClock(ev.ride)}`].filter(Boolean).join(' · ');
-      return `<p class="eyebrow">${esc(fmtEventDay(ev.starts))}</p><h3 class="event-title"${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h3>`
+      // Details on the left; from the first ### (the "Bring" list) on the right, on wide screens.
+      const split = s.blocks.findIndex((b) => b.t === 'heading');
+      const [main, side] = split < 0 ? [s.blocks, []] : [s.blocks.slice(0, split), s.blocks.slice(split)];
+      return `<div class="event-main"><p class="eyebrow">${esc(fmtEventDay(ev.starts))}</p><h3 class="event-title"${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h3>`
         + `<p class="event-when"><strong>${esc(when)}</strong><br>${esc(ev.place)}</p>`
         + `<div class="cta"><a class="btn btn-event" href="/map/${esc(ev.id)}">📍 Show on map</a>${ev.link ? `<a class="btn btn-ghost" ${linkAttrs(ev.link)}>${esc(s.meta.linkLabel || 'Updates')}</a>` : ''}</div>`
-        + renderBlocks(s.blocks);
+        + `${renderBlocks(main)}</div>${side.length ? `<div class="event-side">${renderBlocks(side)}</div>` : ''}`;
     }
     case 'hero':
       return `${s.meta.eyebrow ? `<p class="eyebrow">${esc(s.meta.eyebrow)}</p>` : ''}<h1${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h1>${renderBlocks(s.blocks, { buttons: true })}`;
@@ -334,6 +344,13 @@ export function checkLayout(s, layout) {
   const problems = [];
   const need = (k, test, msg) => { if (!test(s.meta[k] || '')) problems.push(`${s.file}: ${msg}`); };
   if (layout === 'hero' && !s.title) problems.push(`${s.file}: the landing page's top needs a "title:"`);
+  if (layout === 'photo') {
+    const MEDIA = /^\/media\/[a-z0-9-]+\.(jpe?g|png|webp|avif)$/;
+    need('image', (v) => MEDIA.test(v), '"image" must be a file in site/media/, like /media/cyclists-on-bloor.jpg (lowercase words joined by dashes)');
+    if (s.meta.imageSmall) need('imageSmall', (v) => MEDIA.test(v), '"imageSmall" must be a file in site/media/, like /media/cyclists-on-bloor-1024.jpg');
+    need('alt', (v) => v.trim().length >= 15, '"alt" must describe the photo for people who can\'t see it, in a sentence (what\'s happening, who\'s there)');
+    need('alt', (v) => !/^(image|photo|picture|graphic) of\b/i.test(v.trim()), '"alt" shouldn\'t start with "Photo of" or "Image of": screen readers already say it\'s an image');
+  }
   if (layout === 'event') {
     if (!s.title || !s.id) problems.push(`${s.file}: an event needs a "title:" and an "id:"`);
     for (const k of ['starts', 'ends']) need(k, (v) => toDate(v), `"${k}" must be a Toronto date and time like 2026-10-30 18:00`);
