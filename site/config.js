@@ -8,6 +8,11 @@ window.SITE_CONFIG = {
   // (social sites need an absolute image URL). tools/release.mjs warns if it's empty.
   SITE_URL: '',
 
+  // Live crew reports and removal work on the map, and the "Report crew" button. Off while no
+  // removals are underway (Oct 2026: larger removals not expected before spring 2027), so a
+  // closed lane for regular City work doesn't look like a removal. Turn on when work resumes.
+  SHOW_LIVE: false,
+
   // Hashtag people put in Bluesky posts to report crews (no "#").
   HASHTAG: 'TOBikeLaneWatch',
 

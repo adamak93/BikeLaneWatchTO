@@ -5,7 +5,7 @@
 ### Where things stand
 
 **Built and tested**
-- **The site:** a two-tab, phone-first static site (Map, Rights & info) with a separate desktop layout. No accounts, no backend, no tracking.
+- **The site:** a three-tab, phone-first static site (Get involved, Map, Rights & info) with a separate desktop layout. No accounts, no backend, no tracking.
 - **Self-hosted vector map** of every Toronto street (about 255 KB, cached after the first visit):
   - the full cycling network, with the Bill 212 lanes highlighted
   - offline intersection lookup
@@ -39,11 +39,12 @@
 
 ---
 
-A lightweight, mobile-first static site with two tabs:
+A lightweight, mobile-first static site with three tabs:
 
 | Tab | What's on it |
 |---|---|
-| **Map** | Verified crew locations from Bluesky. Toggles for unverified reports and City traffic cameras. A ＋ Report crew button |
+| **Get involved** (landing page) | Email list, Signal group, donations, key dates, and how to check whether a closed bike lane is just City work |
+| **Map** | The bike lanes at risk and City traffic cameras. With `SHOW_LIVE: true` in `config.js`, also verified crew locations from Bluesky, removal work, an unverified toggle and a ＋ Report crew button |
 | **Rights & info** | Duty counsel number, know-your-rights, legal help, a timeline of the removals, and how verification works |
 
 **Phones** get a bottom tab bar, a pull-up crew list and full-screen sheets. **Desktop (900px and wider)** gets its own layout:
@@ -166,7 +167,8 @@ The site finds the street between the two cross streets and draws a yellow-and-b
 
 ## The map
 - **Yellow-and-black stripe:** removal underway (City permit or `ACTIVE_WORKS`). Faded: scheduled. Grey dots: the permit has ended.
-- **Bright green with a glow:** the bike lanes named in Bill 212: the whole Bloor West bikeway from Yonge to Etobicoke, the Yonge cycle track up to Davisville, and University Ave. Thin green: the rest of the cycling network. Dashed green: trails.
+- **Bright green with a glow:** the bike lanes the province plans to remove (its Sept 2026 RFP): the whole Bloor bikeway from Etobicoke to Castle Frank Rd, the Yonge cycle track up to Davisville, and Avenue Rd, Queen's Park and University Ave from Davenport Rd to Wellington St. Thin green: the rest of the cycling network. Dashed green: trails.
+- **Live layers are off for now** (`SHOW_LIVE: false` in `config.js`): no crew reports or removal stretches, so regular City closures don't look like removals. `?demo` always shows them.
 - The `threatened()` function in `tools/build-basemap.py` sets which segments are highlighted. Edit it if the scope changes, then rebuild.
 - Street labels appear as you zoom in: highways and arterials first, then collectors, then local streets.
 - **Intersections are found offline.** "Bloor & Spadina" or "University and College" is matched against the street data in the browser. Only plain street addresses fall back to OpenStreetMap's Nominatim.

@@ -5,7 +5,7 @@
  *  • Verification: a trusted-source account reposts / quote-posts the report
  *  • Removal work: City of Toronto road-restriction permits (via the Worker) + config.ACTIVE_WORKS
  *  • Traffic cameras: City of Toronto Open Data (list in cameras.json, images live)
- *  • Tabs + deep links via the URL hash: #map, #info, #map/<id>, #cam/<id>
+ *  • Tabs + deep links via the URL hash: #involved (landing), #map, #info, #map/<id>, #cam/<id>
  */
 (() => {
   'use strict';
@@ -13,8 +13,9 @@
   const C = window.SITE_CONFIG;
   const TAG = C.HASHTAG.replace(/^#/, '');
   const DEMO = new URLSearchParams(location.search).has('demo');
+  const LIVE = C.SHOW_LIVE !== false || DEMO; // off: the map shows only the lanes at risk (and cameras)
   const BOX = { s: 43.55, n: 43.90, w: -79.70, e: -79.05 };
-  const BASEMAP_VERSION = '2026-10-14d'; // bump after re-running tools/build-basemap.py
+  const BASEMAP_VERSION = '2026-10-29'; // bump after re-running tools/build-basemap.py
   const CAM_IMG = (id) => `https://opendata.toronto.ca/transportation/tmc/rescucameraimages/CameraImages/loc${id}.jpg?t=${Math.floor(Date.now() / 60000)}`;
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -332,14 +333,16 @@
   }
 
   // ───────── Tabs & deep links ─────────
-  let currentTab = 'map';
+  const TABS = ['involved', 'map', 'info'];
+  let currentTab = 'involved';
   let pendingFocus = null;
   function route() {
-    const [tab, ...rest] = location.hash.slice(1).split('/');
-    const id = rest.length ? decodeURIComponent(rest.join('/')) : null;
+    let [tab, ...rest] = location.hash.slice(1).split('/');
+    let id = rest.length ? decodeURIComponent(rest.join('/')) : null;
     if (tab === 'cam') { showTab('map'); if (id) openCam(id); return; }
-    showTab(tab === 'info' ? 'info' : 'map');
-    if (currentTab === 'info') { // #info/<section-id> scrolls to that heading
+    if (tab === 'info' && id === 'involved') { tab = 'involved'; id = null; } // old links to the info tab's Get involved section
+    showTab(TABS.includes(tab) ? tab : 'involved'); // no hash: the landing tab
+    if (currentTab !== 'map') { // #info/<section-id> scrolls to that heading
       pendingFocus = null;
       if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
       return;
@@ -349,11 +352,16 @@
   }
   function showTab(tab) {
     currentTab = tab;
-    for (const t of ['map', 'info']) {
+    for (const t of TABS) {
       $(`#panel-${t}`).hidden = t !== tab;
       $(`#tab-${t}`).setAttribute('aria-selected', t === tab);
     }
-    if (tab === 'map') requestAnimationFrame(() => map.invalidateSize());
+    if (tab === 'map') requestAnimationFrame(() => { map.invalidateSize(); if (!LIVE && !map.userMoved) frameAtRisk(); });
+  }
+  // Without reports to fit the view to, frame the lanes at risk (Bloor W in Etobicoke → Castle Frank, up to Davisville).
+  function frameAtRisk() {
+    const wide = isWide();
+    map.fitBounds([[43.6420, -79.5400], [43.6990, -79.3640]], { paddingTopLeft: wide ? [60, 60] : [20, 70], paddingBottomRight: wide ? [60, 60] : [20, 90] });
   }
   function applyFocus() {
     if (!pendingFocus) return;
@@ -512,7 +520,7 @@
     $$('[data-tag-link]').forEach((a) => { a.textContent = `#${TAG}`; a.href = `https://bsky.app/hashtag/${encodeURIComponent(TAG)}`; a.target = '_blank'; a.rel = 'noopener'; });
     syncToggles();
 
-    $('#share-site').addEventListener('click', () => share(C.SITE_NAME, linkTo(currentTab), 'Where are the bike lane removal crews in Toronto? Verified live map, traffic cameras and know-your-rights.'));
+    $('#share-site').addEventListener('click', () => share(C.SITE_NAME, linkTo(currentTab), "Help keep Toronto's bike lanes: volunteer, donate, see the lanes at risk and know your rights."));
     $('#sheet-toggle').addEventListener('click', () => { if (!isWide()) toggleSheet(); });
 
     document.addEventListener('click', (e) => {
@@ -553,7 +561,7 @@
     });
 
     window.addEventListener('hashchange', route);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); refreshCamImages(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (LIVE) refresh(); refreshCamImages(); } });
   }
 
   async function main() {
@@ -561,16 +569,22 @@
       document.body.insertAdjacentHTML('afterbegin', '<div class="demo-banner" role="alert">SAMPLE DATA: not real reports · <a href="./">Live site</a></div>');
       document.body.classList.add('is-demo');
     }
+    if (!LIVE) { // only the lanes at risk and cameras: no reports, no removal works, nothing read from Bluesky
+      document.body.classList.add('no-live');
+      prefs.pending = false;
+      $('#sheet-summary').textContent = 'Bike lanes at risk';
+    }
     wire();
     initMap();
     route();
-    loadWorks();
     const camsReady = loadCams().then(() => { if (prefs.cams) setCamLayer(true); if (location.hash.startsWith('#cam/')) route(); });
+    setInterval(() => { if (!document.hidden && $('#cam-dialog').open) refreshCamImages(); }, 60000);
+    if (!LIVE) return;
+    loadWorks();
     if (DEMO) { setTrustedSources([{ handle: 'demo-source.bsky.social' }]); permits = demoPermits(); loadWorks(); }
     await refresh();
     await camsReady;
     setInterval(() => { if (!document.hidden) refresh(); }, C.REFRESH_SECONDS * 1000);
-    setInterval(() => { if (!document.hidden && $('#cam-dialog').open) refreshCamImages(); }, 60000);
   }
 
   main();

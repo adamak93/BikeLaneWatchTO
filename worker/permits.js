@@ -9,11 +9,16 @@
 export const FEED_URL = 'https://secure.toronto.ca/opendata/cart/road_restrictions/v3?format=json';
 export const CITY_MAP_URL = 'https://www.toronto.ca/services-payments/streets-parking-transportation/road-restrictions-closures/restrictions-map/';
 
-// Keep in step with threatened() in tools/build-basemap.py.
+// Keep in step with threatened() in tools/build-basemap.py. Tests get the record's lat and lng.
 const CORRIDORS = {
   'Bloor St W': () => true,                                      // whole Bloor West bikeway
+  'Bloor St E': (lat, lng) => lng <= -79.3675,                   // Yonge → Castle Frank Rd
   'Yonge St': (lat) => lat >= 43.669 && lat <= 43.699,           // Bloor → Davisville
   'University Ave': () => true,
+  "Queen's Park": () => true,
+  "Queen's Park Cres E": () => true,
+  "Queen's Park Cres W": () => true,
+  'Avenue Rd': (lat) => lat <= 43.6752,                          // Bloor → Davenport Rd
 };
 // Wording the City used for the Bloor removal permit (Oct 2026): "Removal of asphalt and line
 // marking. New asphalt and line configuration works." Later phases may be worded differently;
@@ -45,7 +50,7 @@ export function corridorRecords(text) {
 
 export function classify(r) {
   const test = CORRIDORS[r.road];
-  if (!test || !test(Number(r.latitude))) return null;
+  if (!test || !test(Number(r.latitude), Number(r.longitude))) return null;
   const text = `${r.description || ''} ${r.name || ''}`;
   if (r.specialEvent === 'Yes' || NOT_WORK.test(text)) return null;
   if (REMOVAL.test(r.description || '')) return 'removal';
