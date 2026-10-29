@@ -64,7 +64,7 @@ Plain Markdown, with a few patterns that turn into the site's layouts:
 | `### Before you go` (in `rights.md`) | a section that opens and closes |
 | `### Volunteer` (elsewhere) | a small group heading |
 | `> **Careful.** Text…` | a highlighted warning box |
-| `[More about the removals →](#info/removals)` | a link to another section of this site: `#` + tab (`involved`, `map` or `info`) + `/` + the section's id |
+| `[More about the removals →](#info/removals)` | a link to another section of this site: `#` + tab (`involved`, `map` or `info`) + `/` + the section's id. On the site it becomes `/info#removals` |
 | A blank line | a new paragraph |
 
 HTML, images and tables aren't supported.

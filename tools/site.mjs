@@ -8,7 +8,7 @@ export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'
 export const SITE = path.join(ROOT, 'site');
 export const loadSite = (file, dir = SITE) => import(pathToFileURL(path.join(dir, file)).href);
 
-// The map code fetches its data with relative URLs ('map/core.json?v=…'); answer those from site/.
+// The map code fetches its data with site paths ('/basemap/core.json?v=…'); answer those from site/.
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   if (typeof url === 'string' && !/^[a-z]+:/i.test(url)) {

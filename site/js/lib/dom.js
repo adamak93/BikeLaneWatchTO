@@ -21,8 +21,8 @@ export function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
-/** A shareable link to a tab or item on this site, without ?demo. */
-export const linkTo = (hash) => `${location.origin}${location.pathname}${location.search.replace(/[?&]demo\b[^&]*/, '')}#${hash}`;
+/** A shareable link to a page of this site, like linkTo('/map/<id>'). Never carries ?demo. */
+export const linkTo = (path) => new URL(path, location.origin).href;
 
 export async function share(title, url, text = '') {
   if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }

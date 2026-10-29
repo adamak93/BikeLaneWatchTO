@@ -73,7 +73,9 @@ async function status(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname !== '/api/status') return env.ASSETS.fetch(request);
+    // Files and page navigations never reach here (see "assets" in wrangler.jsonc). What does is /api/*
+    // and scripts asking for a file that doesn't exist: answer those with a plain 404, not the page.
+    if (url.pathname !== '/api/status') return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
 
     // One KV read per minute per Cloudflare location, however many people are looking.

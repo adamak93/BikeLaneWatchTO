@@ -30,8 +30,9 @@ globalThis.location = { hostname: 'bikelanewatch.example' }; // core.js uses it 
 const Core = await loadSite('js/shared/core.js');
 const { CONFIG: C } = await loadSite('config.js');
 const { default: VM } = await loadSite('js/map/vector-map.js');
-VM.load('map/');
+VM.load('/basemap/');
 const Markdown = await loadSite('js/content/markdown.js');
+const Paths = await loadSite('js/lib/paths.js');
 const JS_FILES = ['config.js', ...siteFiles('js', '.js')];
 
 // ── Fixtures shaped like real Bluesky API responses ──
@@ -218,9 +219,9 @@ await test('City permits: scan stays cheap on a feed the size of the real one (~
 // ── Files & budgets ──
 const gz = (f) => zlib.gzipSync(fs.readFileSync(path.join(SITE, f)), { level: 9 }).length / 1024;
 await test('basemap and camera data present and within size budget', () => {
-  const core = gz('map/core.json'); const streets = gz('map/streets.json');
-  ok(core < 120, `map/core.json ${core.toFixed(0)} KB gzipped (budget 120)`);
-  ok(streets < 220, `map/streets.json ${streets.toFixed(0)} KB gzipped (budget 220)`);
+  const core = gz('basemap/core.json'); const streets = gz('basemap/streets.json');
+  ok(core < 120, `basemap/core.json ${core.toFixed(0)} KB gzipped (budget 120)`);
+  ok(streets < 220, `basemap/streets.json ${streets.toFixed(0)} KB gzipped (budget 220)`);
   const cams = JSON.parse(read('cameras.json')).cameras.length;
   ok(cams > 300, `only ${cams} cameras`);
   console.log(`  · basemap ${core.toFixed(0)} + ${streets.toFixed(0)} KB gzipped, ${cams} cameras`);
@@ -228,7 +229,9 @@ await test('basemap and camera data present and within size budget', () => {
 const html = read('index.html');
 await test('every local file referenced by index.html exists', () => {
   const refs = [...html.matchAll(/(?:src|href)="([^"#:]+?)(?:\?[^"]*)?"/g)].map((m) => m[1]).filter((r) => r && !r.startsWith('//'));
-  const missing = refs.filter((r) => !fs.existsSync(path.join(SITE, r)));
+  const relative = refs.filter((r) => !r.startsWith('/'));
+  ok(!relative.length, `use paths from the site root ("/${relative[0]}"), or they break on /info and /map/…: ${relative.join(', ')}`);
+  const missing = refs.filter((r) => !Paths.isPagePath(r) && !fs.existsSync(path.join(SITE, r)));
   ok(!missing.length, `missing: ${missing.join(', ')}`);
 });
 await test('every module import points at a real file', () => {
@@ -280,21 +283,24 @@ await test('every content file is on the page, and every placeholder has a file'
   ok(!unused.length, `${unused.join(', ')} isn't shown anywhere: add <div data-content="${unused[0]?.replace('content/', '')}"></div> to index.html, or delete the file`);
 });
 await test('links between sections go somewhere', () => {
+  const tabs = Object.keys(Paths.TAB_PATHS);
   const ids = new Map();
   for (const [f, s] of sections) {
     if (!s.id) continue;
     ok(!ids.has(s.id), `${f}: id "${s.id}" is already used by ${ids.get(s.id)}`);
+    ok(![...tabs, 'cam'].includes(s.id), `${f}: id "${s.id}" is a page name; old #${s.id} links would open that page instead`);
     ids.set(s.id, f);
   }
-  const tabs = ['involved', 'map', 'info'];
-  const links = [...html.matchAll(/href="#([^"]*)"/g)].map((m) => ['index.html', m[1]]);
+  const links = [];
   for (const [f, s] of sections) { // every link node, however deeply nested
-    JSON.stringify(s.blocks, (k, v) => { if (v?.t === 'link' && v.href.startsWith('#')) links.push([f, v.href.slice(1)]); return v; });
+    JSON.stringify(s.blocks, (k, v) => { if (v?.t === 'link' && v.href.startsWith('#')) links.push([f, v.href]); return v; });
   }
   for (const [f, hash] of links) {
-    const [tab, id] = hash.split('/');
-    ok(tabs.includes(tab), `${f}: #${hash} isn't a tab (use #${tabs.join(', #')})`);
-    if (id && tab !== 'map') ok(ids.has(id), `${f}: #${hash} points to a section id that doesn't exist`);
+    const to = Paths.pathFromHash(hash);
+    ok(to, `${f}: ${hash} isn't a page (use #${tabs.join('/…, #')}/…)`);
+    const [page, id] = to.split('#');
+    if (id) ok(ids.has(id), `${f}: ${hash} points to a section id that doesn't exist`);
+    ok(Paths.isPagePath(page), `${f}: ${hash} isn't a page`);
   }
 });
 

@@ -6,7 +6,7 @@ import { parse, render } from './markdown.js';
 export async function loadContent(root = document) {
   const mounts = [...root.querySelectorAll('[data-content]')];
   await Promise.all(mounts.map(async (el) => {
-    const file = `content/${el.dataset.content}`;
+    const file = `/content/${el.dataset.content}`;
     try {
       const r = await fetch(file);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);

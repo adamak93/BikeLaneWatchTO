@@ -31,7 +31,7 @@ Then open:
 | `npm run release` | Checks, then builds `dist/` for deployment (needs `TRUSTED_SOURCES`) |
 | `npm run images` | Re-renders `og.jpg` and the app icons (needs Chrome or Chromium) |
 | `npm run data:cameras` | Refreshes `cameras.json` from Toronto Open Data |
-| `npm run data:basemap` | Rebuilds `map/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
+| `npm run data:basemap` | Rebuilds `basemap/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
 
 `npm` only runs these scripts. Nothing is installed, and there's no `node_modules` (`dev:worker` fetches Wrangler into npm's cache).
 
@@ -53,7 +53,7 @@ site/                     everything that gets deployed, served as-is (no build 
     dialogs.css             report form and camera viewer
   js/                     ES modules, loaded straight by the browser
     main.js                 starts the page and wires up buttons
-    router.js               tabs and deep links (#involved, #map/<id>, #info/<section>)
+    router.js               pages and deep links (/, /map/<id>, /info#<section>); lib/paths.js lists them
     state.js                what's loaded and what the visitor chose
     live.js                 crew reports + City permits from /api/status (only when SHOW_LIVE is on)
     report-form.js          "Report a crew"
@@ -65,7 +65,7 @@ site/                     everything that gets deployed, served as-is (no build 
     shared/core.js          pure logic: Bluesky post → report, Toronto time, link safety (tested; also used by the Worker)
     shared/bsky.js          Bluesky reader + verification (tested; also used by the Worker)
     lib/dom.js              small browser helpers
-  map/*.json              basemap data (generated, committed)
+  basemap/*.json          basemap data (generated, committed)
 worker/                   Cloudflare Worker: timers that refresh Bluesky + City permits, /api/status
 wrangler.jsonc            Worker settings (name, site folder, timers, KV)
 tools/                    dev server, checks, release, image and data builders
@@ -80,7 +80,7 @@ tools/                    dev server, checks, release, image and data builders
 | Add a section | Write a new `.md` file in `site/content/`, then add `<div data-content="folder/file.md"></div>` where it goes in `index.html`. The check fails if a file isn't placed or a placeholder has no file |
 | Change how sections look | Text styles are in `css/content.css`; special layouts (`hero`, `emergency`, `boxed`) are `render()` in `js/content/markdown.js` |
 | Turn live crew reports back on | `SHOW_LIVE: true` in `config.js` |
-| Add a tab | A `<section class="panel" id="panel-x">` and a tab link in `index.html`, plus `'x'` in `TABS` in `js/router.js` |
+| Add a tab | A `<section class="panel" id="panel-x">` and a tab link (`href="/x"`) in `index.html`; add it to `TAB_PATHS` and `isPagePath` in `js/lib/paths.js`, to `TITLES` in `js/router.js`, and a `no-cache` rule for `/x` in `site/_headers` |
 | Change the map | `js/map/`: `view.js` sets it up, `reports.js` and `works.js` draw on it, `list.js` fills the side list |
 
 **Data flow:** every few minutes the Worker searches Bluesky for posts with the hashtag, reads each trusted source's feed, and reads the City's road-restriction permits. It saves the result in Cloudflare KV, and the page reads it from `/api/status`. If that's unavailable (for example with `npm run dev`), the browser reads Bluesky itself. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no database and no accounts.

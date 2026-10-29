@@ -8,7 +8,15 @@
   "compatibility_date": "2026-10-01",
 
   // The site itself: every file in site/ is served as-is, before the Worker code runs.
-  "assets": { "directory": "./site", "binding": "ASSETS" },
+  // Single-page app: opening /map, /info or /cam/… in a browser gets index.html (without running the
+  // Worker, since compatibility_date is after 2025-04-01), and js/router.js shows the right tab.
+  // /api/* always runs the Worker, so /api/status opened in a browser tab still shows the JSON.
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
 
   // Keep in step with BLUESKY_CRON and PERMITS_CRON in worker/index.js.
   "triggers": { "crons": ["*/3 * * * *", "*/15 * * * *"] },

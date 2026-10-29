@@ -7,7 +7,7 @@ let pendingAt = 0;
 export function loadStatus() {
   if (pending && Date.now() - pendingAt < 5000) return pending;
   pendingAt = Date.now();
-  pending = fetch('api/status', { cache: 'no-cache' })
+  pending = fetch('/api/status', { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
   return pending;

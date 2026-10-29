@@ -9,8 +9,15 @@ export function toggleSheet(open) {
   $('#sheet-toggle').setAttribute('aria-expanded', o);
 }
 
+let focusedId = null;
+/** After the list is redrawn, marks the selected card again (without scrolling). */
+export function restoreHighlight() {
+  if (focusedId) document.querySelector(`[data-id="${CSS.escape(focusedId)}"]`)?.classList.add('focused');
+}
+
 /** Marks a card in the list as selected and scrolls the list to it. */
 export function highlight(id) {
+  focusedId = id;
   $$('.focused').forEach((e) => e.classList.remove('focused'));
   const el = document.querySelector(`[data-id="${CSS.escape(id)}"]`);
   if (!el) return;

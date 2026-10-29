@@ -33,7 +33,7 @@ const hash = (...files) => {
 const edit = (file, fn) => fs.writeFileSync(path.join(DIST, file), fn(fs.readFileSync(path.join(DIST, file), 'utf8')));
 
 // Basemap version lives inside js/map/view.js, so stamp it before hashing the scripts
-const mapV = hash('map/core.json', 'map/streets.json');
+const mapV = hash('basemap/core.json', 'basemap/streets.json');
 edit('js/map/view.js', (s) => s.replace(/const BASEMAP_VERSION = '[^']*';/, `const BASEMAP_VERSION = '${mapV}';`));
 
 const { CONFIG } = await loadSite('config.js', DIST);
@@ -48,17 +48,13 @@ const styles = fs.readdirSync(path.join(DIST, 'css')).map((f) => `css/${f}`);
 
 edit('index.html', (html) => {
   for (const [f, v] of [...styles.map((f) => [f, hash(f)]), ['js/main.js', jsV]]) {
-    const re = new RegExp(`((?:src|href)=")${f.replace(/[./]/g, '\\$&')}(?:\\?v=[^"]*)?"`, 'g');
-    if (!re.test(html)) throw new Error(`index.html no longer references ${f}`);
-    html = html.replace(re, `$1${f}?v=${v}"`);
+    const re = new RegExp(`((?:src|href)=")/${f.replace(/[./]/g, '\\$&')}(?:\\?v=[^"]*)?"`, 'g');
+    if (!re.test(html)) throw new Error(`index.html no longer references /${f}`);
+    html = html.replace(re, `$1/${f}?v=${v}"`);
   }
-  if (SITE_URL) {
-    html = html.replace('<meta property="og:image" content="og.jpg">', `<meta property="og:image" content="${new URL('og.jpg', SITE_URL)}?v=${hash('og.jpg')}">`)
-      .replace('<meta property="og:url" content="">', `<meta property="og:url" content="${SITE_URL}">`)
-      .replace('<link rel="canonical" href="">', `<link rel="canonical" href="${SITE_URL}">`);
-  } else {
-    html = html.replace('  <meta property="og:url" content="">\n', '').replace('  <link rel="canonical" href="">\n', '');
-  }
+  // Link previews need an absolute image URL. (No og:url or canonical: the same index.html answers
+  // /, /map and /info, so a fixed one would tell search engines and social sites they're all /.)
+  if (SITE_URL) html = html.replace('<meta property="og:image" content="/og.jpg">', `<meta property="og:image" content="${new URL('og.jpg', SITE_URL)}?v=${hash('og.jpg')}">`);
   return html;
 });
 

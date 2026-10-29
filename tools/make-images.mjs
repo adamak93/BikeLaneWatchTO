@@ -18,8 +18,8 @@ if (!CHROME) { console.error('Chrome/Chromium not found. Set CHROME=/path/to/chr
 // ── Load config + basemap (the site's own modules, as in check.mjs) ──
 const { CONFIG: C } = await loadSite('config.js');
 const { default: VM } = await loadSite('js/map/vector-map.js');
-await VM.load('map/');
-const core = JSON.parse(fs.readFileSync(path.join(SITE, 'map', 'core.json'), 'utf8'));
+await VM.load('/basemap/');
+const core = JSON.parse(fs.readFileSync(path.join(SITE, 'basemap', 'core.json'), 'utf8'));
 
 const pathOf = (flat, start = 1) => { let d = `M${flat[start]} ${flat[start + 1]}l`; for (let i = start + 2; i < flat.length; i += 2) d += `${flat[i]} ${flat[i + 1]} `; return d; };
 const linesOf = (cls) => (core.lines[cls] || []).filter((l) => l.length >= 5).map((l) => pathOf(l)).join('');

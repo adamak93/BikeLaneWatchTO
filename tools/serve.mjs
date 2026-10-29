@@ -61,10 +61,14 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (p.endsWith('/')) p += 'index.html';
-  const file = path.join(DIR, path.normalize(p));
+  let file = path.join(DIR, path.normalize(p));
   if (!file.startsWith(DIR + path.sep)) { res.writeHead(403).end('Forbidden'); return; } // no ../ escapes
+  // Like Cloudflare's single-page-app mode (wrangler.jsonc): a page navigation to a path that isn't a
+  // file (/map, /info#removals, /cam/123) gets index.html; anything else that's missing is a real 404.
+  const navigation = req.headers['sec-fetch-mode'] === 'navigate' || (!req.headers['sec-fetch-mode'] && /text\/html/.test(req.headers.accept || ''));
   fs.stat(file, (err, st) => {
-    const status = err || !st.isFile() ? 404 : 200;
+    let status = err || !st.isFile() ? 404 : 200;
+    if (status === 404 && navigation && !p.startsWith('/api/')) { file = path.join(DIR, 'index.html'); status = 200; }
     console.log(`${status} ${req.method} ${req.url}`);
     if (status === 404) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found'); return; }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });

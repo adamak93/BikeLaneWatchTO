@@ -4,6 +4,7 @@ import { state } from '../state.js';
 import { statusOf, visible, reportCard } from './reports.js';
 import { worksCard } from './works.js';
 import { cityWorkSection } from './city-work.js';
+import { restoreHighlight } from './sheet.js';
 
 export function renderList() {
   const { items, works, prefs } = state;
@@ -28,4 +29,5 @@ export function renderList() {
   const current = works.filter((w) => w.status !== 'ended');
   const ended = works.filter((w) => w.status === 'ended');
   $('#sightings').innerHTML = current.map(worksCard).join('') + empty + list.map(reportCard).join('') + ended.map(worksCard).join('') + cityWorkSection();
+  restoreHighlight();
 }

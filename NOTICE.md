@@ -11,8 +11,8 @@ Licence: <https://open.toronto.ca/open-data-license/>
 | Dataset | How it's used | Files |
 |---|---|---|
 | [Traffic Cameras](https://open.toronto.ca/dataset/traffic-cameras/) | The camera list (IDs, locations, names) is bundled. **The camera images are not in this repo.** Visitors' browsers load them live from the City's servers (`opendata.toronto.ca`). | `site/cameras.json` (via `tools/update-cameras.py`) |
-| [Toronto Centreline (TCL)](https://open.toronto.ca/dataset/toronto-centreline-tcl/) | Streets, shoreline, rivers and rail, simplified into the basemap. Also used for offline intersection lookup. | `site/map/core.json`, `site/map/streets.json` (via `tools/build-basemap.py`) |
-| [Cycling Network](https://open.toronto.ca/dataset/cycling-network/) | Bike lanes, cycle tracks and trails on the map, including the highlighted Bill 212 corridors | `site/map/core.json` |
+| [Toronto Centreline (TCL)](https://open.toronto.ca/dataset/toronto-centreline-tcl/) | Streets, shoreline, rivers and rail, simplified into the basemap. Also used for offline intersection lookup. | `site/basemap/core.json`, `site/basemap/streets.json` (via `tools/build-basemap.py`) |
+| [Cycling Network](https://open.toronto.ca/dataset/cycling-network/) | Bike lanes, cycle tracks and trails on the map, including the highlighted Bill 212 corridors | `site/basemap/core.json` |
 
 Notes on the camera feed:
 - **The City runs it.** The City controls the images, their update rate, and whether a camera is online. This project doesn't host, store or alter them, and can't guarantee they're current or available.

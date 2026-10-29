@@ -1,4 +1,4 @@
-/* VectorMap — a small SVG map for the self-hosted Toronto basemap (map/core.json + map/streets.json).
+/* VectorMap — a small SVG map for the self-hosted Toronto basemap (basemap/core.json + basemap/streets.json).
  * No tiles and no third-party map servers: the whole city is ~250 KB, downloaded once and cached.
  *
  *   const map = new VectorMap(el, { center: [lat, lng], zoom: 13, locate: true });
@@ -685,7 +685,7 @@ class VectorMap {
   }
 }
 
-VectorMap.load = (base = 'map/', version = '') => {
+VectorMap.load = (base = '/basemap/', version = '') => {
   if (store.ready) return store.ready;
   const get = (n) => fetch(`${base}${n}.json${version ? `?v=${version}` : ''}`).then((r) => { if (!r.ok) throw new Error(`${n}.json: HTTP ${r.status}`); return r.json(); });
   store.ready = get('core').then(ingest);

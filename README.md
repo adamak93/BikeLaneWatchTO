@@ -26,7 +26,7 @@
 - [ ] **Domain and deploy:** set `SITE_URL` (and `TIPS_EMAIL` if wanted), then run `npm run release` and upload `dist/`.
 
 **Known issues:**
-- [ ] **Traffic camera links reported as not working reliably.** I couldn't reproduce it. Opening a shared `#cam/…` link, tapping a camera tile, "Show on map", and tapping a camera on the map then "Open larger" all worked in Chrome and iOS Safari. The City's images load with or without a referrer. **To fix it we need a repro:** which link, which device and browser, and what happens instead. Please open an issue.
+- [ ] **Traffic camera links reported as not working reliably.** I couldn't reproduce it. Opening a shared `/cam/…` link, tapping a camera tile, "Show on map", and tapping a camera on the map then "Open larger" all worked in Chrome and iOS Safari. The City's images load with or without a referrer. **To fix it we need a repro:** which link, which device and browser, and what happens instead. Please open an issue.
 - [ ] **Not tested on a physical Android phone,** or on a mid-range phone over mobile data.
 - [ ] **Camera "Updated" time** shows when the page last refreshed, not when the City captured the image. The capture time is printed on each image, but the label could be clearer.
 
@@ -74,8 +74,8 @@ site/
   js/live.js            reads /api/status (falls back to Bluesky directly), only when SHOW_LIVE is on
   js/content/*.js       renders content/*.md safely (and the checks run the same parser)
   js/shared/*.js        Bluesky reader and post parsing, shared by the site, the Worker and the checks
-  map/core.json         main roads, collectors, water, rail, cycling network (~89 KB gzipped, drawn first)
-  map/streets.json      local streets (~166 KB gzipped, loads right after)
+  basemap/core.json     main roads, collectors, water, rail, cycling network (~89 KB gzipped, drawn first)
+  basemap/streets.json  local streets (~166 KB gzipped, loads right after)
   config.js             ← settings
   cameras.json          snapshot of the City's traffic camera list (images load live)
   icon.svg, *.png, manifest.webmanifest   app icons and home-screen install
@@ -89,7 +89,7 @@ tools/check.mjs          pre-deploy checks: runs the site's own code under Node,
 tools/release.mjs        checks, then builds dist/ with content-hashed asset URLs
 tools/make-images.mjs    re-renders og.jpg and the PNG icons (needs Chrome)
 tools/update-cameras.py  refreshes cameras.json from Toronto Open Data
-tools/build-basemap.py   rebuilds map/*.json from Toronto Open Data (Centreline + Cycling Network)
+tools/build-basemap.py   rebuilds basemap/*.json from Toronto Open Data (Centreline + Cycling Network)
 ```
 
 ## How submissions work
@@ -113,9 +113,11 @@ Unverified items are hidden unless a visitor taps **Unverified**. Crew sightings
 
 ## Sharing
 - **Share** in the header uses the phone's native share sheet, or copies the link on desktop.
-- Every crew and camera has its own link: `#map/<id>`, `#cam/8052`.
-- Tabs are links too: `#map`, `#info`.
+- Each tab is its own page: `/` (Get involved), `/map`, `/info`. Sections have links too: `/info#legal-help`, `/#volunteer`.
+- Every crew report, stretch of work and camera has its own link: `/map/<id>`, `/cam/8052`.
+- Old links from before these paths (`#map`, `#info/removals`, `#cam/8052`) still work: the page rewrites them.
 - Add `?demo` to any URL to see sample data.
+- How it works: the server answers every page path with `index.html` (Cloudflare's single-page-app mode, set in `wrangler.jsonc`), and `site/js/router.js` shows the right tab. Switching tabs doesn't reload the page.
 
 ## Launch checklist
 1. **Trusted sources:** confirm the accounts in `TRUSTED_SOURCES` have agreed, and know how reposts and the `#cleared` / `#notverified` tags work.
@@ -131,9 +133,9 @@ node tools/release.mjs        # runs every check, then builds dist/
 The release stops if anything fails, including having no trusted sources (use `--allow-no-trusted-sources` for a soft launch). It stamps every file URL with a content hash, so visitors never get stale code after an update. No manual version bumps needed.
 
 - **How the live site is hosted:** torontobikelanewatch.com is the Cloudflare Worker `bikelanewatchto`, connected to this GitHub repo. Every push to `main` runs `npx wrangler deploy`, which reads `wrangler.jsonc` and serves `site/` as-is (not `dist/`), plus the Worker code. See [The Worker](#the-worker-self-updating-data).
-- **Netlify Drop or Cloudflare Pages:** drag the `dist/` folder onto the page. Both apply `_headers` automatically.
-- **GitHub Pages:** publish `dist/`. The security policy lives in `index.html`, so it still applies; the caching headers don't.
-- **Preview locally:** `npm run dev` (or `python3 -m http.server --directory site`), and add `?demo` to see sample data. `npm run preview` serves the exact release build. Demo mode shows a striped "SAMPLE DATA" banner so it can't pass for real reports.
+- **Netlify Drop or Cloudflare Pages:** drag the `dist/` folder onto the page. Both apply `_headers` automatically. Cloudflare Pages serves `index.html` for `/map` and `/info` on its own; on Netlify, add a `_redirects` file to `dist/` with the line `/*  /index.html  200`.
+- **GitHub Pages:** publish `dist/`, on its own domain (the site's paths start at `/`, so it can't live under `user.github.io/repo/`). GitHub Pages can't answer `/map` or `/info` with `index.html`, so only `/` works directly there; the tabs still work once the page is open. The security policy lives in `index.html`, so it still applies; the caching headers don't.
+- **Preview locally:** `npm run dev`, and add `?demo` to see sample data. (A plain static server like `python3 -m http.server` works for `/` only.) `npm run preview` serves the exact release build. Demo mode shows a striped "SAMPLE DATA" banner so it can't pass for real reports.
 
 `node tools/check.mjs` on its own runs the checks: post parsing (including Bluesky's shortened links), Toronto time across daylight saving, stream detection, link sanitising, offline intersections, that every active-works entry can be placed, file-size budgets, no inline scripts, and that the security policy allows every outside service the code calls.
 

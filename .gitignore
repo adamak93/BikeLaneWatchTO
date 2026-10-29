@@ -27,7 +27,7 @@ __pycache__/
 npm-debug.log*
 
 # Kept in git on purpose (generated, but needed to run without downloads or Chrome):
-#   site/map/*.json   basemap built from ~97 MB of City data: `npm run data:basemap`
+#   site/basemap/*.json basemap built from ~97 MB of City data: `npm run data:basemap`
 #   site/cameras.json camera list:                           `npm run data:cameras`
 #   site/og.jpg, site/*.png  preview image and icons:         `npm run images`
 

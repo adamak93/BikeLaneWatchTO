@@ -7,7 +7,7 @@ import { toggleSheet } from './sheet.js';
 const BASEMAP_VERSION = '2026-10-29'; // tools/release.mjs stamps a content hash here; bump after re-running tools/build-basemap.py
 
 export function initMap() {
-  VectorMap.load('map/', BASEMAP_VERSION);
+  VectorMap.load('/basemap/', BASEMAP_VERSION);
   // The ◎ "show my location" button only helps with finding crews nearby, so it's there only with live reports.
   const map = new VectorMap($('#map-view'), { center: C.MAP_CENTER, zoom: C.MAP_ZOOM, locate: LIVE, label: LIVE ? 'Map of crew reports' : 'Map of the bike lanes at risk' });
   map.layer('city'); map.layer('works'); map.layer('cams'); map.layer('items'); // draw order: City work, removal work, cameras, reports

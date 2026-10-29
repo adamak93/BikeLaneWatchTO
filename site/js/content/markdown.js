@@ -9,6 +9,7 @@
  *   el.innerHTML = render(section, 'section');   // or 'hero', 'emergency', 'boxed'
  */
 import { esc } from '../shared/core.js';
+import { pathFromHash } from '../lib/paths.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SAFE_LINK = /^(https:\/\/\S+$|tel:\+?[\d-]+$|mailto:[^\s@]+@[^\s@]+$|#[\w-]+(\/[\w-]+)?$)/;
@@ -217,7 +218,8 @@ function list(items, ordered, at) {
 // ───────── Rendering ─────────
 
 const isExternal = (href) => /^https:/.test(href);
-const linkAttrs = (href) => `href="${esc(href)}"${isExternal(href) ? ' target="_blank" rel="noopener"' : ''}`;
+// Content files link to sections as #info/removals (v2's form); the page itself uses paths like /info#removals.
+const linkAttrs = (href) => `href="${esc((href.startsWith('#') && pathFromHash(href)) || href)}"${isExternal(href) ? ' target="_blank" rel="noopener"' : ''}`;
 
 export function renderInline(c) {
   return c.map((n) => {

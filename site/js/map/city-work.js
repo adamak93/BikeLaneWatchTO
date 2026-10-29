@@ -9,7 +9,7 @@ import { DEMO, state } from '../state.js';
 import { loadStatus, fresh } from '../status.js';
 import { demoCityWork } from '../demo.js';
 import { fmtDay } from './works.js';
-import { highlight } from './sheet.js';
+import { highlight, restoreHighlight } from './sheet.js';
 
 const CITY_MAP = 'https://www.toronto.ca/services-payments/streets-parking-transportation/road-restrictions-closures/restrictions-map/';
 const started = (w) => !w.start || Date.parse(w.start) <= Date.now();
@@ -73,4 +73,5 @@ export async function startCityWork(onChange) {
 /** While crew reports are off, the City work list goes under the note in the map's side panel. */
 export function renderQuietList() {
   $('#city-work').innerHTML = cityWorkSection();
+  restoreHighlight();
 }
