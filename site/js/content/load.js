@@ -10,6 +10,8 @@ export async function loadContent(root = document) {
     try {
       const r = await fetch(file);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      // A missing file comes back as the page itself (Cloudflare's single-page-app fallback answers every path).
+      if (/text\/html/.test(r.headers.get('content-type') || '')) throw new Error('not found');
       const { section, problems } = parse(await r.text(), file);
       if (problems.length) console.warn(`Content problems (run npm run check):\n${problems.join('\n')}`);
       el.innerHTML = render(section, el.dataset.layout);
