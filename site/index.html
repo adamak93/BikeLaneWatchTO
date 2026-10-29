@@ -63,7 +63,7 @@
     <!-- ═════════════ MAP ═════════════ -->
     <section class="panel panel-map" id="panel-map" role="tabpanel" aria-labelledby="tab-map" hidden>
       <div id="map-view"></div>
-      <div class="map-key" aria-hidden="true"><span class="live-only"><i class="k-w"></i>Removal now</span><span><i class="k-t"></i>Lanes at risk</span><span><i class="k-b"></i>Bike lanes</span></div>
+      <div class="map-key" aria-hidden="true"><span class="live-only"><i class="k-w"></i>Removal now</span><span><i class="k-t"></i>Lanes at risk</span><span><i class="k-c"></i>City work</span><span><i class="k-b"></i>Bike lanes</span></div>
       <div class="map-chips">
         <button class="chip live-only" data-toggle="pending" aria-pressed="false">Unverified</button>
         <button class="chip" data-toggle="cams" aria-pressed="false">📷 Cameras</button>
@@ -84,6 +84,7 @@
         <div class="sheet-body live-only" id="sightings"></div>
         <div class="sheet-body quiet-only">
           <div class="quiet" data-content="map/note.md"></div>
+          <div id="city-work"></div>
         </div>
         <a class="help-link" href="#involved">Want to help? Get involved →</a>
         <div class="legend small">
@@ -95,6 +96,7 @@
           <span class="live-only"><i class="line works planned"></i>Removal scheduled</span>
           <span class="live-only"><i class="line ended"></i>Removal permit ended</span>
           <span><i class="line" style="background:var(--map-threat)"></i>Bike lanes at risk</span>
+          <span><i class="line city"></i>City work (permits)</span>
           <span><i class="line thin" style="background:var(--map-bike)"></i>Other bike lanes</span>
         </div>
       </div>
@@ -140,6 +142,7 @@
   <dialog id="report-dialog" class="sheet-dialog">
     <form id="report-form" class="form" autocomplete="off">
       <div class="d-head"><h3>Report a crew</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+      <div class="warn small" data-content="map/before-reporting.md"></div>
       <p class="muted small">We'll write the Bluesky post. Add photos or video in Bluesky before posting. It shows as verified once a trusted source reposts it.</p>
       <div class="r-cols">
       <div class="r-fields">

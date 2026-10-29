@@ -22,4 +22,13 @@ export function demoPermits() { // shapes match what worker/permits.js produces
   ];
 }
 
+export function demoCityWork() { // shapes match `cityWork` from worker/permits.js
+  const day = 864e5; const now = Date.now();
+  const base = { impact: 'High', source: 'https://www.toronto.ca/services-payments/streets-parking-transportation/road-restrictions-closures/restrictions-map/' };
+  return [
+    { ...base, id: 'permit-demo-city-1', permit: 'DEMO-C1', street: 'University Ave', from: 'Armoury St', to: 'Dundas St W', title: 'University Ave: Armoury St to Dundas St W', details: 'Installation of approximately 830 m of 300 mm watermain.', contractor: 'Demo Utilities Inc.', start: new Date(now - 30 * day).toISOString(), end: new Date(now + 200 * day).toISOString(), latlngs: [[43.65155, -79.38680], [43.65520, -79.38860]] },
+    { ...base, id: 'permit-demo-city-2', permit: 'DEMO-C2', street: 'Avenue Rd', from: 'Davenport Rd', to: 'Davenport Rd', title: 'Avenue Rd: at Davenport Rd', details: 'Permanent Surface Reinstatement to Toronto water repairs.', contractor: null, impact: 'Medium', start: new Date(now + 3 * day).toISOString(), end: new Date(now + 10 * day).toISOString(), latlngs: [[43.67489, -79.39665], [43.67515, -79.39676]] },
+  ];
+}
+
 export const demoTrustedSources = () => [{ handle: 'demo-source.bsky.social' }];

@@ -4,12 +4,15 @@
 //   node tools/serve.mjs --dist       # serve the release build in dist/
 //   node tools/serve.mjs --host       # also reachable from your phone on the same Wi-Fi
 //   node tools/serve.mjs --port 3000  # or PORT=3000
+//   node tools/serve.mjs --permits    # also answer /api/status with the City's live permits, run
+//                                     # through the Worker's own code (no Worker or Wrangler needed)
 // Everything is sent with Cache-Control: no-store, so edits show up on reload.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as Permits from '../worker/permits.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -24,6 +27,24 @@ const TYPES = {
   '.md': 'text/markdown; charset=utf-8',
 };
 
+// --permits: /api/status shaped like the Worker's (worker/index.js), with permits only. Reports
+// (bluesky: null) fall back to reading Bluesky in the browser, as they do without a Worker.
+const PERMITS = args.includes('--permits');
+let permitCache = null; // { at, body }
+let seen = {};
+async function apiStatus() {
+  if (permitCache && Date.now() - permitCache.at < 15 * 60e3) return permitCache.body;
+  const res = await fetch(Permits.FEED_URL, { signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error(`road restrictions: HTTP ${res.status}`);
+  const r = Permits.update(await res.text(), seen);
+  seen = r.seen;
+  const now = new Date().toISOString();
+  const body = JSON.stringify({ v: 1, generated: now, bluesky: null, permits: { checked: now, changed: now, data: { works: r.works, review: r.review, cityWork: r.cityWork } }, errors: {} });
+  console.log(`  permits: ${r.works.length} removal, ${r.cityWork.length} other City work (from the City's live feed)`);
+  permitCache = { at: Date.now(), body };
+  return body;
+}
+
 if (!fs.existsSync(DIR)) {
   console.error(`${path.relative(ROOT, DIR)}/ doesn't exist yet. Run \`npm run release\` first (or drop --dist).`);
   process.exit(1);
@@ -32,6 +53,13 @@ if (!fs.existsSync(DIR)) {
 const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400).end(); return; }
+  if (PERMITS && p === '/api/status') {
+    apiStatus().then(
+      (body) => { console.log(`200 ${req.method} ${req.url}`); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(body); },
+      (e) => { console.log(`502 ${req.method} ${req.url}: ${e.message}`); res.writeHead(502, { 'Content-Type': 'text/plain' }).end(e.message); },
+    );
+    return;
+  }
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(DIR, path.normalize(p));
   if (!file.startsWith(DIR + path.sep)) { res.writeHead(403).end('Forbidden'); return; } // no ../ escapes
@@ -53,6 +81,7 @@ server.listen(PORT, HOST, () => {
   console.log(`Serving ${path.relative(ROOT, DIR)}/\n`);
   console.log(`  Live data:    http://localhost:${PORT}/`);
   console.log(`  Sample data:  http://localhost:${PORT}/?demo`);
+  if (PERMITS) console.log(`  City permits: http://localhost:${PORT}/#map (live from the City's feed; the first load takes a few seconds)`);
   if (HOST === '0.0.0.0') {
     const lan = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
     for (const ip of lan) console.log(`  On your phone: http://${ip}:${PORT}/?demo`);

@@ -8,6 +8,7 @@ import { esc } from './shared/core.js';
 import { create as createBluesky } from './shared/bsky.js';
 import { $, toast } from './lib/dom.js';
 import { C, DEMO, state } from './state.js';
+import { loadStatus, fresh } from './status.js';
 import { demoItems, demoPermits, demoTrustedSources } from './demo.js';
 import { geocode } from './map/geocode.js';
 import { renderMarkers, visible } from './map/reports.js';
@@ -36,14 +37,6 @@ function setTrustedSources(list) {
     : '<span class="muted small">No trusted sources set up yet.</span>';
 }
 
-async function loadStatus() {
-  try {
-    const r = await fetch('api/status', { cache: 'no-cache' });
-    return r.ok ? await r.json() : null;
-  } catch { return null; }
-}
-// The Worker saves at least every 15 min (reports) and 60 min (permits); older means it's stuck.
-const fresh = (part, minutes) => part?.data && Date.now() - Date.parse(part.checked) < minutes * 60e3;
 const revive = (s) => ({ ...s, created: new Date(s.created), when: new Date(s.when) });
 
 let loading = false;

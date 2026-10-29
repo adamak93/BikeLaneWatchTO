@@ -1,15 +1,16 @@
 /* The main map: creating it, framing it and moving it to a report or stretch of work. */
 import VectorMap from './vector-map.js';
 import { $, isWide } from '../lib/dom.js';
-import { C, state } from '../state.js';
+import { C, LIVE, state } from '../state.js';
 import { toggleSheet } from './sheet.js';
 
 const BASEMAP_VERSION = '2026-10-29'; // tools/release.mjs stamps a content hash here; bump after re-running tools/build-basemap.py
 
 export function initMap() {
   VectorMap.load('map/', BASEMAP_VERSION);
-  const map = new VectorMap($('#map-view'), { center: C.MAP_CENTER, zoom: C.MAP_ZOOM, locate: true, label: 'Map of crew reports' });
-  map.layer('works'); map.layer('cams'); map.layer('items'); // draw order: works, cameras, reports
+  // The ◎ "show my location" button only helps with finding crews nearby, so it's there only with live reports.
+  const map = new VectorMap($('#map-view'), { center: C.MAP_CENTER, zoom: C.MAP_ZOOM, locate: LIVE, label: LIVE ? 'Map of crew reports' : 'Map of the bike lanes at risk' });
+  map.layer('city'); map.layer('works'); map.layer('cams'); map.layer('items'); // draw order: City work, removal work, cameras, reports
   map.setLayerVisible('cams', false);
   state.map = map;
 }
@@ -22,10 +23,10 @@ export function frameAtRisk() {
 
 export function flyTo(coords, zoom = 16) { state.map.userMoved = true; state.map.flyTo(coords, zoom); }
 
-/** A report or stretch of work by id. */
-export const findAny = (id) => state.items.find((x) => x.id === id) || state.works.find((w) => w.id === id);
+/** A report, stretch of removal work or City work by id. */
+export const findAny = (id) => state.items.find((x) => x.id === id) || state.works.find((w) => w.id === id) || state.cityWork.find((w) => w.id === id);
 /** Its marker or line on the map. */
-export const overlayFor = (id) => state.markers.get(id) || state.works.find((w) => w.id === id)?.line;
+export const overlayFor = (id) => state.markers.get(id) || findAny(id)?.line;
 
 export function focusOnMap(x) {
   const { map } = state;

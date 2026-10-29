@@ -1,8 +1,9 @@
-/* Fills the report list: removal work first, then crew reports, then ended permits. */
+/* Fills the report list: removal work first, then crew reports, then ended permits, then other City work. */
 import { $ } from '../lib/dom.js';
 import { state } from '../state.js';
 import { statusOf, visible, reportCard } from './reports.js';
 import { worksCard } from './works.js';
+import { cityWorkSection } from './city-work.js';
 
 export function renderList() {
   const { items, works, prefs } = state;
@@ -26,5 +27,5 @@ export function renderList() {
   const empty = !list.length ? `<div class="empty">No ${prefs.pending ? '' : 'verified '}crew reports right now.<br>Seen a crew? Tap <b>＋ Report crew</b>.${!prefs.pending && pending ? `<br><button class="btn btn-ghost btn-sm" data-show-pending style="margin-top:8px">Show ${pending} unverified</button>` : ''}</div>` : '';
   const current = works.filter((w) => w.status !== 'ended');
   const ended = works.filter((w) => w.status === 'ended');
-  $('#sightings').innerHTML = current.map(worksCard).join('') + empty + list.map(reportCard).join('') + ended.map(worksCard).join('');
+  $('#sightings').innerHTML = current.map(worksCard).join('') + empty + list.map(reportCard).join('') + ended.map(worksCard).join('') + cityWorkSection();
 }

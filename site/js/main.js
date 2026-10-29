@@ -2,7 +2,7 @@
  *
  *   content/*.md        all the words (loaded into index.html's [data-content] placeholders)
  *   js/router.js        tabs and deep links
- *   js/map/*            the map tab: map, reports, removal work, cameras, the report list
+ *   js/map/*            the map tab: map, reports, removal work, City work, cameras, the report list
  *   js/live.js          live data (crew reports, City permits), only when SHOW_LIVE is on
  *   js/report-form.js   "Report a crew"
  *   js/shared/*         code the Cloudflare Worker uses too
@@ -10,11 +10,13 @@
 import { $, $$, isWide, linkTo, share } from './lib/dom.js';
 import { C, DEMO, LIVE, TAG, state } from './state.js';
 import { loadContent } from './content/load.js';
-import { route, getTab, setContentReady } from './router.js';
+import { route, getTab, setContentReady, applyFocus } from './router.js';
 import { initMap, findAny, focusOnMap, overlayFor } from './map/view.js';
 import { highlight, syncToggles, toggleSheet } from './map/sheet.js';
 import { titleOf } from './map/reports.js';
 import { loadCams, setCamLayer, wireCameras } from './map/cameras.js';
+import { startCityWork, renderQuietList } from './map/city-work.js';
+import { renderList } from './map/list.js';
 import { openReport, wireReportForm } from './report-form.js';
 
 function wire() {
@@ -73,13 +75,15 @@ async function main() {
   if (!LIVE) { // only the lanes at risk and cameras: no reports, no removal works, nothing read from Bluesky
     document.body.classList.add('no-live');
     state.prefs.pending = false;
-    $('#sheet-summary').textContent = 'Bike lanes at risk';
+    $('#sheet-summary').textContent = 'Lanes at risk and City work';
   }
   setContentReady(loadContent());
   wire();
   initMap();
   route();
   const camsReady = loadCams().then(() => { if (state.prefs.cams) setCamLayer(true); if (location.hash.startsWith('#cam/')) route(); });
+  // City work shows with or without live reports: in the report list when it's on, under the note when it's off.
+  startCityWork(() => { if (LIVE) renderList(); else renderQuietList(); applyFocus(); });
   if (LIVE) await (await import('./live.js')).startLive();
   await camsReady;
 }

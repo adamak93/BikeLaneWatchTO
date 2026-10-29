@@ -22,7 +22,9 @@ const CORRIDORS = {
 };
 // Wording the City used for the Bloor removal permit (Oct 2026): "Removal of asphalt and line
 // marking. New asphalt and line configuration works." Later phases may be worded differently;
-// anything else high-impact on these streets goes to `review` instead of the map.
+// anything else high-impact on these streets also goes to `review`, for a person to glance at.
+// All other work on these streets is `cityWork`: shown on the map in the City's own words, so people
+// who see a closed lane can check what it is (water mains, utilities, repaving…).
 const REMOVAL = /line (marking|markings|configuration|painting)|pavement marking|bike ?lanes?|cycle ?tracks?|bikeway|cycling|bollards?|curb remov|lane (conversion|reconfiguration|configuration)|reconfigur/i;
 const NOT_WORK = /marathon|parade|festival|filming|special event/i;
 const KEEP_ENDED_DAYS = 60;
@@ -54,8 +56,7 @@ export function classify(r) {
   const text = `${r.description || ''} ${r.name || ''}`;
   if (r.specialEvent === 'Yes' || NOT_WORK.test(text)) return null;
   if (REMOVAL.test(r.description || '')) return 'removal';
-  if (r.maxImpact === 'High') return 'review';
-  return null;
+  return r.maxImpact === 'High' ? 'review' : 'city';
 }
 
 export function polyline(g) {
@@ -81,7 +82,7 @@ export function toWork(r) {
     street: r.road,
     from: r.fromRoad || r.atRoad || null,
     to: r.toRoad || null,
-    title: r.fromRoad && r.toRoad ? `${r.road}: ${r.fromRoad} to ${r.toRoad}` : r.name,
+    title: r.fromRoad && r.toRoad ? `${r.road}: ${r.fromRoad === r.toRoad ? `at ${r.fromRoad}` : `${r.fromRoad} to ${r.toRoad}`}` : r.name,
     details: clean(r.description),
     contractor: r.contractor || null,
     impact: r.maxImpact || null,
@@ -101,11 +102,17 @@ export function update(text, seen = {}, now = Date.now()) {
   const records = corridorRecords(text);
   const current = new Map();
   const review = [];
+  const cityWork = [];
   for (const r of records) {
     const kind = classify(r);
-    if (kind === 'removal') current.set(`permit-${r.id}`, toWork(r));
-    else if (kind === 'review') review.push(toWork(r));
+    if (kind === 'removal') { current.set(`permit-${r.id}`, toWork(r)); continue; }
+    if (!kind) continue;
+    const w = toWork(r);
+    if (kind === 'review') review.push(w);
+    if (!w.end || Date.parse(w.end) >= now) cityWork.push(w);
   }
+  // Same order every run, so an unchanged feed gives identical output and the Worker doesn't rewrite KV.
+  cityWork.sort((a, b) => String(a.start).localeCompare(String(b.start)) || String(a.permit).localeCompare(String(b.permit)));
   const next = {};
   for (const [id, w] of Object.entries(seen)) next[id] = w;
   for (const [id, w] of current) next[id] = { ...w, firstSeen: seen[id]?.firstSeen || new Date(now).toISOString() };
@@ -120,5 +127,5 @@ export function update(text, seen = {}, now = Date.now()) {
   }
   const order = { active: 0, planned: 1, ended: 2 };
   works.sort((a, b) => order[a.status] - order[b.status] || String(a.start).localeCompare(String(b.start)));
-  return { works, review, seen: next, scanned: records.length };
+  return { works, review, cityWork, seen: next, scanned: records.length };
 }

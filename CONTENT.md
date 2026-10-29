@@ -29,6 +29,7 @@ Every word on the **Get involved** and **Rights & info** tabs, and the note on t
 | `info/privacy.md` | Privacy |
 | `info/footer.md` | The line at the very bottom |
 | `map/note.md` | The note beside the map while live reports are off |
+| `map/before-reporting.md` | The "check first" box at the top of the Report a crew form |
 
 ## The settings at the top
 

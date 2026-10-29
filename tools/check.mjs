@@ -191,6 +191,10 @@ await test('City permits: finds the bike lane removal, ignores everything else',
   ok(w.details.startsWith('Removal of asphalt'), `details "${w.details}" (Toronto-TMC: prefix should be gone)`);
   ok(w.latlngs.length === 3 && w.latlngs[0][0] === 43.64748 && w.latlngs[0][1] === -79.51082, `latlngs ${JSON.stringify(w.latlngs)}`);
   ok(r.review.map((x) => x.permit).join() === 'Tor-UNIV', `review: ${r.review.map((x) => x.permit)} (expected only the University Ave watermain)`);
+  ok(r.cityWork.map((x) => x.permit).join() === 'Tor-SMALL,Tor-UNIV', `cityWork: ${r.cityWork.map((x) => x.permit)} (expected the sidewalk repair and the watermain, not the removal, the marathon or other streets)`);
+  const afterEnd = Permits.update(feed(records), {}, Date.parse('2026-11-19T00:00:00Z'));
+  ok(afterEnd.cityWork.length === 0, 'City work past its end date should drop off');
+  ok(JSON.stringify(Permits.update(feed([...records].reverse()), {}, now).cityWork) === JSON.stringify(r.cityWork), 'cityWork order must not depend on feed order (or the Worker rewrites KV every run)');
 });
 await test('City permits: scheduled, then active, then "permit ended" after the City drops it', () => {
   const day = 864e5; const start = Date.parse('2026-10-13T04:01:00Z');

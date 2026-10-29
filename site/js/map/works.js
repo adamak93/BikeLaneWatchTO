@@ -8,7 +8,13 @@ import { highlight } from './sheet.js';
 
 // Dates are 'YYYY-MM-DD' (config.js) or ISO timestamps (City permits).
 const dayOf = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? torontoToDate(v, '12:00') : new Date(v));
-const fmtDay = (v) => (v ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric' }).format(dayOf(v)) : '');
+/** "Tue, Oct 13", with the year when it isn't this year. */
+export function fmtDay(v) {
+  if (!v) return '';
+  const d = dayOf(v);
+  const otherYear = d.getFullYear() !== new Date().getFullYear();
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', ...(otherYear && { year: 'numeric' }) }).format(d);
+}
 const sameStretch = (a, b) => {
   const n = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   return n(a.street) === n(b.street) && [n(a.from), n(a.to)].sort().join('|') === [n(b.from), n(b.to)].sort().join('|');

@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node tools/serve.mjs",
     "dev:phone": "node tools/serve.mjs --host",
+    "dev:permits": "node tools/serve.mjs --permits",
     "dev:worker": "npx --yes wrangler@4.151.0 dev --test-scheduled",
     "check": "node tools/check.mjs",
     "test": "node tools/check.mjs",

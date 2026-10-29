@@ -46,8 +46,8 @@ async function updatePermits(env) {
   const seen = (await env.STATUS.get('permits:seen', 'json')) || {};
   const r = Permits.update(text, seen);
   if (JSON.stringify(r.seen) !== JSON.stringify(seen)) await env.STATUS.put('permits:seen', JSON.stringify(r.seen));
-  const wrote = await save(env, 'permits', { works: r.works, review: r.review });
-  console.log(`permits: scanned ${r.scanned} corridor records → ${r.works.length} works, ${r.review.length} to review${wrote ? ', saved' : ''}`);
+  const wrote = await save(env, 'permits', { works: r.works, review: r.review, cityWork: r.cityWork });
+  console.log(`permits: scanned ${r.scanned} corridor records → ${r.works.length} works, ${r.review.length} to review, ${r.cityWork.length} other City work${wrote ? ', saved' : ''}`);
 }
 
 // Last failure per job, shown in /api/status so problems are visible without Cloudflare logs.

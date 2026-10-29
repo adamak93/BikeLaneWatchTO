@@ -24,6 +24,7 @@ Then open:
 |---|---|
 | `npm run dev` | Serves `site/` on port 8000 (`--port 3000` or `PORT=3000` to change it) |
 | `npm run dev:phone` | Same, but reachable from a phone on your Wi-Fi (prints the address) |
+| `npm run dev:permits` | Same, plus `/api/status` built from the City's live permit feed by the Worker's own code, so removal work and City work show as on the live site. Add `-- --port 8001` if 8000 is taken |
 | `npm run dev:worker` | Runs the site and the Cloudflare Worker locally on port 8787 (downloads Wrangler on first run). See "The Worker" in the README |
 | `npm run check` | All automated checks (also runs on GitHub for every push and pull request) |
 | `npm run preview` | Builds `dist/` exactly as it would be deployed and serves it |

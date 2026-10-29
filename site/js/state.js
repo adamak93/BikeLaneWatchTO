@@ -15,6 +15,7 @@ export const state = {
   trustedSources: [],  // [{ handle, avatar }]
   permits: [],         // latest City permits from /api/status
   works: [],           // removal work: City permits + config.ACTIVE_WORKS, placed on the street network
+  cityWork: [],        // other City permits on the at-risk streets (water mains, repaving…), in the City's words
   cams: [],            // City traffic cameras
   markers: new Map(),  // report id → map marker
   map: null,           // the main VectorMap

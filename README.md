@@ -151,6 +151,7 @@ Results go into Cloudflare KV (binding `STATUS`, created automatically on the fi
 - `bluesky.checked` and `permits.checked` should be within the last 15 and 60 minutes.
 - `errors` lists the last failure per job, if any.
 - `permits.data.review` lists other high-impact permits on those streets that didn't match the removal wording. Glance at it now and then: if the City words a later phase differently, it shows up there first. Add it to `ACTIVE_WORKS`, or add the wording to `REMOVAL` in `worker/permits.js`.
+- `permits.data.cityWork` is every other current permit on those streets (water mains, utilities, repaving…). The map shows them as dashed purple "City work" lines in the City's own words, so people who see a closed lane can check what it is. It's shown whether or not crew reports are on.
 
 **Known risk:** `secure.toronto.ca`, which serves the road restrictions, sends an incomplete certificate chain. Browsers, curl and Node accept it, but the local Workers runtime (`wrangler dev`) refuses it. If production does too, `errors.permits` will say so, and permits won't update until we fetch the feed another way.
 
