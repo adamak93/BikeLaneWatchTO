@@ -73,8 +73,8 @@ async function status(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // Files and page navigations never reach here (see "assets" in wrangler.jsonc). What does is /api/*
-    // and scripts asking for a file that doesn't exist: answer those with a plain 404, not the page.
+    // Only /api/* reaches here (run_worker_first in wrangler.jsonc); every other path is a file, or
+    // index.html via the single-page-app fallback. Unknown /api/ paths get a plain 404.
     if (url.pathname !== '/api/status') return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
 

@@ -8,8 +8,9 @@
   "compatibility_date": "2026-10-01",
 
   // The site itself: every file in site/ is served as-is, before the Worker code runs.
-  // Single-page app: opening /map, /info or /cam/… in a browser gets index.html (without running the
-  // Worker, since compatibility_date is after 2025-04-01), and js/router.js shows the right tab.
+  // Single-page app: any path that isn't a file (/map, /info, /cam/…) gets index.html without running
+  // the Worker, and js/router.js shows the right tab. That includes missing files fetched by scripts,
+  // so a typo'd path returns the page with 200, not a 404 (tools/check.mjs catches missing files).
   // /api/* always runs the Worker, so /api/status opened in a browser tab still shows the JSON.
   "assets": {
     "directory": "./site",
