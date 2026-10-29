@@ -34,3 +34,5 @@ npm-debug.log*
 
 CLAUDE.md
 /.playwright-mcp
+# Playwright test output
+test-results/
