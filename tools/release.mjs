@@ -8,14 +8,11 @@
 // Upload dist/ to Netlify, Cloudflare Pages, GitHub Pages or any static host.
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { ROOT, SITE, loadSite } from './site.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = path.join(ROOT, 'site');
 const DIST = path.join(ROOT, 'dist');
 
 try {
@@ -35,19 +32,25 @@ const hash = (...files) => {
 };
 const edit = (file, fn) => fs.writeFileSync(path.join(DIST, file), fn(fs.readFileSync(path.join(DIST, file), 'utf8')));
 
-// Basemap version lives inside app.js, so stamp it before hashing app.js
+// Basemap version lives inside js/map/view.js, so stamp it before hashing the scripts
 const mapV = hash('map/core.json', 'map/streets.json');
-edit('app.js', (s) => s.replace(/const BASEMAP_VERSION = '[^']*';/, `const BASEMAP_VERSION = '${mapV}';`));
+edit('js/map/view.js', (s) => s.replace(/const BASEMAP_VERSION = '[^']*';/, `const BASEMAP_VERSION = '${mapV}';`));
 
-const ctx = vm.createContext({ window: {} });
-vm.runInContext(fs.readFileSync(path.join(DIST, 'config.js'), 'utf8'), ctx);
-const SITE_URL = ctx.window.SITE_CONFIG.SITE_URL;
+const { CONFIG } = await loadSite('config.js', DIST);
+const SITE_URL = CONFIG.SITE_URL;
+
+// One version for all the scripts (and the content files they load), stamped on every import, so a
+// change anywhere reaches browsers together. The content files are fetched unversioned and revalidated.
+const scripts = ['config.js', ...fs.readdirSync(path.join(DIST, 'js'), { recursive: true }).map((f) => `js/${String(f).replaceAll('\\', '/')}`).filter((f) => f.endsWith('.js'))];
+const jsV = hash(...scripts);
+for (const f of scripts) edit(f, (s) => s.replace(/(\bfrom\s*|\bimport\s*\(\s*)(['"])(\.{1,2}\/[^'"?]+\.js)\2/g, `$1$2$3?v=${jsV}$2`));
+const styles = fs.readdirSync(path.join(DIST, 'css')).map((f) => `css/${f}`);
 
 edit('index.html', (html) => {
-  for (const f of ['styles.css', 'config.js', 'core.js', 'bsky.js', 'basemap.js', 'app.js']) {
-    const re = new RegExp(`((?:src|href)=")${f.replace('.', '\\.')}(?:\\?v=[^"]*)?"`, 'g');
+  for (const [f, v] of [...styles.map((f) => [f, hash(f)]), ['js/main.js', jsV]]) {
+    const re = new RegExp(`((?:src|href)=")${f.replace(/[./]/g, '\\$&')}(?:\\?v=[^"]*)?"`, 'g');
     if (!re.test(html)) throw new Error(`index.html no longer references ${f}`);
-    html = html.replace(re, `$1${f}?v=${hash(f)}"`);
+    html = html.replace(re, `$1${f}?v=${v}"`);
   }
   if (SITE_URL) {
     html = html.replace('<meta property="og:image" content="og.jpg">', `<meta property="og:image" content="${new URL('og.jpg', SITE_URL)}?v=${hash('og.jpg')}">`)

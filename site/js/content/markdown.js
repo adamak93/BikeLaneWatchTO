@@ -1,0 +1,300 @@
+/* content/*.md → sections → HTML. Pure functions (no DOM, no network), so tools/check.mjs runs the
+ * same parser over every file and fails with the file and line when something breaks a rule.
+ *
+ * Only the small Markdown subset in CONTENT.md is understood, the same one v2 uses, so these files
+ * move to v2 unchanged. Every piece of text is escaped, and links are limited to https:, tel:,
+ * mailto: and links within this site (#…). Nothing from a content file is ever inserted as raw HTML.
+ *
+ *   const { section, problems } = parse(markdownText, 'content/info/privacy.md');
+ *   el.innerHTML = render(section, 'section');   // or 'hero', 'emergency', 'boxed'
+ */
+import { esc } from '../shared/core.js';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SAFE_LINK = /^(https:\/\/\S+$|tel:\+?[\d-]+$|mailto:[^\s@]+@[^\s@]+$|#[\w-]+(\/[\w-]+)?$)/;
+const LIST_ITEM = /^(?:([-*])|(\d+)\.)\s+(.*)$/;
+
+// ───────── Parsing ─────────
+
+/** Parses one content file. Problems are collected, not thrown, so one bad line doesn't blank a page. */
+export function parse(markdown, file) {
+  const problems = [];
+  const at = (line, msg) => problems.push(`${file}${line ? `, line ${line}` : ''}: ${msg}`);
+  const lines = markdown.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+
+  const meta = {};
+  let start = 0;
+  if (lines[0]?.trim() === '---') {
+    const end = lines.findIndex((l, i) => i > 0 && l.trim() === '---');
+    if (end < 0) at(1, 'the settings at the top need a closing --- line');
+    else {
+      for (let i = 1; i < end; i++) {
+        if (!lines[i].trim()) continue;
+        const m = lines[i].match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+        if (!m) { at(i + 1, 'the settings at the top should be "name: value" lines'); continue; }
+        meta[m[1]] = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+      }
+      start = end + 1;
+    }
+  }
+
+  const { title = '', id = '', updated = '', accordion, ...rest } = meta;
+  const section = {
+    file, title, id, updated: updated || null, meta: rest,
+    blocks: blocks(lines.slice(start), start + 1, accordion === 'true', at),
+  };
+  if (section.updated && !DATE.test(section.updated)) at(0, `"updated" must be a date like 2026-10-27 (got "${section.updated}")`);
+  if (id && !/^[a-z0-9-]+$/.test(id)) at(0, '"id" may only use lowercase letters, numbers and dashes');
+  if (title && !id) at(0, 'a section with a "title" needs an "id" too, so other pages can link to it');
+  return { section, problems: [...new Set(problems)] };
+}
+
+/** Splits lines into blocks: paragraphs, ### headings, lists and > callouts. `first` is the file line of lines[0]. */
+function blocks(lines, first, accordion, at) {
+  const out = [];
+  let acc = null; // the accordion being filled, in files with `accordion: true`
+  const push = (b) => { const open = acc?.items[acc.items.length - 1]; if (open) open.body.push(b); else out.push(b); };
+  let i = 0;
+  const lineNo = () => first + i;
+  const isBlockStart = (l) => /^(#|>|\s*([-*]|\d+\.)\s)/.test(l) || /^\s*<\/?[a-z]/i.test(l);
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const t = line.trim();
+    if (!t || /^(-{3,}|\*{3,})$/.test(t)) { i++; continue; }
+
+    if (/^#{1,6}\s/.test(t)) {
+      const level = t.match(/^#+/)[0].length;
+      if (level !== 3) at(lineNo(), 'use ### for headings inside a section (the section\'s own title goes at the top as "title:")');
+      const title = inline(t.replace(/^#+\s*/, ''), lineNo(), at);
+      if (accordion) {
+        if (!acc) out.push((acc = { t: 'accordion', items: [] }));
+        acc.items.push({ title, body: [] });
+      } else {
+        out.push({ t: 'heading', c: title });
+      }
+      i++;
+      continue;
+    }
+
+    if (t.startsWith('>')) {
+      const startLine = lineNo();
+      const inner = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) inner.push(lines[i++].trim().replace(/^>\s?/, ''));
+      push({ t: 'callout', c: blocks(inner, startLine, false, at) });
+      continue;
+    }
+
+    if (LIST_ITEM.test(t)) {
+      const ordered = !!t.match(LIST_ITEM)[2];
+      const items = [];
+      while (i < lines.length) {
+        const l = lines[i];
+        if (!l.trim()) break;
+        const m = l.trim().match(LIST_ITEM);
+        if (m && /^\s{2,}/.test(l)) { at(lineNo(), 'nested lists aren\'t supported: put each item on its own line, starting at the left edge'); i++; continue; }
+        if (m) {
+          if (!!m[2] !== ordered) break; // a different kind of list starts here
+          items.push({ line: lineNo(), text: m[3] });
+        } else if (isBlockStart(l)) break;
+        else items[items.length - 1].text += ` ${l.trim()}`; // a long item wrapped onto the next line
+        i++;
+      }
+      push(list(items.map((it) => ({ line: it.line, c: inline(it.text, it.line, at) })), ordered, at));
+      continue;
+    }
+
+    if (/^<\/?[a-z]/i.test(t)) at(lineNo(), 'HTML isn\'t allowed. Use plain Markdown: **bold**, *italic*, [links](https://…)');
+    const startLine = lineNo();
+    const text = [];
+    while (i < lines.length && lines[i].trim() && (text.length === 0 || !isBlockStart(lines[i]))) text.push(lines[i++].trim());
+    push({ t: 'p', c: inline(text.join(' '), startLine, at) });
+  }
+  return out;
+}
+
+/** Inline text: **bold**, *italic*, [links](…) and \-escapes. Returns a list of nodes. */
+function inline(src, line, at) {
+  const out = [];
+  let buf = '';
+  const flush = () => { if (buf) out.push({ t: 'text', v: buf }); buf = ''; };
+  let k = 0;
+  while (k < src.length) {
+    const c = src[k];
+    if (c === '\\' && k + 1 < src.length && /[\\*_[\]()#>`-]/.test(src[k + 1])) { buf += src[k + 1]; k += 2; continue; }
+    if (src.startsWith('**', k)) {
+      const end = src.indexOf('**', k + 2);
+      if (end > k + 2) { flush(); out.push({ t: 'strong', c: inline(src.slice(k + 2, end), line, at) }); k = end + 2; continue; }
+    }
+    if (c === '*' && src[k + 1] !== '*' && src[k + 1] !== ' ') {
+      let end = k + 1;
+      while ((end = src.indexOf('*', end)) > 0 && src[end + 1] === '*') end += 2;
+      if (end > k + 1) { flush(); out.push({ t: 'em', c: inline(src.slice(k + 1, end), line, at) }); k = end + 1; continue; }
+    }
+    if (c === '!' && src[k + 1] === '[') at(line, 'images aren\'t supported in content files');
+    if (c === '[') {
+      const close = matching(src, k, '[', ']');
+      if (close > 0 && src[close + 1] === '(') {
+        const end = matching(src, close + 1, '(', ')');
+        if (end > 0) {
+          const href = src.slice(close + 2, end).trim();
+          if (!SAFE_LINK.test(href)) at(line, `the link "${href}" must start with https://, tel:, mailto: or # (a section of this site)`);
+          flush();
+          out.push({ t: 'link', href, c: inline(src.slice(k + 1, close), line, at) });
+          k = end + 1;
+          continue;
+        }
+      }
+    }
+    if (c === '<' && /^<\/?[a-z]/i.test(src.slice(k))) at(line, 'HTML isn\'t allowed. Use plain Markdown: **bold**, *italic*, [links](https://…)');
+    buf += c;
+    k++;
+  }
+  flush();
+  return out;
+}
+
+function matching(src, from, open, close) {
+  let depth = 0;
+  for (let k = from; k < src.length; k++) {
+    if (src[k] === '\\') { k++; continue; }
+    if (src[k] === open) depth++;
+    else if (src[k] === close && --depth === 0) return k;
+  }
+  return -1;
+}
+
+export const plain = (c) => c.map((n) => (n.t === 'text' ? n.v : n.t === 'br' ? ' ' : plain(n.c))).join('');
+
+/** Drops the ": " or " — " between a name or date and the text after it. */
+function trimLead(c) {
+  const [head, ...rest] = c;
+  if (head?.t !== 'text') return c;
+  const v = head.v.replace(/^\s*[:\-–—]?\s*/, '');
+  return v ? [{ t: 'text', v }, ...rest] : rest;
+}
+function trimTrail(c) {
+  const last = c[c.length - 1];
+  if (last?.t !== 'text') return c;
+  const v = last.v.replace(/\s+$/, '');
+  return v ? [...c.slice(0, -1), { t: 'text', v }] : c.slice(0, -1);
+}
+
+/** A list is a timeline, a contact list or a plain list, depending on how its items are written. */
+function list(items, ordered, at) {
+  const startsBold = (it) => it.c[0]?.t === 'strong';
+  const endsWithLink = (it) => it.c[it.c.length - 1]?.t === 'link';
+
+  // An ordered list whose items start with a bold date is a timeline.
+  if (ordered && items.every(startsBold)) {
+    return {
+      t: 'timeline',
+      items: items.map((it, n) => {
+        if (!it.c.some((x) => x.t === 'link' && x.href.startsWith('https://'))) {
+          at(it.line, `timeline entry ${n + 1} ("${plain(it.c[0].c)}") needs a source link, like [CBC](https://…)`);
+        }
+        return { date: plain(it.c[0].c), c: trimLead(it.c.slice(1)) };
+      }),
+    };
+  }
+  // A bulleted list where items start with a bold name and end with a link is a contact list.
+  if (!ordered && items.some((it) => startsBold(it) && endsWithLink(it))) {
+    return {
+      t: 'contacts',
+      items: items.flatMap((it, n) => {
+        if (!startsBold(it) || !endsWithLink(it) || it.c.length < 2) {
+          at(it.line, `contact ${n + 1} should look like: - **Name**: what they do [416-555-0100](tel:+14165550100)`);
+          return [];
+        }
+        const link = it.c[it.c.length - 1];
+        return [{ name: it.c[0].c, description: trimTrail(trimLead(it.c.slice(1, -1))), link: { href: link.href, label: plain(link.c) } }];
+      }),
+    };
+  }
+  return { t: 'list', ordered, items: items.map((it) => it.c) };
+}
+
+// ───────── Rendering ─────────
+
+const isExternal = (href) => /^https:/.test(href);
+const linkAttrs = (href) => `href="${esc(href)}"${isExternal(href) ? ' target="_blank" rel="noopener"' : ''}`;
+
+export function renderInline(c) {
+  return c.map((n) => {
+    switch (n.t) {
+      case 'text': return esc(n.v);
+      case 'strong': return `<strong>${renderInline(n.c)}</strong>`;
+      case 'em': return `<em>${renderInline(n.c)}</em>`;
+      case 'br': return '<br>';
+      case 'link': return `<a ${linkAttrs(n.href)}>${renderInline(n.c)}</a>`;
+      default: return '';
+    }
+  }).join('');
+}
+
+/** A plain list where every item is just a link: shown as a row of buttons in the hero layout. */
+const isButtonRow = (b) => b.t === 'list' && b.items.every((it) => it.length === 1 && it[0].t === 'link');
+
+export function renderBlocks(blocks, { buttons = false } = {}) {
+  return blocks.map((b) => {
+    switch (b.t) {
+      case 'p': return `<p>${renderInline(b.c)}</p>`;
+      case 'heading': return `<h3 class="res-group">${renderInline(b.c)}</h3>`;
+      case 'callout': return `<div class="warn small">${renderBlocks(b.c)}</div>`;
+      case 'contacts':
+        return `<ul class="res">${b.items.map((it) => `<li><div><strong>${renderInline(it.name)}</strong>${it.description.length ? `<span>${renderInline(it.description)}</span>` : ''}</div><a ${linkAttrs(it.link.href)}>${esc(it.link.label)}</a></li>`).join('')}</ul>`;
+      case 'timeline':
+        return `<ol class="timeline">${b.items.map((it) => `<li><b>${esc(it.date)}</b><p>${renderInline(it.c)}</p></li>`).join('')}</ol>`;
+      case 'list':
+        if (buttons && isButtonRow(b)) {
+          return `<div class="cta">${b.items.map(([l], n) => `<a class="btn ${n ? 'btn-ghost' : 'btn-lane'}" ${linkAttrs(l.href)}>${renderInline(l.c)}</a>`).join('')}</div>`;
+        }
+        return `<${b.ordered ? 'ol' : 'ul'} class="plain">${b.items.map((it) => `<li>${renderInline(it)}</li>`).join('')}</${b.ordered ? 'ol' : 'ul'}>`;
+      case 'accordion':
+        return `<div class="acc">${b.items.map((it) => `<details><summary>${renderInline(it.title)}</summary>${renderBlocks(it.body)}</details>`).join('')}</div>`;
+      default: return '';
+    }
+  }).join('');
+}
+
+const fmtUpdated = (ymd) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${ymd}T12:00:00Z`));
+const reviewed = (s) => (s.updated && DATE.test(s.updated) ? `<p class="reviewed">Last reviewed ${esc(fmtUpdated(s.updated))}</p>` : '');
+const heading = (s) => (s.title ? `<h2${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h2>` : '');
+
+/**
+ * Layouts are chosen where a file is placed in index.html (data-layout), not in the file itself,
+ * so the same file can be shown differently without editing it.
+ *   section    (default) heading, text, "Last reviewed"
+ *   hero       the landing page's top: eyebrow, big heading, text, and a list of links as buttons
+ *   emergency  "Write this on your arm": eyebrow, number and phone from the settings; a ### starts the second box
+ *   boxed      heading outside, text inside a coloured box
+ */
+export function render(s, layout = 'section') {
+  switch (layout) {
+    case 'hero':
+      return `${s.meta.eyebrow ? `<p class="eyebrow">${esc(s.meta.eyebrow)}</p>` : ''}<h1${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h1>${renderBlocks(s.blocks, { buttons: true })}`;
+    case 'emergency': {
+      const split = s.blocks.findIndex((b) => b.t === 'heading');
+      const [top, rest] = split < 0 ? [s.blocks, []] : [s.blocks.slice(0, split), s.blocks.slice(split)];
+      const say = rest.length ? `<div class="say"><p class="eyebrow">${renderInline(rest[0].c)}</p>${renderBlocks(rest.slice(1))}</div>` : '';
+      return `<div class="arm"><p class="eyebrow">${esc(s.meta.eyebrow || '')}</p><a class="arm-num" ${linkAttrs(s.meta.phone || '')}>${esc(s.meta.number || '')}</a><div class="small">${renderBlocks(top)}</div></div>${say}`;
+    }
+    case 'boxed':
+      return `${heading(s)}<div class="box">${renderBlocks(s.blocks)}</div>${reviewed(s)}`;
+    default:
+      return `${heading(s)}${renderBlocks(s.blocks)}${reviewed(s)}`;
+  }
+}
+
+/** Extra rules for a layout, checked by tools/check.mjs. */
+export function checkLayout(s, layout) {
+  const problems = [];
+  const need = (k, test, msg) => { if (!test(s.meta[k] || '')) problems.push(`${s.file}: ${msg}`); };
+  if (layout === 'hero' && !s.title) problems.push(`${s.file}: the landing page's top needs a "title:"`);
+  if (layout === 'emergency') {
+    need('eyebrow', Boolean, '"eyebrow" (the line above the number) is missing from the top of the file');
+    need('number', Boolean, '"number" (the phone number as shown) is missing from the top of the file');
+    need('phone', (v) => /^tel:\+?[\d-]+$/.test(v), '"phone" must be a tel: link, like tel:+18002650451');
+  }
+  return problems;
+}

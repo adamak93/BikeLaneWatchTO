@@ -16,6 +16,9 @@
   Cache-Control: no-cache
 /config.js
   Cache-Control: no-cache
+# The site's words (content/*.md) are fetched unversioned, so always check for a newer copy
+/content/*
+  Cache-Control: no-cache
 
 # Basemap: large, rebuilt rarely, requested with ?v=<hash>
 /map/*

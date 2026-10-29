@@ -6,14 +6,11 @@
  *   • GET /api/status returns that saved result, so every visitor gets the same fresh data
  *     without each phone polling Bluesky. If it's missing or stale, the site reads Bluesky itself.
  */
-import './shim.js';
-import '../site/config.js';
-import '../site/core.js';
-import '../site/bsky.js';
+import { CONFIG as C } from '../site/config.js';
+import { create as createBluesky } from '../site/js/shared/bsky.js';
 import * as Permits from './permits.js';
 
-const C = globalThis.SITE_CONFIG;
-const Bsky = globalThis.BLWBluesky.create(C, globalThis.BLWCore);
+const Bsky = createBluesky(C);
 
 // Keep in step with "triggers.crons" in wrangler.jsonc.
 const BLUESKY_CRON = '*/3 * * * *';

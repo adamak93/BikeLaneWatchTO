@@ -5,29 +5,19 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { SITE, loadSite } from './site.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = path.join(ROOT, 'site');
 const CHROME = process.env.CHROME || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
 ].find((p) => fs.existsSync(p));
 if (!CHROME) { console.error('Chrome/Chromium not found. Set CHROME=/path/to/chrome.'); process.exit(1); }
 
-// ── Load config + basemap (same sandbox approach as check.mjs) ──
-const cfgCtx = vm.createContext({ window: {} });
-vm.runInContext(fs.readFileSync(path.join(SITE, 'config.js'), 'utf8'), cfgCtx);
-const C = cfgCtx.window.SITE_CONFIG;
-const mapCtx = vm.createContext({
-  console, Math, Promise, setTimeout, clearTimeout, matchMedia: () => ({ matches: false }),
-  fetch: async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(SITE, url.split('?')[0]), 'utf8')) }),
-});
-mapCtx.window = mapCtx;
-vm.runInContext(fs.readFileSync(path.join(SITE, 'basemap.js'), 'utf8'), mapCtx);
-const VM = mapCtx.VectorMap;
+// ── Load config + basemap (the site's own modules, as in check.mjs) ──
+const { CONFIG: C } = await loadSite('config.js');
+const { default: VM } = await loadSite('js/map/vector-map.js');
 await VM.load('map/');
 const core = JSON.parse(fs.readFileSync(path.join(SITE, 'map', 'core.json'), 'utf8'));
 

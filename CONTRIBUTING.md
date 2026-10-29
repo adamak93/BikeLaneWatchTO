@@ -37,25 +37,56 @@ Then open:
 ## How it fits together
 
 ```
-site/                 everything that gets deployed
-  index.html          page structure and all text: rights, legal help, timeline, privacy
-  config.js           ← settings: hashtag, trusted sources, active works, map centre
-  core.js             pure logic: Bluesky post → report/stream, Toronto time, link safety (tested)
-  bsky.js             Bluesky reader + verification, shared with the Worker (tested)
-  app.js              UI: tabs, /api/status polling, sheets, cameras, sharing
-  basemap.js          the self-hosted SVG map: gestures, labels, markers, offline geocoding
-  map/*.json          basemap data (generated, committed)
-  styles.css          mobile-first styles; the desktop layout is the min-width: 900px block
-worker/               Cloudflare Worker: timers that refresh Bluesky + City permits, /api/status
-wrangler.jsonc        Worker settings (name, site folder, timers, KV)
-tools/                dev server, checks, release, image and data builders
+site/                     everything that gets deployed, served as-is (no build step)
+  index.html              page structure only: tabs, panels, dialogs, and a placeholder per section of text
+  config.js               ← settings: hashtag, trusted sources, live reports on/off, active works, map centre
+  content/                ← all the words, in Markdown (see CONTENT.md)
+    involved/*.md           Get involved tab (the landing page)
+    info/*.md               Rights & info tab
+    map/note.md             the map panel's note while live reports are off
+  css/
+    base.css                colour tokens (light + dark), buttons, chips, pills
+    layout.css              top bar, tab bar, panels
+    content.css             text from content/ and the Get involved and Rights & info layouts
+    map.css                 the map tab: map, report list, cards, legend, vector map classes
+    dialogs.css             report form and camera viewer
+  js/                     ES modules, loaded straight by the browser
+    main.js                 starts the page and wires up buttons
+    router.js               tabs and deep links (#involved, #map/<id>, #info/<section>)
+    state.js                what's loaded and what the visitor chose
+    live.js                 crew reports + City permits from /api/status (only when SHOW_LIVE is on)
+    report-form.js          "Report a crew"
+    demo.js                 sample data for ?demo
+    content/markdown.js     the content parser and renderer (pure, also run by the checks)
+    content/load.js         fills index.html's placeholders
+    map/                    view (the map itself), reports, works, list, sheet, cameras, geocode
+    map/vector-map.js       the self-hosted SVG map: gestures, labels, markers, offline geocoding
+    shared/core.js          pure logic: Bluesky post → report, Toronto time, link safety (tested; also used by the Worker)
+    shared/bsky.js          Bluesky reader + verification (tested; also used by the Worker)
+    lib/dom.js              small browser helpers
+  map/*.json              basemap data (generated, committed)
+worker/                   Cloudflare Worker: timers that refresh Bluesky + City permits, /api/status
+wrangler.jsonc            Worker settings (name, site folder, timers, KV)
+tools/                    dev server, checks, release, image and data builders
 ```
+
+### Common changes
+
+| To… | Do this |
+|---|---|
+| Change some words | Edit the file in `site/content/`. [CONTENT.md](CONTENT.md) explains the format; `npm run check` points to the file and line if something's off |
+| Add a link (volunteer, legal help…) | Add a line to the list in that section's `.md` file: `- **Name**: what it is [Label](https://…)` |
+| Add a section | Write a new `.md` file in `site/content/`, then add `<div data-content="folder/file.md"></div>` where it goes in `index.html`. The check fails if a file isn't placed or a placeholder has no file |
+| Change how sections look | Text styles are in `css/content.css`; special layouts (`hero`, `emergency`, `boxed`) are `render()` in `js/content/markdown.js` |
+| Turn live crew reports back on | `SHOW_LIVE: true` in `config.js` |
+| Add a tab | A `<section class="panel" id="panel-x">` and a tab link in `index.html`, plus `'x'` in `TABS` in `js/router.js` |
+| Change the map | `js/map/`: `view.js` sets it up, `reports.js` and `works.js` draw on it, `list.js` fills the side list |
 
 **Data flow:** every few minutes the Worker searches Bluesky for posts with the hashtag, reads each trusted source's feed, and reads the City's road-restriction permits. It saves the result in Cloudflare KV, and the page reads it from `/api/status`. If that's unavailable (for example with `npm run dev`), the browser reads Bluesky itself. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no database and no accounts.
 
 ## Testing
 
-**Automated:** `npm run check` runs the real `core.js` and `basemap.js` under Node. It covers:
+**Automated:** `npm run check` imports the site's real modules (`js/shared/`, the map, the content parser) under Node. It covers:
 - turning Bluesky-shaped posts into reports and streams, including the composer's shortened links
 - Toronto time across daylight saving
 - stream detection per platform
@@ -66,6 +97,8 @@ tools/                dev server, checks, release, image and data builders
 - City permits: picking out removal work, ignoring marathons and utility work, scheduled → underway → ended, and that the scan stays fast on a 4 MB feed
 - file-size budgets
 - that the security policy allows every outside service the code uses
+- every module import points at a real file
+- every content file follows the rules in CONTENT.md, is placed on the page, and its links between sections go somewhere
 
 Add a case there when you fix a parsing or geocoding bug.
 
@@ -86,18 +119,20 @@ Add a case there when you fix a parsing or geocoding bug.
 **Use your own name, hashtag and trusted sources.** People make safety decisions based on what the site marks as verified, so a fork must never be mistaken for the original. The MIT license covers the code, not the name.
 
 1. **Settings:** in `site/config.js`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `SITE_URL`, and optionally `TIPS_EMAIL`.
-2. **Text:** in `site/index.html`, update the rights, legal help and removal timeline. Phone numbers and laws are Ontario-specific.
+2. **Text:** in `site/content/`, update the rights, legal help, removal timeline and Get involved links. Phone numbers and laws are Ontario-specific.
 3. **Images:** run `npm run images` so the preview card shows your name.
 4. **Deploy:** run `npm run release` and upload `dist/` to Netlify or Cloudflare Pages. For GitHub Pages, opt in to `.github/workflows/deploy-pages.yml`; see the comments at its top.
 
-**Another city:** the map, geocoder and cameras use Toronto's Open Data. You'd need to point `tools/build-basemap.py` at your city's street centreline and cycling network (or OpenStreetMap), change the projection centre in it and in `basemap.js`, and replace the camera source. The rest of the site is city-agnostic.
+**Another city:** the map, geocoder and cameras use Toronto's Open Data. You'd need to point `tools/build-basemap.py` at your city's street centreline and cycling network (or OpenStreetMap), change the projection centre in it and in `js/map/vector-map.js`, and replace the camera source. The rest of the site is city-agnostic.
 
 ## Code conventions
 
-- **No build step, no dependencies.** Modern browser JavaScript only. Don't add a bundler or framework.
+- **No build step, no dependencies.** Modern browser JavaScript only, as ES modules with relative imports (`import { x } from './y.js'`). Don't add a bundler or framework.
+- **One job per module.** If a file starts doing two things, split it. Code the Worker also runs goes in `js/shared/` and must not touch the DOM.
+- **Words go in `content/`, not in code or `index.html`.** UI labels on buttons and forms are the exception.
 - **Escape everything from outside.** Post text, names and URLs go through `esc()`, and links through `safeUrl()`, before reaching HTML.
 - **No inline scripts or `on…=` attributes.** The Content-Security-Policy blocks them, and `npm run check` fails on them. If you add a new outside service, add it to the policy in `index.html`, and the check will tell you if you forget.
-- **Phones first.** Write base styles for phones, then adjust in the `min-width: 900px` block.
+- **Phones first.** Write base styles for phones, then adjust in the `min-width: 900px` block at the end of the same CSS file.
 - **Keep it light.** The check enforces size budgets for the map data.
 - **Never** store visitor data, add analytics or require an account.
 

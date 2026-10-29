@@ -1,4 +1,9 @@
 <!doctype html>
+<!--
+  The page's structure only. The words live in content/*.md: each element with data-content="…"
+  is filled with that file when the page loads (js/content/load.js), using its data-layout.
+  To add a section, write a new .md file (see CONTENT.md) and add one placeholder for it here.
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -22,7 +27,12 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/content.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/dialogs.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
   <header class="top">
@@ -37,55 +47,15 @@
     <!-- ═════════════ GET INVOLVED (landing) ═════════════ -->
     <section class="panel scroll" id="panel-involved" role="tabpanel" aria-labelledby="tab-involved">
       <div class="wrap involved-wrap">
-        <div class="hero">
-          <p class="eyebrow">Bloor · Yonge · University</p>
-          <h1>Help keep Toronto's bike lanes</h1>
-          <p>The province plans to remove about 19 km of protected bike lanes on Bloor St, Yonge St and Avenue Rd, Queen's Park and University Ave. Volunteers are organizing to stop it. Join them.</p>
-          <div class="cta">
-            <a class="btn btn-lane" href="https://actionnetwork.org/forms/get-involved-194" target="_blank" rel="noopener">Join the email list</a>
-            <a class="btn btn-ghost" href="https://signal.group/#CjQKIEvmaE203lcly_br6R9Ff6cm9PWdsA_191kCIjXZSFthEhCHeImAynxTcq47oLPd5R-u" target="_blank" rel="noopener">Join the Signal group</a>
-          </div>
-        </div>
-
+        <div class="hero" data-content="involved/hero.md" data-layout="hero"></div>
         <div class="involved-main">
-        <h2 id="volunteer">Volunteer</h2>
-        <ul class="res">
-          <li><div><strong>Join the email list</strong><span>Updates and calls to action from the organizers. Please share it widely.</span></div><a href="https://actionnetwork.org/forms/get-involved-194" target="_blank" rel="noopener">Sign up</a></li>
-          <li><div><strong>Signal group</strong><span>Chat with other volunteers and organizers</span></div><a href="https://signal.group/#CjQKIEvmaE203lcly_br6R9Ff6cm9PWdsA_191kCIjXZSFthEhCHeImAynxTcq47oLPd5R-u" target="_blank" rel="noopener">Join</a></li>
-          <li><div><strong>Email the organizers</strong><span>BikeLanesSaveLives@protonmail.com. Response times vary.</span></div><a href="mailto:BikeLanesSaveLives@protonmail.com">Email</a></li>
-        </ul>
-        <p class="small chat-warn"><strong>Anyone with the link can join the Signal group.</strong> Messages are encrypted, but you don't know everyone who's reading. Don't post anything you wouldn't want made public.</p>
-
-        <h2 id="donate">Donate</h2>
-        <ul class="res">
-          <li><div><strong>Bike lane protest fund</strong><span>GoFundMe</span></div><a href="https://www.gofundme.com/f/bike-lane-protest-fund" target="_blank" rel="noopener">Donate</a></li>
-        </ul>
-
-        <h2 id="stay-updated">Stay updated</h2>
-        <ul class="res">
-          <li><div><strong>@thebikinglawyer</strong><span>Rapid updates on Instagram</span></div><a href="https://www.instagram.com/thebikinglawyer/" target="_blank" rel="noopener">Instagram</a></li>
-          <li><div><strong>@cycletoronto</strong><span>Rapid updates on Instagram</span></div><a href="https://www.instagram.com/cycletoronto/" target="_blank" rel="noopener">Instagram</a></li>
-          <li><div><strong>r/TorontoBiking</strong><span>Community discussion on Reddit</span></div><a href="https://www.reddit.com/r/torontobiking/" target="_blank" rel="noopener">Reddit</a></li>
-          <li><div><strong>Telegram group</strong><span>Community-run chat for people at removal sites</span></div><a href="https://t.me/+z9WQXc7EZhIzZDQx" target="_blank" rel="noopener">Telegram</a></li>
-        </ul>
-        <p class="small chat-warn"><strong>Telegram isn't fully secure.</strong> Anyone with the link can join and read along, and Telegram groups aren't end-to-end encrypted. Treat it as public. Don't post your full name, address, or photos of people's faces.</p>
+          <div data-content="involved/volunteer.md"></div>
+          <div data-content="involved/donate.md"></div>
+          <div data-content="involved/stay-updated.md"></div>
         </div>
-
         <aside class="involved-side">
-        <h2 id="dates">Key dates</h2>
-        <ol class="timeline">
-          <li><b>Dec 2, 2026</b><p>Bids close on the province's contract to remove the lanes.</p></li>
-          <li><b>Dec 17, 2026</b><p>The province plans to award the contract.</p></li>
-          <li><b>Spring 2027</b><p>Removal work could start, at the earliest.</p></li>
-          <li><b>Dec 2028</b><p>The province's target to finish.</p></li>
-        </ol>
-        <p class="muted small">Source: <a href="https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes" target="_blank" rel="noopener">Cycle Toronto</a>. <a href="#info/removals">More about the removals →</a></p>
-
-        <h2 id="closed-lane">See a bike lane closed?</h2>
-        <div class="closed-lane">
-          <p>Most bike lane closures are regular City work, like water mains, utilities and repaving, not removals. Before you sound the alarm, check the City's <a href="https://www.toronto.ca/services-payments/streets-parking-transportation/road-restrictions-closures/restrictions-map/" target="_blank" rel="noopener">road restrictions map</a>. Every closure the City approves through its permit system (RoDARS) is listed there, with what the work is.</p>
-          <p class="small muted">No large removals are expected before spring 2027.</p>
-        </div>
+          <div data-content="involved/key-dates.md"></div>
+          <div data-content="involved/closed-lane.md" data-layout="boxed"></div>
         </aside>
       </div>
     </section>
@@ -113,11 +83,7 @@
         </div>
         <div class="sheet-body live-only" id="sightings"></div>
         <div class="sheet-body quiet-only">
-          <div class="quiet">
-            <p><b>The bright green lanes are the ones the province plans to remove:</b> about 19 km on Bloor St, Yonge St and Avenue Rd, Queen's Park and University Ave.</p>
-            <p>No large removals are expected before spring 2027, so this map doesn't show live crew reports right now.</p>
-            <p><b>See a bike lane closed?</b> It's most likely regular City work. Check the City's <a href="https://www.toronto.ca/services-payments/streets-parking-transportation/road-restrictions-closures/restrictions-map/" target="_blank" rel="noopener">road restrictions map</a> to see what the work is.</p>
-          </div>
+          <div class="quiet" data-content="map/note.md"></div>
         </div>
         <a class="help-link" href="#involved">Want to help? Get involved →</a>
         <div class="legend small">
@@ -134,129 +100,25 @@
       </div>
     </section>
 
-    <!-- ═════════════ INFO ═════════════ -->
+    <!-- ═════════════ RIGHTS & INFO ═════════════ -->
     <section class="panel scroll" id="panel-info" role="tabpanel" aria-labelledby="tab-info" hidden>
       <div class="wrap info-wrap">
-        <p class="disclaimer small">Please note that this website compiles legal information from publicly available online sources for informational purposes only. It does not constitute legal advice.</p>
+        <div class="disclaimer small" data-content="info/disclaimer.md"></div>
         <aside class="info-side">
-        <div class="arm">
-          <p class="eyebrow">Write this on your arm</p>
-          <a class="arm-num" href="tel:18002650451">1-800-265-0451</a>
-          <p class="small">Legal Aid Ontario duty counsel: free legal advice if you're arrested or detained. If you're arrested, say: <em>"I want to speak to a lawyer."</em> Police must give you the chance to call one without delay: this line or your own lawyer.</p>
-        </div>
-        <div class="say">
-          <p class="eyebrow">If police stop you, say</p>
-          <p>"Am I being detained, or am I free to go?"</p>
-          <p>"I'm going to remain silent. I want to speak to a lawyer."</p>
-          <p>"I do not consent to a search."</p>
-        </div>
-
-        <h2>Legal help</h2>
-        <ul class="res">
-          <li><div><strong>Legal Aid Ontario: duty counsel</strong><span>Free legal advice if you're arrested or detained</span></div><a href="tel:18002650451">1-800-265-0451</a></li>
-          <li><div><strong>Legal Aid Ontario</strong><span>Applications and advice, Mon–Fri 8–5</span></div><a href="tel:18006688258">1-800-668-8258</a></li>
-          <li><div><strong>Law Society Referral Service</strong><span>Free 30-minute consult. Crisis line for people in custody, Mon–Fri 9–5</span></div><a href="tel:4169475255">416-947-5255</a></li>
-          <li><div><strong>The Biking Lawyer LLP</strong><span>Free legal advice from cycling law and police violence specialists</span></div><a href="tel:18007250754">1-800-725-0754</a></li>
-          <li><div><strong>Canadian Civil Liberties Association</strong><span>Protest rights guides</span></div><a href="https://ccla.org" target="_blank" rel="noopener">ccla.org</a></li>
-          <li><div><strong>Law Union of Ontario</strong><span>Activist-friendly lawyer referrals</span></div><a href="https://lawunion.ca" target="_blank" rel="noopener">lawunion.ca</a></li>
-          <li><div><strong>Steps to Justice</strong><span>Plain-language legal guides</span></div><a href="https://stepstojustice.ca" target="_blank" rel="noopener">stepstojustice.ca</a></li>
-          <li><div><strong>LECA</strong><span>Police conduct complaints</span></div><a href="https://leca.ca" target="_blank" rel="noopener">leca.ca</a></li>
-          <li><div><strong>Special Investigations Unit</strong><span>Serious injuries involving police</span></div><a href="https://www.siu.on.ca" target="_blank" rel="noopener">siu.on.ca</a></li>
-        </ul>
+          <div data-content="info/emergency.md" data-layout="emergency"></div>
+          <div data-content="info/legal-help.md"></div>
         </aside>
-
         <div class="info-main">
-
-        <h2>Know your rights</h2>
-        <p class="muted small">General information for Ontario. This is not legal advice.</p>
-        <div class="acc">
-          <details>
-            <summary>Before you go</summary>
-            <ul>
-              <li>Write the duty counsel number (1-800-265-0451) on your arm in permanent marker.</li>
-              <li>Lock your phone with a passcode and turn off face and fingerprint unlock. Turn on cloud backup so footage survives if your phone is seized.</li>
-              <li>Go with a buddy, set a check-in time, and bring water and any medication you need.</li>
-              <li>If you cycle there: the <em>Highway Traffic Act</em> requires you to give your correct name and address if police stop you for a traffic offence.</li>
-            </ul>
-          </details>
-          <details>
-            <summary>At the site</summary>
-            <ul>
-              <li>The <em>Charter</em> (s. 2) protects peaceful assembly on public sidewalks and in public spaces, within limits.</li>
-              <li><strong>Stay outside fenced or coned work zones.</strong> Blocking vehicles or touching equipment can lead to charges like mischief or obstructing police.</li>
-              <li>If a court <strong>injunction</strong> covers the site, breaking it is contempt of court. Ask organizers whether one exists.</li>
-              <li>You can film police and public activity, as long as you don't interfere.</li>
-              <li>Leave the crews alone. They don't set the policy. Don't post close-ups of workers' faces.</li>
-            </ul>
-          </details>
-          <details>
-            <summary>If police stop or question you</summary>
-            <ul>
-              <li>Ask <strong>"Am I being detained?"</strong> If not, ask <strong>"Am I free to go?"</strong> and calmly leave.</li>
-              <li>If you're detained, you have the right to know why (<em>Charter</em> s. 10(a)) and to speak to a lawyer without delay (s. 10(b)).</li>
-              <li>You have the right to remain silent. Usually you don't have to give your name, but if you're being ticketed, refusing can lead to arrest. Never give a false name.</li>
-              <li>Say <strong>"I do not consent to a search."</strong> If they search anyway, don't resist.</li>
-            </ul>
-          </details>
-          <details>
-            <summary>If you're arrested</summary>
-            <ul>
-              <li><strong>Don't resist, run or argue</strong>, even if the arrest seems unfair. Resisting is a separate charge. Fight it later in court.</li>
-              <li>Say <strong>"I'm going to remain silent. I want to speak to a lawyer."</strong> Then stay silent.</li>
-              <li>Ask to call a lawyer: your own lawyer, or <strong>duty counsel</strong> (free, 1-800-265-0451). The call is private.</li>
-              <li>Don't discuss your case with police, other detainees or on jail phones.</li>
-              <li>Don't unlock your phone or share passwords.</li>
-              <li><strong>Don't sign anything you don't understand.</strong> Read any release conditions carefully, because breaking one is a criminal offence. Ask a lawyer first.</li>
-            </ul>
-          </details>
-          <details>
-            <summary>After release, or if you witness an arrest</summary>
-            <ul>
-              <li>Write everything down right away: times, names, badge numbers and witnesses.</li>
-              <li>Photograph any injuries and get medical care.</li>
-              <li>If you witness an arrest, film from a distance and call out <strong>"What's your name? Who should we call?"</strong> Don't interfere physically.</li>
-              <li>Complaints about police conduct go to <a href="https://leca.ca" target="_blank" rel="noopener">LECA</a>, usually within 6 months.</li>
-            </ul>
-          </details>
-        </div>
-
-
-        <h2 id="removals">About the removals</h2>
-        <ol class="timeline">
-          <li><b>Nov 2024</b><p>Ontario passes <strong>Bill 212</strong> (the <em>Reducing Gridlock, Saving You Time Act</em>). It orders the bike lanes on <strong>Bloor St, Yonge St and University Ave</strong> removed and replaced with car lanes, and requires provincial approval for new bike lanes that take away a car lane.</p></li>
-          <li><b>Jul 2025</b><p>Ruling on a challenge by Cycle Toronto and cyclists, represented by Ecojustice, the Ontario Superior Court finds the removals violate the <em>Charter</em>.</p></li>
-          <li><b>Aug 2026</b><p>The Ontario Court of Appeal overturns that ruling, clearing the way for removal.</p></li>
-          <li><b>Sep 2026</b><p>The province asks contractors to bid on removing about <strong>19 km</strong> of protected bike lanes: <strong>Bloor St</strong> from Royal York Rd to Castle Frank Rd, <strong>Yonge St</strong> from Hayden St to Millwood Rd, and <strong>Avenue Rd, Queen's Park and University Ave</strong> from Davenport Rd to Heenan Pl. It also asks for costs to keep the bike lanes while restoring car lanes.</p></li>
-          <li><b>Oct 13, 2026</b><p>Removal is set to start on <strong>Bloor St W in Etobicoke</strong>, between Islington Ave and Royal York Rd. Hundreds of people form a human chain, and the trucks leave without removing the lane.</p></li>
-          <li><b>Oct 14–15, 2026</b><p>Crews return with a large police presence and protests continue. Police arrest three people. The City's permit for this work runs until Nov 17.</p></li>
-          <li><b>Dec 2–17, 2026</b><p>Bids close on Dec 2, and the province plans to award the contract on Dec 17. Cycle Toronto has said it will ask the Supreme Court of Canada to hear the case.</p></li>
-          <li><b>Spring 2027</b><p>The earliest the rest of the removals could start. The province's target to finish is December 2028.</p></li>
-        </ol>
-        <p class="muted small">Updated Oct 29, 2026. Sources: <a href="https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes" target="_blank" rel="noopener">Cycle Toronto</a>, <a href="https://cyclingmagazine.ca/sections/news/toronto-bike-lane-removal-delayed-for-now-after-protesters-block-construction-trucks/" target="_blank" rel="noopener">Canadian Cycling Magazine</a>, <a href="https://www.cp24.com/local/toronto/2026/10/15/third-person-arrested-as-etobicoke-bike-lane-removal-protests-continue/" target="_blank" rel="noopener">CP24</a>, <a href="https://www.nationalobserver.com/2026/10/13/news/cyclists-court-battle-toronto-bike-lane-removals" target="_blank" rel="noopener">National Observer</a>, <a href="https://www.theglobeandmail.com/canada/toronto/article-toronto-bike-lanes-ford/" target="_blank" rel="noopener">Globe and Mail</a>, <a href="https://canada.constructconnect.com/dcn/news/infrastructure/2026/10/province-to-begin-removing-stretch-of-toronto-bike-lanes-next-week-after-court-win" target="_blank" rel="noopener">Daily Commercial News</a>.</p>
-        <ul class="res">
-          <li><div><strong>Cycle Toronto</strong><span>Leading the legal fight and campaign</span></div><a href="https://www.cycleto.ca" target="_blank" rel="noopener">cycleto.ca</a></li>
-          <li><div><strong>Ecojustice</strong><span>Lawyers on the Charter challenge</span></div><a href="https://ecojustice.ca" target="_blank" rel="noopener">ecojustice.ca</a></li>
-          <li><div><strong>Bells on Bloor</strong><span>Bloor St cycling advocates</span></div><a href="https://www.bellsonbloor.ca" target="_blank" rel="noopener">bellsonbloor.ca</a></li>
-        </ul>
-
-        <div class="live-only">
-        <h2>How reports are verified</h2>
-        <p class="small">Anyone can report a crew by posting on Bluesky with <a class="tag" data-tag-link></a>. When one of the trusted sources below reposts or quote-posts it, it shows as <span class="pill pill-verified">Verified</span> here. Everything else stays marked unverified. There's no account system and no database: this site only reads public posts.</p>
-        <p class="res-group">Trusted sources</p>
-        <div id="mod-list" class="mod-list"></div>
-        </div>
-
-        <h2>Privacy</h2>
-        <ul class="plain small">
-          <li><strong>We store nothing about you.</strong> There are no accounts, no analytics and no cookies. A few preferences, like whether unverified reports are shown, stay in your own browser.</li>
-          <li>To show live information, your browser contacts the <strong>City of Toronto</strong> (camera images) and, when crew reports are on, <strong>Bluesky</strong>. Typing a street address in a report also asks <strong>OpenStreetMap's Nominatim</strong> for its location. Intersections are found on your device.</li>
-          <li>The map itself is served from this site, so no map company sees where you're looking.</li>
-          <li>Links under "Get involved" open Action Network, Signal, GoFundMe, Instagram, Reddit and Telegram, which have their own privacy policies. Nothing loads from them until you tap.</li>
-          <li>The ◎ location button and "Use my location" never send your position anywhere. A report only includes your location if you choose to post it.</li>
-          <li><strong>Posting on Bluesky is public</strong> and tied to your account.</li>
-        </ul>
-
-        <p class="foot muted small">Volunteer-run. Reports may be incomplete or out of date. Map, cameras and bike network: City of Toronto Open Data, <a href="https://open.toronto.ca/open-data-license/" target="_blank" rel="noopener">Open Government Licence – Toronto</a>. Nothing here is legal advice.</p>
+          <div data-content="info/rights.md"></div>
+          <div data-content="info/removals.md"></div>
+          <div class="live-only">
+            <div data-content="info/verification.md"></div>
+            <p><a class="tag" data-tag-link></a></p>
+            <p class="res-group">Trusted sources</p>
+            <div id="mod-list" class="mod-list"></div>
+          </div>
+          <div class="small" data-content="info/privacy.md"></div>
+          <div class="foot muted small" data-content="info/footer.md"></div>
         </div>
       </div>
     </section>
@@ -274,7 +136,7 @@
     </a>
   </nav>
 
-  <!-- Report a crew -->
+  <!-- Report a crew (js/report-form.js) -->
   <dialog id="report-dialog" class="sheet-dialog">
     <form id="report-form" class="form" autocomplete="off">
       <div class="d-head"><h3>Report a crew</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
@@ -306,14 +168,14 @@
       </div>
       <div class="d-actions">
         <button type="submit" class="btn btn-crew">Post on Bluesky</button>
-        <button type="button" class="btn btn-ghost" data-copy="r-preview">Copy</button>
-        <a class="btn btn-ghost" data-tip="r-preview" hidden>Email tip</a>
+        <button type="button" class="btn btn-ghost" data-copy>Copy</button>
+        <a class="btn btn-ghost" data-tip hidden>Email tip</a>
       </div>
       <p class="muted small">Film from the sidewalk, never inside the work zone, and blur workers' faces where you can.</p>
     </form>
   </dialog>
 
-  <!-- Camera viewer -->
+  <!-- Camera viewer (js/map/cameras.js) -->
   <dialog id="cam-dialog" class="sheet-dialog">
     <div class="form">
       <div class="d-head"><h3 id="cam-title">Camera</h3><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
@@ -327,11 +189,5 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="config.js?v=9"></script>
-  <script src="core.js?v=1"></script>
-  <script src="bsky.js?v=1"></script>
-  <script src="basemap.js?v=15"></script>
-  <script src="app.js?v=15"></script>
 </body>
 </html>

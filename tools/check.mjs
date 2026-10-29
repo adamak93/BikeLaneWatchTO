@@ -1,14 +1,12 @@
 #!/usr/bin/env node
-// Pre-deploy checks. Runs the site's own core.js and basemap.js under Node (no dependencies).
+// Pre-deploy checks. Runs the site's own modules (js/shared, the map, the content parser) under Node (no dependencies).
 //   node tools/check.mjs              # development: problems that would mislead visitors fail; setup gaps warn
 //   node tools/check.mjs --release    # also fails on setup gaps (no trusted sources) — used by tools/release.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import zlib from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import { SITE, loadSite, siteFiles } from './site.mjs';
 
-const SITE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'site');
 const RELEASE = process.argv.includes('--release');
 const ALLOW_NO_SOURCES = process.argv.includes('--allow-no-trusted-sources');
 const read = (f) => fs.readFileSync(path.join(SITE, f), 'utf8');
@@ -27,27 +25,14 @@ const lineKm = (pts) => pts.slice(1).reduce((sum, p, i) => {
   return sum + Math.hypot(dx, dy);
 }, 0);
 
-// ── Load the browser code into sandboxes ──
-const coreCtx = vm.createContext({ console, URL, Intl, Date, Math, location: { hostname: 'bikelanewatch.example' } });
-vm.runInContext(read('core.js'), coreCtx, { filename: 'core.js' });
-const Core = coreCtx.BLWCore;
-
-const cfgCtx = vm.createContext({ window: {} });
-vm.runInContext(read('config.js'), cfgCtx, { filename: 'config.js' });
-const C = cfgCtx.window.SITE_CONFIG;
-
-const mapCtx = vm.createContext({
-  console, Math, Promise, setTimeout, clearTimeout,
-  matchMedia: () => ({ matches: false }),
-  fetch: async (url) => {
-    const file = path.join(SITE, url.split('?')[0]);
-    return { ok: fs.existsSync(file), status: 404, json: async () => JSON.parse(fs.readFileSync(file, 'utf8')) };
-  },
-});
-mapCtx.window = mapCtx;
-vm.runInContext(read('basemap.js'), mapCtx, { filename: 'basemap.js' });
-const VM = mapCtx.VectorMap;
+// ── Load the site's modules ──
+globalThis.location = { hostname: 'bikelanewatch.example' }; // core.js uses it as the Twitch embed parent
+const Core = await loadSite('js/shared/core.js');
+const { CONFIG: C } = await loadSite('config.js');
+const { default: VM } = await loadSite('js/map/vector-map.js');
 VM.load('map/');
+const Markdown = await loadSite('js/content/markdown.js');
+const JS_FILES = ['config.js', ...siteFiles('js', '.js')];
 
 // ── Fixtures shaped like real Bluesky API responses ──
 const TAG = C.HASHTAG;
@@ -74,7 +59,7 @@ const livePost = post(liveText, { links: [['youtube.com/live/dQw4w9WgXcQ', 'http
 const twitchText = `🔴 LIVE #${TAG}\nLive: twitch.tv/somestreamer`;
 const twitchPost = post(twitchText, { links: [['twitch.tv/somestreamer', 'https://www.twitch.tv/somestreamer']] });
 
-// ── core.js ──
+// ── js/shared/core.js ──
 await test('report post → map item (where, heading, Toronto time, GPS)', () => {
   const it = Core.toItem(reportPost);
   ok(it.kind === 'sighting', `kind ${it.kind}`);
@@ -122,7 +107,7 @@ await test('GPS outside Toronto is ignored', () => {
   ok(!Core.parseFields('Where: somewhere\nGPS: 45.50170,-73.56730').coords, 'Montreal coordinates accepted');
 });
 
-// ── basemap.js: offline geocoding ──
+// ── js/map/vector-map.js: offline geocoding ──
 const KNOWN = [
   ['Bloor St W', 'Spadina Ave', [43.6667, -79.4038]],
   ['Yonge St', 'Davisville Ave', [43.6981, -79.3968]],
@@ -149,7 +134,7 @@ await test('every ACTIVE_WORKS entry can be placed on the map', async () => {
   }
 });
 
-// ── Bluesky reader (bsky.js, shared by the site and the Worker) ──
+// ── Bluesky reader (js/shared/bsky.js, shared by the site and the Worker) ──
 await test('Bluesky reader: a report reposted by a trusted source comes back verified', async () => {
   const fresh = { ...reportPost, record: { ...reportPost.record, createdAt: new Date().toISOString() } };
   const calls = [];
@@ -163,11 +148,15 @@ await test('Bluesky reader: a report reposted by a trusted source comes back ver
     }[m];
     return { ok: !!body, status: body ? 200 : 404, json: async () => body };
   };
-  const ctx = vm.createContext({ console, URL, URLSearchParams, Intl, Date, Math, Promise, Set, Map, fetch: fake, BLWCore: Core });
-  vm.runInContext(read('bsky.js'), ctx, { filename: 'bsky.js' });
-  const B = ctx.BLWBluesky.create({ ...C, TRUSTED_SOURCES: ['source.bsky.social'] }, Core);
-  const sources = await B.resolveTrustedSources();
-  const { list, searchFailed } = await B.loadItems(sources);
+  const { create } = await loadSite('js/shared/bsky.js');
+  const B = create({ ...C, TRUSTED_SOURCES: ['source.bsky.social'] });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fake;
+  let sources; let list; let searchFailed;
+  try {
+    sources = await B.resolveTrustedSources();
+    ({ list, searchFailed } = await B.loadItems(sources));
+  } finally { globalThis.fetch = realFetch; }
   ok(!searchFailed, 'search reported as failed');
   ok(list.length === 1, `${list.length} items (expected 1)`);
   ok(list[0].verified && list[0].verifiedBy[0] === 'source.bsky.social', `not verified: ${JSON.stringify(list[0].verifiedBy)}`);
@@ -238,9 +227,19 @@ await test('every local file referenced by index.html exists', () => {
   const missing = refs.filter((r) => !fs.existsSync(path.join(SITE, r)));
   ok(!missing.length, `missing: ${missing.join(', ')}`);
 });
+await test('every module import points at a real file', () => {
+  const bad = [];
+  for (const f of JS_FILES) {
+    for (const [, spec] of read(f).matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]/g)) {
+      if (!spec.startsWith('.')) { bad.push(`${f}: "${spec}" (only relative imports work without a build step)`); continue; }
+      if (!fs.existsSync(path.join(SITE, path.dirname(f), spec))) bad.push(`${f}: "${spec}" doesn't exist`);
+    }
+  }
+  ok(!bad.length, bad.join('\n      '));
+});
 await test('no inline scripts or event handlers (the CSP would block them)', () => {
   ok(!/<script(?![^>]*\ssrc=)[^>]*>/i.test(html), 'inline <script> in index.html');
-  for (const f of ['index.html', 'app.js', 'core.js', 'bsky.js', 'basemap.js']) ok(!/\son[a-z]+\s*=\s*["']/i.test(read(f)), `inline on…= handler in ${f}`);
+  for (const f of ['index.html', ...JS_FILES]) ok(!/\son[a-z]+\s*=\s*["']/i.test(read(f)), `inline on…= handler in ${f}`);
 });
 await test('Content-Security-Policy allows every service the code uses', () => {
   const csp = (html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
@@ -251,8 +250,48 @@ await test('Content-Security-Policy allows every service the code uses', () => {
     'frame-src': ['https://www.youtube-nocookie.com', 'https://player.twitch.tv', 'https://player.kick.com'],
   };
   for (const [d, hosts] of Object.entries(need)) for (const h of hosts) ok(dir(d).includes(h), `${d} is missing ${h}`);
-  const code = read('app.js') + read('core.js') + read('bsky.js') + read('basemap.js');
+  const code = JS_FILES.map(read).join('\n');
   for (const h of ['api.bsky.app', 'nominatim.openstreetmap.org', 'youtube-nocookie.com', 'player.twitch.tv', 'opendata.toronto.ca']) ok(code.includes(h), `expected ${h} in code (update this check if removed)`);
+});
+
+// ── Content (content/*.md, rules in CONTENT.md) ──
+const mounts = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<[^>]*\sdata-content="([^"]+)"[^>]*>/g)].map(([tag, file]) => ({ file: `content/${file}`, layout: (tag.match(/data-layout="([^"]+)"/) || [])[1] || 'section' }));
+const contentFiles = siteFiles('content', '.md');
+const sections = new Map(); // file → parsed section
+await test('every content file follows the rules in CONTENT.md', () => {
+  const problems = [];
+  for (const f of contentFiles) {
+    const r = Markdown.parse(read(f), f);
+    sections.set(f, r.section);
+    problems.push(...r.problems);
+  }
+  for (const m of mounts) if (sections.has(m.file)) problems.push(...Markdown.checkLayout(sections.get(m.file), m.layout));
+  ok(!problems.length, problems.join('\n      '));
+});
+await test('every content file is on the page, and every placeholder has a file', () => {
+  const placed = new Set(mounts.map((m) => m.file));
+  const missing = [...placed].filter((f) => !contentFiles.includes(f));
+  const unused = contentFiles.filter((f) => !placed.has(f));
+  ok(!missing.length, `index.html shows ${missing.join(', ')}, which doesn't exist`);
+  ok(!unused.length, `${unused.join(', ')} isn't shown anywhere: add <div data-content="${unused[0]?.replace('content/', '')}"></div> to index.html, or delete the file`);
+});
+await test('links between sections go somewhere', () => {
+  const ids = new Map();
+  for (const [f, s] of sections) {
+    if (!s.id) continue;
+    ok(!ids.has(s.id), `${f}: id "${s.id}" is already used by ${ids.get(s.id)}`);
+    ids.set(s.id, f);
+  }
+  const tabs = ['involved', 'map', 'info'];
+  const links = [...html.matchAll(/href="#([^"]*)"/g)].map((m) => ['index.html', m[1]]);
+  for (const [f, s] of sections) { // every link node, however deeply nested
+    JSON.stringify(s.blocks, (k, v) => { if (v?.t === 'link' && v.href.startsWith('#')) links.push([f, v.href.slice(1)]); return v; });
+  }
+  for (const [f, hash] of links) {
+    const [tab, id] = hash.split('/');
+    ok(tabs.includes(tab), `${f}: #${hash} isn't a tab (use #${tabs.join(', #')})`);
+    if (id && tab !== 'map') ok(ids.has(id), `${f}: #${hash} points to a section id that doesn't exist`);
+  }
 });
 
 // ── Configuration ──

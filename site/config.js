@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
-//  Site configuration — the only file you need to edit.
+//  Site settings. The site's words live in content/ (see CONTENT.md), not here.
 // ─────────────────────────────────────────────────────────────
-window.SITE_CONFIG = {
+export const CONFIG = {
   SITE_NAME: 'Bike Lane Watch TO',
 
   // Your published address, e.g. 'https://bikelanewatch.ca/'. Used for link previews

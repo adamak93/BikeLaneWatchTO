@@ -33,7 +33,7 @@
 **Risks to accept or watch:**
 - **Bluesky search:** Bluesky could close logged-out search. Unverified reports would disappear, but verified ones keep working.
 - **Removal stretches depend on the City's wording.** The Worker picks up permits whose description sounds like lane removal. Someone should glance at `review` in `/api/status` now and then for work it missed. Hand-entered `ACTIVE_WORKS` still work for anything the City doesn't list.
-- **The removal timeline** in `index.html` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
+- **The removal timeline** in `site/content/info/removals.md` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
 
 **Want to help?** Run it locally in one command (below), try to break it, and open an issue. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, testing on phones and forking.
 
@@ -60,21 +60,23 @@ There are **no accounts, no RSVPs, no backend and no database.** Everything is p
 npm run dev        # then open http://localhost:8000/?demo
 npm run check      # automated checks
 ```
-Forking it, testing on a phone, or contributing? See [CONTRIBUTING.md](CONTRIBUTING.md).
+Forking it, testing on a phone, or contributing? See [CONTRIBUTING.md](CONTRIBUTING.md). **Changing the site's words?** See [CONTENT.md](CONTENT.md): they're plain Markdown files in `site/content/`, no code needed.
 
 **The map is self-hosted.** There are no map tiles and no third-party map servers. Every street in Toronto, the lake, rivers, rail and the full cycling network ship as two small files (about 250 KB gzipped). They're downloaded once and cached, and zooming and panning after that cost no data. The old tile map spent about 700 KB on its first screen alone. No outside server sees which streets visitors are looking at.
 
 ```
 site/
-  index.html            all content (rights, legal, removal timeline)
-  styles.css            mobile-first styles, light + dark
-  app.js                map, cards, cameras, tab routing; reads /api/status (falls back to Bluesky directly)
-  bsky.js               Bluesky reader and verification, shared by the site and the Worker
-  core.js               pure logic (post parsing, stream detection, Toronto time), shared with the checks
-  basemap.js            the SVG map: pan/pinch/zoom, street labels, markers, popups, offline intersection lookup
+  index.html            page structure only, with a placeholder for each section of text
+  content/*.md          all the words: Get involved, rights, legal help, removal timeline (see CONTENT.md)
+  css/*.css             mobile-first styles, light + dark, one file per area
+  js/main.js            starts the page; js/router.js does tabs and deep links
+  js/map/*.js           map, reports, removal work, cameras, the report list; vector-map.js is the SVG map
+  js/live.js            reads /api/status (falls back to Bluesky directly), only when SHOW_LIVE is on
+  js/content/*.js       renders content/*.md safely (and the checks run the same parser)
+  js/shared/*.js        Bluesky reader and post parsing, shared by the site, the Worker and the checks
   map/core.json         main roads, collectors, water, rail, cycling network (~89 KB gzipped, drawn first)
   map/streets.json      local streets (~166 KB gzipped, loads right after)
-  config.js             ← the file you edit
+  config.js             ← settings
   cameras.json          snapshot of the City's traffic camera list (images load live)
   icon.svg, *.png, manifest.webmanifest   app icons and home-screen install
   og.jpg                link-preview image (drawn from the real map)
@@ -140,7 +142,7 @@ The release stops if anything fails, including having no trusted sources (use `-
 
 | Timer | Job |
 |---|---|
-| every 3 min | Reads Bluesky (the same code as the site, `site/bsky.js`) and saves the reports and trusted sources |
+| every 3 min | Reads Bluesky (the same code as the site, `site/js/shared/bsky.js`) and saves the reports and trusted sources |
 | every 15 min | Downloads the City's [road restrictions](https://open.toronto.ca/dataset/road-restrictions/) (~4 MB), keeps permits on the Bill 212 streets whose description matches lane removal wording (`worker/permits.js`), and saves them |
 
 Results go into Cloudflare KV (binding `STATUS`, created automatically on the first deploy). `GET /api/status` returns them, cached for a minute. The site reads that file. If it's missing or more than 20 minutes old, the site reads Bluesky directly, as it always did.
@@ -177,11 +179,11 @@ The site finds the street between the two cross streets and draws a yellow-and-b
 ## Keep it current
 - `python3 tools/build-basemap.py` rebuilds the basemap (it downloads about 97 MB of City data into a temp folder). The release script versions it automatically.
 - `python3 tools/update-cameras.py` refreshes the camera list. The City updates it rarely, and camera images are always live.
-- The "About the removals" timeline in `index.html` is dated Oct 14, 2026. Update it as the case moves.
+- The removal timeline (`site/content/info/removals.md`) and key dates (`site/content/involved/key-dates.md`) were last reviewed Oct 29, 2026. Update them as the case moves, and change `updated:` at the top of each file when you do.
 - Have a legal clinic look over the know-your-rights text, and re-check phone numbers now and then.
 
 ## Notes
-- **Livestreams are parked.** The old Live tab (community livestreams + a traffic camera wall) lives on the `feature/live-tab` branch. `core.js` still parses stream posts, but the site drops them for now.
+- **Livestreams are parked.** The old Live tab (community livestreams + a traffic camera wall) lives on the `feature/live-tab` branch. `js/shared/core.js` still parses stream posts, but the site drops them for now.
 - Nominatim is only used when someone types a street address rather than an intersection, which keeps its traffic low.
 - Moderation guideline: don't verify posts that identify individual workers or show their faces.
 - Tested in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, tap targets, deep links, camera tiles. Not yet tested on a physical Android phone.
