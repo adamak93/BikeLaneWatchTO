@@ -1,0 +1,14 @@
+dist
+.wrangler
+package-lock.json
+public
+
+# Markdown is written by people, including volunteers editing content/. Don't reformat it.
+*.md
+content
+
+# v1 files, kept only until they're deleted
+site
+worker
+tools/*.mjs
+tools/*.py

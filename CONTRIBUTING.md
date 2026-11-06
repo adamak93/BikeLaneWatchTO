@@ -1,151 +1,124 @@
 # Running, forking and contributing
 
-Bike Lane Watch TO is plain HTML, CSS and JavaScript. There's **no build step, no framework, no dependencies to install, no accounts and no API keys.** If you can run Node, you can run it.
+Bike Lane Watch TO is a React + TypeScript site built with Vite, plus one small Cloudflare Worker. There are **no accounts, no API keys and no database**. If you can run Node, you can run it.
+
+- **Changing the site's words?** You don't need any of this. See [CONTENT.md](CONTENT.md).
+- **New to the code?** Read [docs/architecture.md](docs/architecture.md) after the quick start. It's the map of the code.
 
 ## Quick start
 
-You need **Node 20+**. Python 3 is optional, and only needed for refreshing City data.
+You need **Node 22.18 or newer**. Python 3 is optional, and only needed to rebuild the map from City data.
 
 ```bash
 git clone <your fork's URL>
 cd BikeLaneWatchTO
+npm install
 npm run dev
 ```
 
 Then open:
-- **http://localhost:8000/?demo**: sample reports and the active works stripe. A striped "SAMPLE DATA" bar marks it.
-- **http://localhost:8000/**: live data from Bluesky. With no `TRUSTED_SOURCES` set, everything shows as unverified, so tap **Unverified** to see it.
+- **http://localhost:8000/?demo**: sample reports, removal work and City work. A striped "SAMPLE DATA" bar marks it.
+- **http://localhost:8000/**: the site as it is live. Crew reports are off (`SHOW_LIVE: false` in `src/config.ts`), so the map shows the lanes at risk and City work.
 
-`npm run dev` serves `site/` with caching turned off, so a page reload always picks up your edits. You can also use `python3 -m http.server 8000 --directory site`.
+Edits show up in the browser as you save.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Serves `site/` on port 8000 (`--port 3000` or `PORT=3000` to change it) |
-| `npm run dev:phone` | Same, but reachable from a phone on your Wi-Fi (prints the address) |
-| `npm run dev:permits` | Same, plus `/api/status` built from the City's live permit feed by the Worker's own code, so removal work and City work show as on the live site. Add `-- --port 8001` if 8000 is taken |
-| `npm run dev:worker` | Runs the site and the Cloudflare Worker locally on port 8787 (downloads Wrangler on first run). See "The Worker" in the README |
-| `npm run check` | All automated checks (also runs on GitHub for every push and pull request) |
-| `npm run preview` | Builds `dist/` exactly as it would be deployed and serves it |
-| `npm run release` | Checks, then builds `dist/` for deployment (needs `TRUSTED_SOURCES`) |
+| `npm run dev` | The site on port 8000, reloading as you edit |
+| `npm run dev:phone` | The same, reachable from a phone on your Wi-Fi (it prints the address) |
+| `npm run dev:permits` | The same, plus `/api/status` built from the City's live permit feed by the Worker's own code, so removal work and City work show as on the live site |
+| `npm run dev:worker` | Builds the site and runs it with the Cloudflare Worker on port 8787. See "The Worker" in the README |
+| `npm test` | The tests, re-running as you edit (`npm test -- --run` runs them once) |
+| `npm run check` | Everything CI runs: types, lint, formatting, tests and a production build. Run it before a pull request |
+| `npm run build` | Builds the site into `dist/` |
+| `npm run preview` | Builds and serves `dist/`, exactly as it's deployed |
+| `npm run format` | Formats the code with Prettier |
 | `npm run images` | Re-renders `og.jpg` and the app icons (needs Chrome or Chromium) |
-| `npm run data:cameras` | Refreshes `cameras.json` from Toronto Open Data |
-| `npm run data:basemap` | Rebuilds `basemap/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
+| `npm run data:basemap` | Rebuilds `public/basemap/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
 
-`npm` only runs these scripts. Nothing is installed, and there's no `node_modules` (`dev:worker` fetches Wrangler into npm's cache).
-
-## How it fits together
+## Where things are
 
 ```
-site/                     everything that gets deployed, served as-is (no build step)
-  index.html              page structure only: tabs, panels, dialogs, and a placeholder per section of text
-  config.js               ← settings: hashtag, trusted sources, live reports on/off, active works, map centre
-  content/                ← all the words, in Markdown (see CONTENT.md)
-    involved/*.md           Get involved tab (the landing page)
-    info/*.md               Rights & info tab
-    map/note.md             the map panel's note while live reports are off
-  css/
-    base.css                colour tokens (light + dark), buttons, chips, pills
-    layout.css              top bar, tab bar, panels
-    content.css             text from content/ and the Get involved and Rights & info layouts
-    map.css                 the map tab: map, report list, cards, legend, vector map classes
-    dialogs.css             report form and camera viewer
-  js/                     ES modules, loaded straight by the browser
-    main.js                 starts the page and wires up buttons
-    router.js               pages and deep links (/, /map/<id>, /info#<section>); lib/paths.js lists them
-    state.js                what's loaded and what the visitor chose
-    live.js                 crew reports + City permits from /api/status (only when SHOW_LIVE is on)
-    report-form.js          "Report a crew"
-    demo.js                 sample data for ?demo
-    content/markdown.js     the content parser and renderer (pure, also run by the checks)
-    content/load.js         fills index.html's placeholders
-    map/                    view (the map itself), reports, works, list, sheet, cameras, geocode
-    map/vector-map.js       the self-hosted SVG map: gestures, labels, markers, offline geocoding
-    shared/core.js          pure logic: Bluesky post → report, Toronto time, link safety (tested; also used by the Worker)
-    shared/bsky.js          Bluesky reader + verification (tested; also used by the Worker)
-    lib/dom.js              small browser helpers
-  basemap/*.json          basemap data (generated, committed)
-  media/                  ← images and other files for the site (served at /media/…)
-worker/                   Cloudflare Worker: timers that refresh Bluesky + City permits, /api/status
-wrangler.jsonc            Worker settings (name, site folder, timers, KV)
-tools/                    dev server, checks, release, image and data builders
+content/          the site's words, in Markdown (see CONTENT.md)
+public/           served as-is: the basemap, photos (media/), icons, _headers
+src/
+  config.ts       ← settings: hashtag, trusted sources, live reports on/off, hand-entered works
+  app/            the page frame: App.tsx (start here), routing, header, tabs
+  features/       one folder per part of the page: involved/, map/, info/, report/
+  data/           loading and shaping data (crew reports, removal work, City work, events)
+  map/            the SVG map and the controller React uses to draw on it
+  content/        reading content/*.md and showing it
+  shared/         pure logic the Worker uses too (Bluesky reader, post parsing)
+  worker/         the Cloudflare Worker: timers, KV, /api/status
+  styles/         all the CSS (Tailwind, variables, globals) and theme.ts
+tools/            build helpers, and the image and basemap builders
+docs/             architecture.md: how it all fits together
+wrangler.jsonc    Cloudflare settings: Worker name, timers, KV
 ```
 
-### Common changes
+## Common changes
 
 | To… | Do this |
 |---|---|
-| Change some words | Edit the file in `site/content/`. [CONTENT.md](CONTENT.md) explains the format; `npm run check` points to the file and line if something's off |
-| Add a link (volunteer, legal help…) | Add a line to the list in that section's `.md` file: `- **Name**: what it is [Label](https://…)` |
-| Add a section | Write a new `.md` file in `site/content/`, then add `<div data-content="folder/file.md"></div>` where it goes in `index.html`. The check fails if a file isn't placed or a placeholder has no file |
-| Change how sections look | Text styles are in `css/content.css`; special layouts (`hero`, `emergency`, `boxed`) are `render()` in `js/content/markdown.js` |
-| Add an event (ride, rally) | Copy `site/content/events/_template.md`, fill it in, and add its file name to `site/content/events/list.txt` (see "Events" in CONTENT.md). It shows on the landing page, the banner and the map until it ends |
-| Turn live crew reports back on | `SHOW_LIVE: true` in `config.js` |
-| Add a tab | A `<section class="panel" id="panel-x">` and a tab link (`href="/x"`) in `index.html`; add it to `TAB_PATHS` and `isPagePath` in `js/lib/paths.js`, to `TITLES` in `js/router.js`, and a `no-cache` rule for `/x` in `site/_headers` |
-| Change the map | `js/map/`: `view.js` sets it up, `reports.js` and `works.js` draw on it, `list.js` fills the side list |
-
-**Data flow:** every few minutes the Worker searches Bluesky for posts with the hashtag, reads each trusted source's feed, and reads the City's road-restriction permits. It saves the result in Cloudflare KV, and the page reads it from `/api/status`. If that's unavailable (for example with `npm run dev`), the browser reads Bluesky itself. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no database and no accounts.
+| Change some words | Edit the file in `content/`. [CONTENT.md](CONTENT.md) explains the format; `npm test` points to the file and line if something's off |
+| Add a section of text | Write the `.md` file, add it to `PLACEMENTS` in `src/content/files.ts` with its layout, and put `<Content file="folder/file.md" />` where it goes (for example in `src/features/info/InfoTab.tsx`). The tests fail until all three are done |
+| Add an event (ride, rally) | Copy `content/events/_template.md` to a new file and fill it in. It shows on the landing page, in the banner and on the map until it ends |
+| Turn live crew reports back on | `SHOW_LIVE: true` in `src/config.ts` |
+| Add a removal stretch by hand | Add it to `ACTIVE_WORKS` in `src/config.ts`. The tests check it can be found on the map |
+| Change how a card looks | `src/pages/map/cards.tsx` for the markup, Tailwind classes there, or `src/styles/map.css` |
+| Change what's drawn on the map | `src/map/controller.ts` (and `src/map/popups.ts` for the popups) |
+| Change what counts as removal work | `REMOVAL` in `src/worker/permits.ts`, with a test in `permits.test.ts` using the real permit's wording |
+| Add a tab | A component in `src/features/`, placed in `App.tsx`; add it to `TAB_PATHS` and `isPagePath` in `src/lib/paths.ts`, to `TABS` in `src/app/TabBar.tsx` and `TITLES` in `App.tsx`, and a `no-cache` rule for its path in `public/_headers` |
+| Use a new outside service | Add its address to `tools/security-policy.ts`, or browsers will block it on the live site (the dev server doesn't enforce the policy) |
 
 ## Testing
 
-**Automated:** `npm run check` imports the site's real modules (`js/shared/`, the map, the content parser) under Node. It covers:
-- turning Bluesky-shaped posts into reports and streams, including the composer's shortened links
-- Toronto time across daylight saving
-- stream detection per platform
-- link sanitising
-- offline intersection lookup against known coordinates
-- placing every `ACTIVE_WORKS` entry
-- the shared Bluesky reader (a trusted-source repost comes back verified)
-- City permits: picking out removal work, ignoring marathons and utility work, scheduled → underway → ended, and that the scan stays fast on a 4 MB feed
-- file-size budgets
-- that the security policy allows every outside service the code uses
-- every module import points at a real file
-- every content file follows the rules in CONTENT.md, is placed on the page, and its links between sections go somewhere
-
-Add a case there when you fix a parsing or geocoding bug.
+**Automated:** `npm test`. [docs/architecture.md](docs/architecture.md#tests) lists what each test file covers. Every one of the old `tools/check.mjs` checks is still there, and more. When you fix a bug, add a test that would have caught it, next to the code (`works.ts` → `works.test.ts`).
 
 **In a browser:**
-- `?demo` covers every state (verified, upcoming, unverified, cleared; removal underway, scheduled and permit ended) without touching Bluesky or the Worker.
-- Resize across 900px to check both the phone and desktop layouts. Browser dev tools' device mode is fine for layout, but not for touch.
+- `?demo` covers every state (verified, upcoming, unverified, cleared; removal underway, scheduled and permit ended; City work) without touching Bluesky or the Worker.
+- Resize across 900px to check both the phone and desktop layouts. Dev tools' device mode is fine for layout, but not for touch.
 
 **On a phone:**
 - **Same Wi-Fi:** run `npm run dev:phone` and open the printed address. Location, share and copy need HTTPS on phones, so they won't work over this plain-HTTP address. Everything else does.
-- **Real HTTPS:** a tunnel such as `cloudflared tunnel --url http://localhost:8000` gives you a temporary `https://` URL where those work too.
-- **iOS Simulator** (Xcode): Safari in the simulator reaches `http://localhost:8000` directly. This is how pinch, pan and tap targets were tested.
+- **Real HTTPS:** a tunnel such as `cloudflared tunnel --url http://localhost:8000` gives you a temporary `https://` address where those work too.
+- **iOS Simulator** (Xcode): Safari in the simulator reaches `http://localhost:8000` directly.
 - **Android Emulator** (Android Studio): use `http://10.0.2.2:8000`.
 
-**The real Bluesky flow, without going public:** in your local `config.js`, set `HASHTAG` to something unique (for example `BLWtest` plus your initials) and `TRUSTED_SOURCES` to your own handle. Post from the site's **Report a crew** form, then repost as yourself to see it turn verified. Posts on Bluesky are public, so delete your test posts afterwards, and don't commit the test settings.
+**The real Bluesky flow, without going public:** in `src/config.ts`, set `HASHTAG` to something unique (for example `BLWtest` plus your initials), `TRUSTED_SOURCES` to your own handle, and `SHOW_LIVE` to `true`. Post from the site's **Report a crew** form, then repost as yourself to see it turn verified. Posts on Bluesky are public, so delete your test posts afterwards, and don't commit the test settings.
+
+## Code conventions
+
+- **One job per file.** If a file starts doing two things, split it. Put pure logic (no React, no DOM) in its own `.ts` file so it's easy to test.
+- **Code the Worker uses goes in `src/shared/`,** and must not touch the DOM or React. Lint enforces this.
+- **Words go in `content/`,** not in code. Labels on buttons and forms are the exception.
+- **Outside text is never HTML.** Let React escape it. Map popups go through `esc()`, and links from outside through `safeUrl()`.
+- **Comments say why,** and each file starts with a short note on its job. Write for someone who has never seen the project.
+- **Phones first.** Write base styles for phones, then adjust in the `min-width: 900px` block at the end of the same CSS file.
+- **Keep it light.** The tests enforce size budgets for the map data.
+- **Never** store visitor data, add analytics or require an account.
+- Prettier formats the code (`npm run format`); don't hand-format around it.
+
+## Pull request checklist
+- [ ] `npm run check` passes
+- [ ] Tried it at phone width and desktop width (and with `?demo`)
+- [ ] New outside services are added to `tools/security-policy.ts`
+- [ ] No test hashtag, test trusted sources or personal info in `src/config.ts`
 
 ## Forking for your own group or city
 
 **Use your own name, hashtag and trusted sources.** People make safety decisions based on what the site marks as verified, so a fork must never be mistaken for the original. The MIT license covers the code, not the name.
 
-1. **Settings:** in `site/config.js`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `SITE_URL`, and optionally `TIPS_EMAIL`.
-2. **Text:** in `site/content/`, update the rights, legal help, removal timeline and Get involved links. Phone numbers and laws are Ontario-specific.
+1. **Settings:** in `src/config.ts`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `SITE_URL`, and optionally `TIPS_EMAIL`. Change `name` in `wrangler.jsonc` too.
+2. **Text:** in `content/`, update the rights, legal help, removal timeline and Get involved links. Phone numbers and laws are Ontario-specific.
 3. **Images:** run `npm run images` so the preview card shows your name.
-4. **Deploy:** run `npm run release` and upload `dist/` to Netlify or Cloudflare Pages. For GitHub Pages, opt in to `.github/workflows/deploy-pages.yml`; see the comments at its top.
+4. **Deploy:** connect your fork to Cloudflare Workers (deploy command `npx wrangler deploy`). For the site alone without the Worker, run `npm run build` and upload `dist/` to any static host, or opt in to `.github/workflows/deploy-pages.yml`; see the comments at its top.
 
-**Another city:** the map, geocoder and cameras use Toronto's Open Data. You'd need to point `tools/build-basemap.py` at your city's street centreline and cycling network (or OpenStreetMap), change the projection centre in it and in `js/map/vector-map.js`, and replace the camera source. The rest of the site is city-agnostic.
-
-## Code conventions
-
-- **No build step, no dependencies.** Modern browser JavaScript only, as ES modules with relative imports (`import { x } from './y.js'`). Don't add a bundler or framework.
-- **One job per module.** If a file starts doing two things, split it. Code the Worker also runs goes in `js/shared/` and must not touch the DOM.
-- **Words go in `content/`, not in code or `index.html`.** UI labels on buttons and forms are the exception.
-- **Escape everything from outside.** Post text, names and URLs go through `esc()`, and links through `safeUrl()`, before reaching HTML.
-- **No inline scripts or `on…=` attributes.** The Content-Security-Policy blocks them, and `npm run check` fails on them. If you add a new outside service, add it to the policy in `index.html`, and the check will tell you if you forget.
-- **Phones first.** Write base styles for phones, then adjust in the `min-width: 900px` block at the end of the same CSS file.
-- **Keep it light.** The check enforces size budgets for the map data.
-- **Never** store visitor data, add analytics or require an account.
-
-## Pull request checklist
-- [ ] `npm run check` passes
-- [ ] Tried it at phone width and desktop width (and with `?demo`)
-- [ ] New outside services are added to the CSP in `index.html`
-- [ ] No test hashtag, test trusted sources or personal info in `config.js`
+**Another city:** the map and the geocoder use Toronto's Open Data. You'd need to point `tools/build-basemap.py` at your city's street centreline and cycling network (or OpenStreetMap), and change the projection centre in it and in `src/map/basemap.ts` and `src/map/vector-map.ts`. The permit scan in `src/worker/permits.ts` is Toronto-specific too. The rest of the site is city-agnostic.
 
 ## License, data and attribution
 Code and text are [MIT](LICENSE). By contributing, you agree your contribution is released under the same license.
 
-The street map, bike network and traffic cameras are from the City of Toronto, under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-license/). Keep the "Map data © City of Toronto" credit and the attribution in the Info tab. Camera images aren't in the repo; browsers load them live from the City. See [NOTICE.md](NOTICE.md). Reports and streams are public Bluesky posts, displayed with links back to their authors.
+The street map and bike network are from the City of Toronto, under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-license/). Keep the "Map data © City of Toronto" credit and the attribution in the Info tab. See [NOTICE.md](NOTICE.md). Reports are public Bluesky posts, displayed with links back to their authors.

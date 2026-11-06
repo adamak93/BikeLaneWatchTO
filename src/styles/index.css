@@ -1,0 +1,81 @@
+/* The one stylesheet main.tsx imports. Every style in the site lives in this folder:
+ *   variables.css  design tokens (CSS variables, light and dark)
+ *   globals.css    bare elements and site-wide helpers
+ *   layout.css, content.css, map.css, dialogs.css   the v1 stylesheets, one per area
+ *   theme.ts       the same tokens for TypeScript (breakpoint, colours read from the CSS)
+ * Tailwind is built by @tailwindcss/vite.
+ *
+ * Layers decide who wins, not specificity: utilities > components > base. The v1 files sit in
+ * `components`, so a utility class on an element always beats them, whatever their selectors.
+ *
+ * Tailwind's Preflight reset is left out on purpose: the v1 files style bare elements (headings,
+ * lists, buttons) themselves, and Preflight would change how they look.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+/* Only scan the code for class names, not the basemap JSON in public/ or the v1 site/ files. */
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../';
+@source '../../index.html';
+
+@import './variables.css' layer(base);
+@import './globals.css';
+@import './layout.css' layer(components);
+@import './content.css' layer(components);
+@import './map.css' layer(components);
+@import './dialogs.css' layer(components);
+
+/* The site's tokens from variables.css as Tailwind names: bg-card, text-ink-2, border-line, bg-crew-soft,
+ * rounded-card, shadow-card… `inline` makes each utility read the variable itself, so dark mode
+ * keeps working through variables.css with no dark: classes. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-lane: var(--lane);
+  --color-lane-ink: var(--lane-ink);
+  --color-lane-soft: var(--lane-soft);
+  --color-crew: var(--crew);
+  --color-crew-ink: var(--crew-ink);
+  --color-crew-soft: var(--crew-soft);
+  --color-pending: var(--pending);
+  --color-city: var(--city);
+  --color-city-soft: var(--city-soft);
+  --color-event: var(--event);
+  --color-event-soft: var(--event-soft);
+  --radius-card: var(--r);
+  --shadow-card: var(--shadow);
+  --spacing-top: var(--top);
+  --spacing-tabs: var(--tabs);
+  --color-map-threat: var(--map-threat);
+  --color-map-bike: var(--map-bike);
+  /* The desktop layout starts here (the @media blocks in this folder, and WIDE in theme.ts). */
+  --breakpoint-wide: 900px;
+}
+
+/* Colours that are the same in light and dark: removal-work pills (src/components/ui/Pill.tsx). */
+@theme {
+  --color-works: #ffc61a;
+  --color-works-ink: #1a1a1a;
+  --color-planned: #c99a00;
+  /* The demo banner's stripes (src/components/popover/DemoBanner.tsx) */
+  --color-demo: #ffd43b;
+  --color-demo-2: #fab005;
+}
+
+/* For the rare case a colour isn't a token: dark: follows the same rule as variables.css (the system
+ * setting, unless <html data-theme> says otherwise). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) & {
+      @slot;
+    }
+  }
+  :root[data-theme='dark'] & {
+    @slot;
+  }
+}

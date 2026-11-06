@@ -1,5 +1,7 @@
 name: Checks
 
+# Every push and pull request: types, lint, formatting, tests and a production build.
+# The same as `npm run check` on your own machine.
 on:
   push:
   pull_request:
@@ -11,5 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: node tools/check.mjs
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check

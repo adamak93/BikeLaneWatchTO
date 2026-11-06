@@ -1,0 +1,16 @@
+// Four TypeScript projects, because the code runs in four different places:
+//   app    the browser: src/, except the Worker and the tests
+//   worker Cloudflare's runtime: src/worker, src/shared and src/config.ts. No DOM types, so code the
+//          Worker shares can't touch the page by accident.
+//   node   build tooling: vite.config.ts and tools/
+//   test   the tests: browser code plus Node APIs (reading files, fake fetch)
+// `npm run typecheck` checks all four.
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.worker.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.test.json" }
+  ]
+}

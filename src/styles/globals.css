@@ -1,0 +1,121 @@
+/* Bare elements and small site-wide helpers (.muted, .small, .eyebrow, the toast). Mobile-first.
+ * Colours and sizes come from variables.css. Buttons, chips and pills are in src/components/ui/ (Tailwind). */
+/* Layers: see index.css. This file sets its own, so index.css imports it without one. */
+
+/* Buttons and form fields use the page's font, as Tailwind's Preflight would make them. Kept in
+ * `base` so the component files and utilities win wherever they set a font. */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer components {
+  * {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      16px/1.5 system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    display: grid;
+    grid-template-rows: var(--top) auto 1fr calc(var(--tabs) + env(safe-area-inset-bottom));
+    height: 100dvh;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a {
+    color: var(--lane);
+  }
+  h1 {
+    font-size: 1.6rem;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 1.15rem;
+    margin: 28px 0 10px;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 1.1rem;
+    margin: 0;
+  }
+  p {
+    margin: 0 0 0.7em;
+  }
+  .muted {
+    color: var(--ink-2);
+  }
+  .small {
+    font-size: 0.87rem;
+  }
+  .eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0 0 4px;
+    opacity: 0.75;
+  }
+  :focus-visible {
+    outline: 3px solid var(--crew);
+    outline-offset: 2px;
+  }
+  /* Room for the demo banner (src/components/popover/DemoBanner.tsx) */
+  body.is-demo {
+    padding-top: 28px;
+    height: calc(100dvh - 28px);
+  }
+
+  .tag {
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .nowrap {
+    white-space: nowrap;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--tabs) + 16px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 20px);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s;
+    z-index: 100;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (min-width: 900px) {
+    .toast {
+      bottom: 28px;
+    }
+  }
+}

@@ -1,29 +1,33 @@
 // Cloudflare Worker for torontobikelanewatch.com. Deployed by Cloudflare on every push to main
-// (dashboard: Build command none, Deploy command `npx wrangler deploy`, Root directory /).
+// (dashboard: Deploy command `npx wrangler deploy`, Root directory /). Cloudflare installs the npm
+// dependencies first; `wrangler deploy` then runs "build" below and uploads dist/ with the Worker.
 {
   // Must match the Worker's name in the Cloudflare dashboard, or a second Worker gets created
   // and the domain stays on the old one.
   "name": "bikelanewatchto",
-  "main": "worker/index.js",
+  "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-01",
 
-  // The site itself: every file in site/ is served as-is, before the Worker code runs.
-  // Single-page app: any path that isn't a file (/map, /info, /cam/…) gets index.html without running
-  // the Worker, and js/router.js shows the right tab. That includes missing files fetched by scripts,
-  // so a typo'd path returns the page with 200, not a 404 (tools/check.mjs catches missing files).
+  // Builds the site into dist/ (Vite) before every deploy and `npm run dev:worker`.
+  "build": { "command": "npm run build" },
+
+  // The site itself: every file in dist/ is served as-is, before the Worker code runs.
+  // Single-page app: any path that isn't a file (/map, /info, /map/<id>) gets index.html without running
+  // the Worker, and src/app/useRouter.ts shows the right tab. That includes missing files fetched by
+  // scripts, so a typo'd path returns the page with 200, not a 404.
   // /api/* always runs the Worker, so /api/status opened in a browser tab still shows the JSON.
   "assets": {
-    "directory": "./site",
+    "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*"],
   },
 
-  // Keep in step with BLUESKY_CRON and PERMITS_CRON in worker/index.js.
+  // Keep in step with BLUESKY_CRON and PERMITS_CRON in src/worker/index.ts.
   "triggers": { "crons": ["*/3 * * * *", "*/15 * * * *"] },
 
   // Saved status for /api/status. No id: Wrangler creates the namespace on the first deploy.
   "kv_namespaces": [{ "binding": "STATUS" }],
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
 }

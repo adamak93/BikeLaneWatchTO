@@ -1,14 +1,14 @@
 # Editing the site's text
 
-Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`site/content/`](site/content/). You can change them without touching any code.
+Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`content/`](content/). You can change them without touching any code.
 
 ## The easy way: edit on GitHub
 
-1. Open the file you want in [`site/content/`](site/content/) (see the list below).
+1. Open the file you want in [`content/`](content/) (see the list below).
 2. Click the ✏️ pencil icon ("Edit this file").
 3. Make your change. The **Preview** tab shows roughly how it will look.
 4. Click **Commit changes…**, describe what you changed (for example "Add the new volunteer form"), choose **Create a new branch and start a pull request**, and confirm.
-5. A developer reviews and publishes it. If something in the file breaks a rule below, an automatic check on the pull request says exactly which file and line, in plain English.
+5. A developer reviews and publishes it. If something in the file breaks a rule below, an automatic check on the pull request says exactly which file and line, in plain English. Once it's merged, the live site updates by itself in a couple of minutes.
 
 ## Which file is which
 
@@ -16,7 +16,7 @@ Every word on the **Get involved** and **Rights & info** tabs, and the note on t
 |---|---|
 | `involved/photo.md` | The photo at the top of Get involved, and its description. See "Photos" below |
 | `involved/hero.md` | The top of the landing page: heading, intro and the two big buttons |
-| `events/*.md` | One file per event (rides, rallies…), shown while they're listed in `events/list.txt`. See "Events" below |
+| `events/*.md` | One file per event (rides, rallies…). See "Events" below |
 | `involved/volunteer.md` | Volunteer links, and the Signal warning |
 | `involved/donate.md` | Donation links |
 | `involved/stay-updated.md` | Social accounts and chats to follow |
@@ -74,7 +74,7 @@ HTML, images and tables aren't supported.
 
 ## Photos
 
-Photos live in [`site/media/`](site/media/). The photo at the top of Get involved is set in `involved/photo.md`:
+Photos live in [`public/media/`](public/media/). The photo at the top of Get involved is set in `involved/photo.md`:
 
 ```
 ---
@@ -95,15 +95,14 @@ credit:
 
 ## Events
 
-Each event (a ride, a rally…) is its own file in [`site/content/events/`](site/content/events/). Every current and upcoming event gets a card under "Upcoming events" on the landing page and a pin on the map, and the soonest one gets the banner on every tab. Several can run at once. **Each one disappears by itself after its end time, and when there are none, the whole "Upcoming events" section disappears too.**
+Each event (a ride, a rally…) is its own file in [`content/events/`](content/events/). Every current and upcoming event gets a card under "Upcoming events" on the landing page and a pin on the map, and the soonest one gets the banner on every tab. Several can run at once. **Each one disappears by itself after its end time, and when there are none, the whole "Upcoming events" section disappears too.**
 
 To add one:
 
-1. Copy [`events/_template.md`](site/content/events/_template.md) to a new file named after the date and event, like `2026-11-27-critical-mass.md`.
+1. Copy [`events/_template.md`](content/events/_template.md) to a new file named after the date and event, like `2026-11-27-critical-mass.md`.
 2. Fill in the settings and the text (below).
-3. Add the file's name as a new line in [`events/list.txt`](site/content/events/list.txt). That list is what the site reads; the check fails if a file isn't on it, or if it lists a file that doesn't exist.
 
-Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted (the file and its line in `list.txt`).
+That's it: every file in `events/` is an event, except the template (files whose name starts with `_` are never shown). Old events can stay until someone tidies up: they're hidden after they end, so delete them whenever you like.
 
 An event's settings say when and where:
 
@@ -134,6 +133,4 @@ Below the settings, write the description and a `### Bring` list. The check fail
 
 ## Adding a new section
 
-That needs one line in `site/index.html`, so ask a developer, or see "Common changes" in [CONTRIBUTING.md](CONTRIBUTING.md). Write the new file first; the check fails until the file is placed on the page, so nothing gets forgotten.
-
-These files use the same format as the upcoming version of the site, so they'll move across unchanged.
+That needs two small code changes, so ask a developer, or see "Common changes" in [CONTRIBUTING.md](CONTRIBUTING.md). Write the new file first; the check fails until the file is placed on the page, so nothing gets forgotten.

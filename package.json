@@ -1,23 +1,59 @@
 {
   "name": "bike-lane-watch-to",
-  "version": "1.0.0",
+  "version": "3.0.0-dev",
   "private": true,
-  "description": "Account-free site: verified map of Toronto bike lane removal crews and City removal permits, traffic cameras and know-your-rights.",
+  "description": "Account-free site: Toronto's bike lanes at risk, removal work from City permits, verified crew reports from Bluesky, and know-your-rights.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "scripts": {
-    "dev": "node tools/serve.mjs",
-    "dev:phone": "node tools/serve.mjs --host",
-    "dev:permits": "node tools/serve.mjs --permits",
-    "dev:worker": "npx --yes wrangler@4.151.0 dev --test-scheduled",
-    "check": "node tools/check.mjs",
-    "test": "node tools/check.mjs",
-    "release": "node tools/release.mjs",
-    "preview": "node tools/release.mjs --allow-no-trusted-sources && node tools/serve.mjs --dist",
-    "images": "node tools/make-images.mjs",
-    "data:cameras": "python3 tools/update-cameras.py",
+    "dev": "vite",
+    "dev:phone": "vite --host",
+    "dev:permits": "vite --mode permits",
+    "dev:worker": "wrangler dev --test-scheduled",
+    "build": "tsc -b && vite build",
+    "preview": "vite build && vite preview",
+    "test": "vitest",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check && vitest run && vite build",
+    "images": "node tools/make-images.ts",
     "data:basemap": "python3 tools/build-basemap.py"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261023.1",
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.4",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.8",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "eslint": "10.13.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.13.0",
+    "jsdom": "30.1.3",
+    "prettier": "3.9.10",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "tailwindcss": "4.3.4",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vite": "8.3.5",
+    "vitest": "5.0.5",
+    "wrangler": "4.153.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261023.1": true
   }
 }

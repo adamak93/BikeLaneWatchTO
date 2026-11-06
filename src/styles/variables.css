@@ -1,0 +1,123 @@
+/* The site's design tokens as CSS variables: colours (light and dark), sizes, the map's palette.
+ * index.css maps them to Tailwind names (bg-card, text-ink-2…); theme.ts reads them from JS.
+ * Dark follows the system setting unless <html data-theme> says otherwise. */
+:root {
+  --bg: #f5f3ec;
+  --bg-2: #ebe8de;
+  --card: #fff;
+  --ink: #15201a;
+  --ink-2: #4c5750;
+  --line: #dbd7ca;
+  --lane: #0f7b45;
+  --lane-ink: #fff;
+  --lane-soft: #dcefe3;
+  --crew: #e8501a;
+  --crew-ink: #fff;
+  --crew-soft: #fde4d8;
+  --pending: #8a8f8b;
+  --city: #6b4fd8;
+  --city-soft: #ece7ff;
+  --event: #c2255c;
+  --event-soft: #fde7ef;
+  --top: 52px;
+  --tabs: 60px;
+  --r: 14px;
+  --map-bg: #ece8dc;
+  --map-water: #b5d3ec;
+  --map-shore: #8fb7dc;
+  --map-l: #ffffff;
+  --map-c: #ffffff;
+  --map-m: #fff3d1;
+  --map-a: #f6d488;
+  --map-x: #eca763;
+  --map-rail: #aaa596;
+  --map-river: #8fb7dc;
+  --map-bike: #2f9c63;
+  --map-trail: #5fb383;
+  --map-threat: #08884a;
+  --map-label: #3a433d;
+  --map-halo: #ece8dc;
+  --shadow: 0 2px 12px rgba(20, 30, 25, 0.12);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0e1310;
+    --bg-2: #151c18;
+    --card: #1a231e;
+    --ink: #e8eee9;
+    --ink-2: #a6b1aa;
+    --line: #2b3630;
+    --lane: #34b872;
+    --lane-ink: #04140b;
+    --lane-soft: #163323;
+    --crew: #ff7a45;
+    --crew-ink: #1d0a02;
+    --crew-soft: #3a1d10;
+    --pending: #8e9691;
+    --city: #a993ff;
+    --city-soft: #241d3d;
+    --event: #f783ac;
+    --event-soft: #3a1626;
+    --shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+    --map-bg: #121815;
+    --map-water: #0c2134;
+    --map-shore: #1e4669;
+    --map-l: #29322d;
+    --map-c: #36413b;
+    --map-m: #46524b;
+    --map-a: #5f6c64;
+    --map-x: #8b7650;
+    --map-rail: #3b413d;
+    --map-river: #1e4669;
+    --map-bike: #2b9a5d;
+    --map-trail: #23683f;
+    --map-threat: #3fe28b;
+    --map-label: #c4cec7;
+    --map-halo: #121815;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0e1310;
+  --bg-2: #151c18;
+  --card: #1a231e;
+  --ink: #e8eee9;
+  --ink-2: #a6b1aa;
+  --line: #2b3630;
+  --lane: #34b872;
+  --lane-ink: #04140b;
+  --lane-soft: #163323;
+  --crew: #ff7a45;
+  --crew-ink: #1d0a02;
+  --crew-soft: #3a1d10;
+  --pending: #8e9691;
+  --city: #a993ff;
+  --city-soft: #241d3d;
+  --event: #f783ac;
+  --event-soft: #3a1626;
+  --shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  --map-bg: #121815;
+  --map-water: #0c2134;
+  --map-shore: #1e4669;
+  --map-l: #29322d;
+  --map-c: #36413b;
+  --map-m: #46524b;
+  --map-a: #5f6c64;
+  --map-x: #8b7650;
+  --map-rail: #3b413d;
+  --map-river: #1e4669;
+  --map-bike: #2b9a5d;
+  --map-trail: #23683f;
+  --map-threat: #3fe28b;
+  --map-label: #c4cec7;
+  --map-halo: #121815;
+  color-scheme: dark;
+}
+
+/* Desktop (theme.ts WIDE) */
+@media (min-width: 900px) {
+  :root {
+    --top: 60px;
+  }
+}

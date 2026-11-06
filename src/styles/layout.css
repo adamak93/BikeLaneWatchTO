@@ -1,0 +1,48 @@
+/* The page frame: the body grid's rows and panels. The top bar, tab bar and banners are in
+ * src/components/ (Tailwind). */
+/* React's root element takes no space: its children are the body grid's rows */
+#root {
+  display: contents;
+}
+
+/* Fixed rows, so the layout doesn't shift when the event banner is hidden. The header (row 1), the
+ * event banner (row 2) and the tabs (row 4) set theirs in src/components/. */
+main {
+  grid-row: 3;
+}
+
+/* Panels */
+main {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+}
+.panel {
+  position: absolute;
+  inset: 0;
+}
+.panel[hidden] {
+  display: none;
+}
+.scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  body {
+    grid-template-rows: var(--top) auto 1fr;
+  }
+}

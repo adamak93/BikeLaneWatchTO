@@ -1,96 +1,67 @@
 # Bike Lane Watch TO
 
-> **Status (Oct 14, 2026): working prototype, not launched yet.** The site runs end to end on live data and passes its automated checks. A few things need people, not code, before it goes public. See **[What's left](#whats-left)** below.
+> **Version 3 (in progress, branch `v3`):** the same site, rebuilt in React and TypeScript, with tests on the code. What changed and why is under [What's new in v3](#whats-new-in-v3). The live site still runs v1 from `main` until v3 is merged.
 
-### Where things stand
+A lightweight, mobile-first site to help keep Toronto's bike lanes, with three tabs:
+
+| Tab | What's on it |
+|---|---|
+| **Get involved** (landing page) | Email list, Signal group, donations, upcoming events, key dates, and how to check whether a closed bike lane is just City work |
+| **Map** | The bike lanes at risk and City work on those streets. With `SHOW_LIVE: true` in `src/config.ts`, also verified crew locations from Bluesky, removal work, an unverified toggle and a ＋ Report crew button |
+| **Rights & info** | Duty counsel number, know-your-rights, what to bring, legal help, a timeline of the removals, and how verification works |
+
+**Phones** get a bottom tab bar, a pull-up list and full-screen dialogs. **Desktop (900px and wider)** gets its own layout: tabs in the header, a docked sidebar beside the map (hovering a card highlights its marker, clicking it flies the map there), and a sticky column for the emergency number and legal contacts.
+
+There are **no accounts, no RSVPs and no database.** The words are Markdown files anyone can edit, and the map is self-hosted.
+
+**Run it locally** (Node 22.18+):
+```
+npm install
+npm run dev        # then open http://localhost:8000/?demo
+npm test           # the tests
+npm run check      # everything CI runs
+```
+- **Contributing, forking or testing on a phone?** See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **New to the code?** [docs/architecture.md](docs/architecture.md) is the map of it.
+- **Changing the site's words?** See [CONTENT.md](CONTENT.md). They're plain Markdown files in `content/`, and no code is needed.
+
+## What's new in v3
+
+**The site looks and works the same.** The styling is v1's stylesheet carried over, and screenshots of every tab at phone and desktop sizes match v1. What changed is underneath:
+
+- **React + TypeScript (strict), built with Vite.** Each part of the page is its own component in `src/features/`. Shared state lives in one place (`src/app/App.tsx`), and the data has types (`src/shared/types.ts`), so a change to a shape shows every place it touches.
+- **Separate jobs, separate folders.** Pure logic (`src/shared/`, `src/data/`, `src/content/`) is kept apart from React components and from the map renderer. Lint stops code the Worker uses from importing browser or React code.
+- **Tests on the code.** 160+ tests with Vitest: every check from v1's `tools/check.mjs`, plus the verification rules, the report form, removal work, routing and old links, and the whole page rendered with sample data. CI runs them, with type checking, lint and formatting, on every push and pull request.
+- **Onboarding docs:** [CONTRIBUTING.md](CONTRIBUTING.md) for setup and common changes, [docs/architecture.md](docs/architecture.md) for how it fits together, and a short note at the top of every file on its job.
+- **The Worker is TypeScript too,** with the same name, timers, KV and `/api/status` format. Cloudflare now builds the site before deploying (`build` in `wrangler.jsonc`).
+- **Content is bundled at build time.** Events no longer need `list.txt`: every file in `content/events/` except the template is an event.
+- **Traffic cameras are gone,** as decided on Oct 19. Old `/cam/<id>` links open the map.
+
+## Where things stand
 
 **Built and tested**
-- **The site:** a three-tab, phone-first static site (Get involved, Map, Rights & info) with a separate desktop layout. No accounts, no backend, no tracking.
+- **The site:** three tabs, phone-first, with a separate desktop layout. No accounts, no backend for visitors, no tracking.
 - **Self-hosted vector map** of every Toronto street (about 255 KB, cached after the first visit):
   - the full cycling network, with the Bill 212 lanes highlighted
   - offline intersection lookup
-  - a hazard stripe for confirmed removal work (currently Bloor St W, Clissold Rd to Royal York Rd)
+  - a hazard stripe for confirmed removal work
 - **Updates itself:** a Cloudflare Worker checks Bluesky every 3 minutes and the City's road-restriction permits every 15, and the site reads the result from `/api/status`. Removal permits on the Bill 212 streets appear on the map without anyone editing code. See [The Worker](#the-worker-self-updating-data).
-- **Reports** read live from Bluesky (`#TOBikeLaneWatch`), verified when a trusted source reposts them. The read path was tested against real posts; posting still needs a real end-to-end test (see below).
-- **City of Toronto traffic cameras:** all 336, sorted by distance from active crews and works.
+- **Reports** read live from Bluesky (`#TOBikeLaneWatch`), verified when a trusted source reposts them.
 - **Rights & info:** Ontario know-your-rights guidance, legal contacts, a removal timeline and a privacy statement.
-- **Production setup:** security policy, caching headers, link-preview image, app icons, and a release script that refuses to build without trusted sources.
-- **Tested** in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, taps, deep links, all three tabs.
+- **Production setup:** security policy, caching headers, link-preview image and app icons.
 
-### What's left
-
-**Blockers before launch** (need people):
-- [ ] **Trusted sources:** `TRUSTED_SOURCES` in `site/config.js` is set to @cycletoronto and @thebikinglawyer. Get both accounts' OK before launch (they're named on the site), and explain the repost, `#cleared` and `#notverified` rules to them.
+**Blockers before turning live reports on** (need people):
+- [ ] **Trusted sources:** `TRUSTED_SOURCES` in `src/config.ts` is set to @cycletoronto and @thebikinglawyer. Get both accounts' OK first (they're named on the site), and explain the repost, `#cleared` and `#notverified` rules to them.
 - [ ] **A real end-to-end test on Bluesky** using a throwaway hashtag: post a report from the site, then repost, `#cleared` and `#notverified` it as a trusted source, and check each result on a phone.
-- [ ] **Legal review:** a legal clinic reads the know-your-rights text. Confirm the duty counsel number's hours, which I couldn't verify, and which Bill 212 segments the map highlights.
-- [ ] **Domain and deploy:** set `SITE_URL` (and `TIPS_EMAIL` if wanted), then run `npm run release` and upload `dist/`.
+- [ ] **Legal review:** a legal clinic reads the know-your-rights text. Confirm the duty counsel number's hours and which Bill 212 segments the map highlights.
 
 **Known issues:**
-- [ ] **Traffic camera links reported as not working reliably.** I couldn't reproduce it. Opening a shared `/cam/…` link, tapping a camera tile, "Show on map", and tapping a camera on the map then "Open larger" all worked in Chrome and iOS Safari. The City's images load with or without a referrer. **To fix it we need a repro:** which link, which device and browser, and what happens instead. Please open an issue.
 - [ ] **Not tested on a physical Android phone,** or on a mid-range phone over mobile data.
-- [ ] **Camera "Updated" time** shows when the page last refreshed, not when the City captured the image. The capture time is printed on each image, but the label could be clearer.
 
 **Risks to accept or watch:**
 - **Bluesky search:** Bluesky could close logged-out search. Unverified reports would disappear, but verified ones keep working.
 - **Removal stretches depend on the City's wording.** The Worker picks up permits whose description sounds like lane removal. Someone should glance at `review` in `/api/status` now and then for work it missed. Hand-entered `ACTIVE_WORKS` still work for anything the City doesn't list.
-- **The removal timeline** in `site/content/info/removals.md` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
-
-**Want to help?** Run it locally in one command (below), try to break it, and open an issue. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, testing on phones and forking.
-
----
-
-A lightweight, mobile-first static site with three tabs:
-
-| Tab | What's on it |
-|---|---|
-| **Get involved** (landing page) | Email list, Signal group, donations, key dates, and how to check whether a closed bike lane is just City work |
-| **Map** | The bike lanes at risk and City traffic cameras. With `SHOW_LIVE: true` in `config.js`, also verified crew locations from Bluesky, removal work, an unverified toggle and a ＋ Report crew button |
-| **Rights & info** | Duty counsel number, know-your-rights, legal help, a timeline of the removals, and how verification works |
-
-**Phones** get a bottom tab bar, a pull-up crew list and full-screen sheets. **Desktop (900px and wider)** gets its own layout:
-- tabs move into the header
-- the map gets a docked sidebar, where hovering a report highlights its marker and clicking it flies the map there
-- Rights & info keeps the emergency number and legal contacts in a sticky left column
-- the report form is two columns
-
-There are **no accounts, no RSVPs, no backend and no database.** Everything is plain files you can host anywhere for free.
-
-**Run it locally** (Node 20+, nothing to install):
-```
-npm run dev        # then open http://localhost:8000/?demo
-npm run check      # automated checks
-```
-Forking it, testing on a phone, or contributing? See [CONTRIBUTING.md](CONTRIBUTING.md). **Changing the site's words?** See [CONTENT.md](CONTENT.md): they're plain Markdown files in `site/content/`, no code needed.
-
-**The map is self-hosted.** There are no map tiles and no third-party map servers. Every street in Toronto, the lake, rivers, rail and the full cycling network ship as two small files (about 250 KB gzipped). They're downloaded once and cached, and zooming and panning after that cost no data. The old tile map spent about 700 KB on its first screen alone. No outside server sees which streets visitors are looking at.
-
-```
-site/
-  index.html            page structure only, with a placeholder for each section of text
-  content/*.md          all the words: Get involved, rights, legal help, removal timeline (see CONTENT.md)
-  css/*.css             mobile-first styles, light + dark, one file per area
-  js/main.js            starts the page; js/router.js does tabs and deep links
-  js/map/*.js           map, reports, removal work, cameras, the report list; vector-map.js is the SVG map
-  js/live.js            reads /api/status (falls back to Bluesky directly), only when SHOW_LIVE is on
-  js/content/*.js       renders content/*.md safely (and the checks run the same parser)
-  js/shared/*.js        Bluesky reader and post parsing, shared by the site, the Worker and the checks
-  basemap/core.json     main roads, collectors, water, rail, cycling network (~89 KB gzipped, drawn first)
-  basemap/streets.json  local streets (~166 KB gzipped, loads right after)
-  config.js             ← settings
-  cameras.json          snapshot of the City's traffic camera list (images load live)
-  icon.svg, *.png, manifest.webmanifest   app icons and home-screen install
-  og.jpg                link-preview image (drawn from the real map)
-  _headers              security and caching headers for Netlify / Cloudflare Pages
-worker/index.js          Cloudflare Worker: timers, KV, /api/status
-worker/permits.js        City road restrictions → removal permits on the Bill 212 streets (tested)
-wrangler.jsonc           Worker settings: name, site folder, timers, KV
-tools/serve.mjs          local dev server (`npm run dev`), no dependencies
-tools/check.mjs          pre-deploy checks: runs the site's own code under Node, no dependencies
-tools/release.mjs        checks, then builds dist/ with content-hashed asset URLs
-tools/make-images.mjs    re-renders og.jpg and the PNG icons (needs Chrome)
-tools/update-cameras.py  refreshes cameras.json from Toronto Open Data
-tools/build-basemap.py   rebuilds basemap/*.json from Toronto Open Data (Centreline + Cycling Network)
-```
+- **The removal timeline** in `content/info/removals.md` needs updating as the court case moves.
 
 ## How submissions work
 Submissions go through Bluesky, so the site never stores anything:
@@ -99,7 +70,7 @@ Submissions go through Bluesky, so the site never stores anything:
 - **No Bluesky account?** Set `TIPS_EMAIL` and an "Email tip" button appears. Trusted sources re-post those tips themselves.
 
 ## Verification (trusted sources)
-Only the handles listed in `TRUSTED_SOURCES` in `config.js` can verify. On Bluesky:
+Only the handles listed in `TRUSTED_SOURCES` in `src/config.ts` can verify. On Bluesky:
 
 | Trusted source does | Result |
 |---|---|
@@ -109,87 +80,73 @@ Only the handles listed in `TRUSTED_SOURCES` in `config.js` can verify. On Blues
 | Quote-posts it with `#notverified` | Hidden from the unverified list |
 | Posts their own report with the hashtag | **Verified**. Quote or link the original (news, video) as evidence |
 
-Unverified items are hidden unless a visitor taps **Unverified**. Crew sightings expire 36 hours after their time (set in `config.js`).
+Unverified items are hidden unless a visitor taps **Unverified**. Crew sightings expire 36 hours after their time (set in `src/config.ts`). The tests in `src/shared/bsky.test.ts` cover each row of this table.
 
 ## Sharing
 - **Share** in the header uses the phone's native share sheet, or copies the link on desktop.
 - Each tab is its own page: `/` (Get involved), `/map`, `/info`. Sections have links too: `/info#legal-help`, `/#volunteer`.
-- Every crew report, stretch of work and camera has its own link: `/map/<id>`, `/cam/8052`.
-- Old links from before these paths (`#map`, `#info/removals`, `#cam/8052`) still work: the page rewrites them.
-- Add `?demo` to any URL to see sample data.
-- How it works: the server answers every page path with `index.html` (Cloudflare's single-page-app mode, set in `wrangler.jsonc`), and `site/js/router.js` shows the right tab. Switching tabs doesn't reload the page.
+- Every crew report, stretch of work and event has its own link: `/map/<id>`.
+- Old links still work: `#map`, `#info/removals` and `/cam/8052` are rewritten when the page opens them.
+- Add `?demo` to any URL to see sample data, with a striped "SAMPLE DATA" banner so it can't pass for real reports.
 
-## Launch checklist
-1. **Trusted sources:** confirm the accounts in `TRUSTED_SOURCES` have agreed, and know how reposts and the `#cleared` / `#notverified` tags work.
-2. **End-to-end test** on a throwaway hashtag (change `HASHTAG`): post a report from the site, have a trusted source repost, quote-post with `#cleared` and with `#notverified`, and check each result on a phone. Then switch the hashtag back.
-3. **Review:** a legal clinic reads the know-your-rights text; confirm phone numbers and the Bill 212 lanes highlighted on the map.
-4. **Domain:** set `SITE_URL` in `config.js` (and `TIPS_EMAIL` if you want email tips), then run `node tools/make-images.mjs` if you changed the name or the works.
-5. **Release:** `node tools/release.mjs` and upload `dist/`.
+## Hosting
 
-## Release and host (all free)
-```
-node tools/release.mjs        # runs every check, then builds dist/
-```
-The release stops if anything fails, including having no trusted sources (use `--allow-no-trusted-sources` for a soft launch). It stamps every file URL with a content hash, so visitors never get stale code after an update. No manual version bumps needed.
+**The live site** is the Cloudflare Worker `bikelanewatchto`, connected to this GitHub repo. Every push to `main` runs `npx wrangler deploy`, which reads `wrangler.jsonc`: it builds the site into `dist/` (`npm run build`), then uploads it with the Worker code.
 
-- **How the live site is hosted:** torontobikelanewatch.com is the Cloudflare Worker `bikelanewatchto`, connected to this GitHub repo. Every push to `main` runs `npx wrangler deploy`, which reads `wrangler.jsonc` and serves `site/` as-is (not `dist/`), plus the Worker code. See [The Worker](#the-worker-self-updating-data).
-- **Netlify Drop or Cloudflare Pages:** drag the `dist/` folder onto the page. Both apply `_headers` automatically. Cloudflare Pages serves `index.html` for `/map` and `/info` on its own; on Netlify, add a `_redirects` file to `dist/` with the line `/*  /index.html  200`.
-- **GitHub Pages:** publish `dist/`, on its own domain (the site's paths start at `/`, so it can't live under `user.github.io/repo/`). GitHub Pages can't answer `/map` or `/info` with `index.html`, so only `/` works directly there; the tabs still work once the page is open. The security policy lives in `index.html`, so it still applies; the caching headers don't.
-- **Preview locally:** `npm run dev`, and add `?demo` to see sample data. (A plain static server like `python3 -m http.server` works for `/` only.) `npm run preview` serves the exact release build. Demo mode shows a striped "SAMPLE DATA" banner so it can't pass for real reports.
+**Switching the live site to v3:** merge `v3` into `main`. Cloudflare installs the dependencies (it sees `package-lock.json`) and the `build` step in `wrangler.jsonc` does the rest; the Worker's name, KV and timers are unchanged. After the first deploy, check that the site loads and that `/api/status` updates. If the deploy log says `vite: not found`, set the dashboard's Build command to `npm ci`.
 
-`node tools/check.mjs` on its own runs the checks: post parsing (including Bluesky's shortened links), Toronto time across daylight saving, stream detection, link sanitising, offline intersections, that every active-works entry can be placed, file-size budgets, no inline scripts, and that the security policy allows every outside service the code calls.
+**Other hosts (the site without the Worker):** `npm run build` and upload `dist/` to Netlify or Cloudflare Pages, which apply `public/_headers`. Without the Worker, the site reads Bluesky directly. The site's paths start at `/`, so on GitHub Pages it needs its own domain; `.github/workflows/deploy-pages.yml` publishes it there if you opt in.
+
+**Before launch:** set `SITE_URL` in `src/config.ts` (link previews need an absolute image address), and `TIPS_EMAIL` if wanted. Run `npm run images` if you changed the name or the works.
 
 ## The Worker (self-updating data)
-`worker/index.js` runs on Cloudflare on two timers (set in `wrangler.jsonc`):
+`src/worker/` runs on Cloudflare on two timers (set in `wrangler.jsonc`):
 
 | Timer | Job |
 |---|---|
-| every 3 min | Reads Bluesky (the same code as the site, `site/js/shared/bsky.js`) and saves the reports and trusted sources |
-| every 15 min | Downloads the City's [road restrictions](https://open.toronto.ca/dataset/road-restrictions/) (~4 MB), keeps permits on the Bill 212 streets whose description matches lane removal wording (`worker/permits.js`), and saves them |
+| every 3 min | Reads Bluesky (the same code as the site, `src/shared/bsky.ts`) and saves the reports and trusted sources |
+| every 15 min | Downloads the City's [road restrictions](https://open.toronto.ca/dataset/road-restrictions/) (~4 MB), keeps permits on the Bill 212 streets whose description matches lane removal wording (`src/worker/permits.ts`), and saves them |
 
-Results go into Cloudflare KV (binding `STATUS`, created automatically on the first deploy). `GET /api/status` returns them, cached for a minute. The site reads that file. If it's missing or more than 20 minutes old, the site reads Bluesky directly, as it always did.
+Results go into Cloudflare KV (binding `STATUS`, created automatically on the first deploy). `GET /api/status` returns them, cached for a minute. The site reads that. If it's missing or more than 20 minutes old, the site reads Bluesky directly.
 
 **Check it's working:** open https://torontobikelanewatch.com/api/status.
 - `bluesky.checked` and `permits.checked` should be within the last 15 and 60 minutes.
 - `errors` lists the last failure per job, if any.
-- `permits.data.review` lists other high-impact permits on those streets that didn't match the removal wording. Glance at it now and then: if the City words a later phase differently, it shows up there first. Add it to `ACTIVE_WORKS`, or add the wording to `REMOVAL` in `worker/permits.js`.
-- `permits.data.cityWork` is every other current permit on those streets (water mains, utilities, repaving…). The map shows them as dashed purple "City work" lines in the City's own words, so people who see a closed lane can check what it is. It's shown whether or not crew reports are on.
+- `permits.data.review` lists other high-impact permits on those streets that didn't match the removal wording. Glance at it now and then: if the City words a later phase differently, it shows up there first. Add it to `ACTIVE_WORKS`, or add the wording to `REMOVAL` in `src/worker/permits.ts` (with a test).
+- `permits.data.cityWork` is every other current permit on those streets (water mains, utilities, repaving…). The map shows them as dashed purple "City work" lines in the City's own words, whether or not crew reports are on.
 
-**Known risk:** `secure.toronto.ca`, which serves the road restrictions, sends an incomplete certificate chain. Browsers, curl and Node accept it, but the local Workers runtime (`wrangler dev`) refuses it. If production does too, `errors.permits` will say so, and permits won't update until we fetch the feed another way.
+**Known risk:** `secure.toronto.ca` sends an incomplete certificate chain. Browsers, curl, Node and production Cloudflare accept it, but the local Workers runtime (`wrangler dev`) refuses it.
 
-**Free plan limits** (Workers Free): 10 ms of CPU per timer run, and 1,000 KV writes a day. The permit scan reads only the records on our streets instead of parsing all 4 MB, which takes about 3–7 ms. The Worker only writes when something changed, plus a heartbeat (Bluesky every 15 min, permits every hour). If Cloudflare's logs show "exceeded CPU", the Workers Paid plan ($5/month) raises the limit to 30 seconds.
+**Free plan limits** (Workers Free): 10 ms of CPU per timer run, and 1,000 KV writes a day. The permit scan reads only the records on our streets instead of parsing all 4 MB (a test keeps it fast). The Worker only writes when something changed, plus a heartbeat (Bluesky every 15 min, permits every hour).
 
-**Run it locally:** `npm run dev:worker`, then trigger the timers with `curl "http://localhost:8787/__scheduled?cron=*/3+*+*+*+*"` (Bluesky) and `curl "http://localhost:8787/__scheduled?cron=*/15+*+*+*+*"` (permits). Because of the certificate problem above, point the permit job at a saved copy of the feed: download it with curl, serve the folder (`python3 -m http.server 8792`), and add `--var PERMITS_FEED_URL:http://localhost:8792/rr.json`.
+**Run it locally:** `npm run dev:worker`, then trigger the timers with `curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*/3+*+*+*+*"` (Bluesky) or `cron=*/15+*+*+*+*` (permits), and open http://localhost:8787/api/status. Because of the certificate problem above, point the permit job at a saved copy of the feed: download it with curl, serve the folder (`python3 -m http.server 8792`), and add `--var PERMITS_FEED_URL:http://localhost:8792/rr.json`. To see live City permits in the site without the Worker, `npm run dev:permits` is simpler.
 
 ## Active works (removal stretches)
-Most removal stretches now come from City permits automatically (above). Each shows as **Removal underway**, **Scheduled** (before its start date) or **Permit ended** (after its end date, or once the City drops it from the feed; kept for 60 days).
+Most removal stretches come from City permits automatically. Each shows as **Removal underway**, **Scheduled** (before its start date) or **Permit ended** (after its end date, or once the City drops it from the feed; kept for 60 days).
 
-To add one by hand, or to add details and a news link to a City permit, edit `ACTIVE_WORKS` in `config.js`. No map rebuild is needed:
-```js
+To add one by hand, or to add details and a news link to a City permit, edit `ACTIVE_WORKS` in `src/config.ts`. No map rebuild is needed:
+```ts
 { street: 'Bloor St W', from: 'Clissold Rd', to: 'Royal York Rd', title: '…', start: '2026-10-13', end: '', details: '…', source: 'https://…' }
 ```
-The site finds the street between the two cross streets and draws a yellow-and-black hazard stripe. It also adds a card at the top of the list, includes the stretch in "Near crews" cameras, and gives it a shareable link (`#map/works-1`). Entries disappear after `end` (YYYY-MM-DD). Use the City's street names, such as `Rd`, `Ave` and `St W`. `node tools/check.mjs` fails if a cross street can't be found, and prints the stretch's length so you can sanity-check it.
+The site finds the street between the two cross streets and draws a yellow-and-black hazard stripe, with a card in the list and a shareable link (`/map/works-1`). Entries disappear after `end` (YYYY-MM-DD). Use the City's street names, such as `Rd`, `Ave` and `St W`. The tests fail if a cross street can't be found.
 
 ## The map
 - **Yellow-and-black stripe:** removal underway (City permit or `ACTIVE_WORKS`). Faded: scheduled. Grey dots: the permit has ended.
-- **Bright green with a glow:** the bike lanes the province plans to remove (its Sept 2026 RFP): the whole Bloor bikeway from Etobicoke to Castle Frank Rd, the Yonge cycle track up to Davisville, and Avenue Rd, Queen's Park and University Ave from Davenport Rd to Wellington St. Thin green: the rest of the cycling network. Dashed green: trails.
-- **Live layers are off for now** (`SHOW_LIVE: false` in `config.js`): no crew reports or removal stretches, so regular City closures don't look like removals. `?demo` always shows them.
-- The `threatened()` function in `tools/build-basemap.py` sets which segments are highlighted. Edit it if the scope changes, then rebuild.
-- Street labels appear as you zoom in: highways and arterials first, then collectors, then local streets.
-- **Intersections are found offline.** "Bloor & Spadina" or "University and College" is matched against the street data in the browser. Only plain street addresses fall back to OpenStreetMap's Nominatim.
+- **Bright green with a glow:** the bike lanes the province plans to remove (its Sept 2026 RFP). Thin green: the rest of the cycling network. Dashed green: trails.
+- **Dashed purple:** other City work on those streets, from the City's permits.
+- **Live layers are off for now** (`SHOW_LIVE: false`): no crew reports or removal stretches, so regular City closures don't look like removals. `?demo` always shows them.
+- The `threatened()` function in `tools/build-basemap.py` sets which segments are highlighted. Edit it if the scope changes, then rebuild with `npm run data:basemap`.
+- **Intersections are found offline.** "Bloor & Spadina" is matched against the street data in the browser. Only plain street addresses fall back to OpenStreetMap's Nominatim.
 - The ◎ button shows your own location. It stays on your device.
 
 ## Keep it current
-- `python3 tools/build-basemap.py` rebuilds the basemap (it downloads about 97 MB of City data into a temp folder). The release script versions it automatically.
-- `python3 tools/update-cameras.py` refreshes the camera list. The City updates it rarely, and camera images are always live.
-- The removal timeline (`site/content/info/removals.md`) and key dates (`site/content/involved/key-dates.md`) were last reviewed Oct 29, 2026. Update them as the case moves, and change `updated:` at the top of each file when you do.
+- `npm run data:basemap` rebuilds the basemap (it downloads about 97 MB of City data into a temp folder). The build versions it automatically.
+- The removal timeline (`content/info/removals.md`) and key dates (`content/involved/key-dates.md`): update them as the case moves, and change `updated:` at the top of each file when you do.
 - Have a legal clinic look over the know-your-rights text, and re-check phone numbers now and then.
 
 ## Notes
-- **Livestreams are parked.** The old Live tab (community livestreams + a traffic camera wall) lives on the `feature/live-tab` branch. `js/shared/core.js` still parses stream posts, but the site drops them for now.
-- Nominatim is only used when someone types a street address rather than an intersection, which keeps its traffic low.
+- **Livestreams are parked.** `src/shared/core.ts` still recognizes stream posts, but the site drops them for now.
 - Moderation guideline: don't verify posts that identify individual workers or show their faces.
-- Tested in Chrome (phone and desktop sizes) and in iOS Safari on an iPhone simulator: pinch, pan, tap targets, deep links, camera tiles. Not yet tested on a physical Android phone.
 
 ## License
-Code and text: [MIT](LICENSE). City of Toronto data (map, bike network, traffic cameras) stays under the Open Government Licence – Toronto. See [NOTICE.md](NOTICE.md), which also asks forks to use their own name and trusted sources.
+Code and text: [MIT](LICENSE). City of Toronto data (map, bike network, permits) stays under the Open Government Licence – Toronto. See [NOTICE.md](NOTICE.md), which also asks forks to use their own name and trusted sources.
