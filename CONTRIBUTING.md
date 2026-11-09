@@ -44,7 +44,8 @@ site/                     everything that gets deployed, served as-is (no build 
   content/                ← all the words, in Markdown (see CONTENT.md)
     involved/*.md           Get involved tab (the landing page)
     info/*.md               Rights & info tab
-    map/note.md             the map panel's note while live reports are off
+    map/*.md                Map tab: the note beside the map, the report form's "check first" box
+    events/*.md             one file per event; index.json (not in git) lists them, written at deploy by tools/build-content.mjs
   css/
     base.css                colour tokens (light + dark), buttons, chips, pills
     layout.css              top bar, tab bar, panels
@@ -80,7 +81,7 @@ tools/                    dev server, checks, release, image and data builders
 | Add a link (volunteer, legal help…) | Add a line to the list in that section's `.md` file: `- **Name**: what it is [Label](https://…)` |
 | Add a section | Write a new `.md` file in `site/content/`, then add `<div data-content="folder/file.md"></div>` where it goes in `index.html`. The check fails if a file isn't placed or a placeholder has no file |
 | Change how sections look | Text styles are in `css/content.css`; special layouts (`hero`, `emergency`, `boxed`) are `render()` in `js/content/markdown.js` |
-| Add an event (ride, rally) | Copy `site/content/events/_template.md`, fill it in, and add its file name to `site/content/events/list.txt` (see "Events" in CONTENT.md). It shows on the landing page, the banner and the map until it ends |
+| Add an event (ride, rally) | Copy `site/content/events/_template.md` to a new file and fill it in (see "Events" in CONTENT.md), or add it in the CMS. It shows on the landing page, the banner and the map until it ends |
 | Turn live crew reports back on | `SHOW_LIVE: true` in `config.js` |
 | Add a tab | A `<section class="panel" id="panel-x">` and a tab link (`href="/x"`) in `index.html`; add it to `TAB_PATHS` and `isPagePath` in `js/lib/paths.js`, to `TITLES` in `js/router.js`, and a `no-cache` rule for `/x` in `site/_headers` |
 | Change the map | `js/map/`: `view.js` sets it up, `reports.js` and `works.js` draw on it, `list.js` fills the side list |
@@ -95,7 +96,7 @@ tools/                    dev server, checks, release, image and data builders
 - stream detection per platform
 - link sanitising
 - offline intersection lookup against known coordinates
-- placing every `ACTIVE_WORKS` entry
+- placing every row of `content/map/lanes.yml` and `removal-work.yml` on the streets
 - the shared Bluesky reader (a trusted-source repost comes back verified)
 - City permits: picking out removal work, ignoring marathons and utility work, scheduled → underway → ended, and that the scan stays fast on a 4 MB feed
 - file-size budgets

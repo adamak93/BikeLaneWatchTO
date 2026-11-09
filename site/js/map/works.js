@@ -1,10 +1,11 @@
-/* Removal work: City permits (from the Worker) plus config.ACTIVE_WORKS, placed on the street network,
+/* Removal work: City permits (from the Worker) plus content/map/removal-work.yml (entered by hand), placed on the street network,
  * drawn as hazard stripes and listed as cards.
  */
 import { esc, safeUrl, toLocalInput, torontoToDate } from '../shared/core.js';
 import VectorMap from './vector-map.js';
-import { C, state } from '../state.js';
+import { state } from '../state.js';
 import { highlight } from './sheet.js';
+import { loadLayers } from './layers.js';
 
 // Dates are 'YYYY-MM-DD' (config.js) or ISO timestamps (City permits).
 const dayOf = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? torontoToDate(v, '12:00') : new Date(v));
@@ -22,7 +23,7 @@ const sameStretch = (a, b) => {
 const todayToronto = () => toLocalInput(new Date()).slice(0, 10);
 
 function worksStatus(w) {
-  if (!w.permit) { // config.js: whole days
+  if (!w.permit) { // content/map/removal-work.yml: whole days
     const today = todayToronto();
     return w.end && w.end < today ? 'ended' : w.start && w.start > today ? 'planned' : 'active';
   }
@@ -43,7 +44,8 @@ let generation = 0;
 /** Rebuilds state.works and redraws the stripes. Resolves false if a newer call (fresh permits) took over. */
 export async function loadWorks() {
   const gen = ++generation;
-  const manual = (C.ACTIVE_WORKS || []).map((w, i) => ({ ...w, id: `works-${i + 1}`, title: w.title || `${w.street}: ${w.from} to ${w.to}` }));
+  // Already placed on the streets at deploy (tools/build-content.mjs), so they arrive with their line.
+  const manual = ((await loadLayers()).removalWork || []).map(({ lines, ...w }) => ({ ...w, latlngs: lines[0] }));
   // A hand-entered stretch that matches a City permit becomes one entry: the permit's dates and
   // shape, plus the hand-written details and news link.
   const merged = state.permits.map((p) => {

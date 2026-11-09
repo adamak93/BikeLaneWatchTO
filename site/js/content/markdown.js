@@ -23,18 +23,13 @@ export function parse(markdown, file) {
   const at = (line, msg) => problems.push(`${file}${line ? `, line ${line}` : ''}: ${msg}`);
   const lines = markdown.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
 
-  const meta = {};
+  let meta = {};
   let start = 0;
   if (lines[0]?.trim() === '---') {
     const end = lines.findIndex((l, i) => i > 0 && l.trim() === '---');
     if (end < 0) at(1, 'the settings at the top need a closing --- line');
     else {
-      for (let i = 1; i < end; i++) {
-        if (!lines[i].trim()) continue;
-        const m = lines[i].match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
-        if (!m) { at(i + 1, 'the settings at the top should be "name: value" lines'); continue; }
-        meta[m[1]] = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
-      }
+      meta = settings(lines, end, at);
       start = end + 1;
     }
   }
@@ -49,6 +44,83 @@ export function parse(markdown, file) {
   if (title && !id) at(0, 'a section with a "title" needs an "id" too, so other pages can link to it');
   return { section, problems: [...new Set(problems)] };
 }
+
+/**
+ * The settings between the --- lines (lines[1] to lines[end - 1]), as name → string.
+ *
+ * People write plain `name: value` lines. The CMS (Pages CMS, see CMS.md) saves the same settings as
+ * YAML, which can also wrap a long value onto indented lines, put it in "double" or 'single' quotes,
+ * write a value with line breaks as a `|` block, and write an empty value as `null`. All of those
+ * are read here, so a file reads the same whichever way it was last saved. The rules that keep
+ * hand-written values readable as YAML are checked too: the CMS can't open a file that breaks them.
+ */
+function settings(lines, end, at) {
+  const meta = {};
+  for (let i = 1; i < end; i++) {
+    const line = lines[i];
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const m = line.match(/^([A-Za-z_][\w-]*):(?:\s+(.*))?$/);
+    if (!m) { at(i + 1, /^\s/.test(line) ? 'this line is indented, but there\'s no setting above it to continue' : 'the settings at the top should be "name: value" lines'); continue; }
+    const [, name, first = ''] = m;
+    const more = []; // a value wrapped onto the following, indented lines (blank lines inside it count)
+    while (i + 1 < end && (/^\s+\S/.test(lines[i + 1]) || (!lines[i + 1].trim() && /^\s+\S/.test(lines.slice(i + 2, end).find((l) => l.trim()) || '')))) more.push(lines[++i]);
+    meta[name] = settingValue(first.trim(), more, (msg) => at(i + 1 - more.length, `"${name}": ${msg}`));
+  }
+  return meta;
+}
+
+/**
+ * A .yml file that's a list of records, like content/map/lanes.yml:
+ *   - street: Bloor St W
+ *     from: Royal York Rd
+ * Each record reads like a file's settings (same values, same rules). `[]` is an empty list.
+ * Returns { records: [{ line, ...settings }], problems }.
+ */
+export function parseRecords(text, file) {
+  const problems = [];
+  const lines = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').split('\n');
+  const records = [];
+  let item = null; // { line, body: ['', ...lines] }: settings() reads body[1] onwards
+  const flush = () => { if (item) records.push({ line: item.line, ...settings(item.body, item.body.length, (l, msg) => problems.push(`${file}, line ${item.line + l - 2}: ${msg}`)) }); }; // body[1] is the "- " line
+  lines.forEach((l, i) => {
+    if (!l.trim() || /^\s*#/.test(l) || (!records.length && !item && l.trim() === '[]')) return;
+    const m = l.match(/^-(?:\s+(.*))?$/);
+    if (m) { flush(); item = { line: i + 1, body: ['', ...(m[1] ? [m[1]] : [])] }; return; }
+    if (item && /^\s{2}/.test(l)) { item.body.push(l.slice(2)); return; }
+    problems.push(`${file}, line ${i + 1}: each entry starts with "- " and its other lines are indented by two spaces`);
+  });
+  flush();
+  return { records, problems };
+}
+
+/** One setting's value: `first` is what follows "name:", `more` the indented lines after it. */
+function settingValue(first, more, problem) {
+  const block = first.match(/^([|>])[-+]?$/);
+  if (block) { // | keeps the line breaks; > joins lines with spaces, like a paragraph
+    const indent = Math.min(...more.filter((l) => l.trim()).map((l) => l.match(/^\s*/)[0].length));
+    const body = more.map((l) => l.slice(indent).trimEnd());
+    return (block[1] === '|' ? body.join('\n') : fold(body)).trim();
+  }
+  const text = fold([first, ...more.map((l) => l.trim())]);
+  if (text.startsWith('"')) {
+    if (!/[^\\]"$|^""$/.test(text)) { problem('the value starts with " but doesn\'t end with one'); return text.slice(1); }
+    const ESC = { n: '\n', t: '\t', '"': '"', '\\': '\\', '/': '/', ' ': ' ' };
+    return text.slice(1, -1).replace(/\\(u[0-9a-fA-F]{4}|.)/g, (s, c) => (c.length > 1 ? String.fromCharCode(parseInt(c.slice(1), 16)) : ESC[c] ?? s));
+  }
+  if (text.startsWith("'")) {
+    if (!text.endsWith("'") || text.length < 2) { problem("the value starts with ' but doesn't end with one"); return text.slice(1); }
+    return text.slice(1, -1).replace(/''/g, "'");
+  }
+  if (/^(null|~)?$/.test(text)) return '';
+  // Plain values that YAML (and so the CMS) would read differently, or not at all.
+  if (/:\s/.test(text) || text.endsWith(':')) problem(`a colon followed by a space can't go in a plain value. Put the whole value in "double quotes"`);
+  else if (/\s#/.test(text)) problem(`a space followed by # starts a comment, so everything after it would be cut off. Put the whole value in "double quotes"`);
+  else if (/^([&*!%@`{[\]|>]|[-?:](\s|$))/.test(text)) problem(`a value can't start with "${text[0]}". Put the whole value in "double quotes"`);
+  return text;
+}
+
+/** YAML line folding: lines joined with spaces, and an empty line is a line break. */
+const fold = (parts) => parts.reduce((s, p, k) => (k === 0 ? p : p === '' ? `${s}\n` : s.endsWith('\n') || s === '' ? s + p : `${s} ${p}`), '');
 
 /** Splits lines into blocks: paragraphs, ### headings, lists and > callouts. `first` is the file line of lines[0]. */
 function blocks(lines, first, accordion, at) {

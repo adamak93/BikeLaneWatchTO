@@ -1,0 +1,64 @@
+- street: Bloor St W
+  from: Beamish Dr
+  to: Royal York Rd
+  status: at risk
+  since: ""
+  note: Removal work began here on Oct 13, 2026, between Clissold Rd and Royal
+    York Rd.
+  source: https://www.cbc.ca/news/canada/toronto/bike-lane-removal-work-etobicoke-9.7374696
+- street: Bloor St W
+  from: Royal York Rd
+  to: Yonge St
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+- street: Bloor St E
+  from: Yonge St
+  to: Castle Frank Rd
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+- street: Yonge St
+  from: Hayden St
+  to: Millwood Rd
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+- street: Avenue Rd
+  from: Bloor St W
+  to: Davenport Rd
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+- street: Queen's Park
+  from: ""
+  to: ""
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+- street: Queen's Park Cres E
+  from: ""
+  to: ""
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+- street: Queen's Park Cres W
+  from: ""
+  to: ""
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+- street: University Ave
+  from: College St
+  to: Front St W
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes

@@ -1,5 +1,9 @@
 # Build output: regenerate with `npm run release`
 dist/
+# Written at deploy by tools/build-content.mjs (and answered on the fly by npm run dev): the list of event
+# files, and content/map/*.yml placed on the streets
+site/content/events/index.json
+site/content/map/layers.json
 
 # OS and editor files
 .DS_Store

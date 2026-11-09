@@ -9,17 +9,11 @@
 export const FEED_URL = 'https://secure.toronto.ca/opendata/cart/road_restrictions/v3?format=json';
 export const CITY_MAP_URL = 'https://www.toronto.ca/services-payments/streets-parking-transportation/road-restrictions-closures/restrictions-map/';
 
-// Keep in step with threatened() in tools/build-basemap.py. Tests get the record's lat and lng.
-const CORRIDORS = {
-  'Bloor St W': () => true,                                      // whole Bloor West bikeway
-  'Bloor St E': (lat, lng) => lng <= -79.3675,                   // Yonge → Castle Frank Rd
-  'Yonge St': (lat) => lat >= 43.669 && lat <= 43.699,           // Bloor → Davisville
-  'University Ave': () => true,
-  "Queen's Park": () => true,
-  "Queen's Park Cres E": () => true,
-  "Queen's Park Cres W": () => true,
-  'Avenue Rd': (lat) => lat <= 43.6752,                          // Bloor → Davenport Rd
-};
+// Which stretches to watch comes from content/map/lanes.yml (edited in the CMS), placed on the streets
+// at deploy into content/map/layers.json: `lanes` is its list, each { street, lines: [[[lat, lng], …], …] }.
+// A permit counts when it's on one of those streets and within NEAR_M of the stretch itself, so the
+// map and the permits can't disagree about where the lanes are.
+const NEAR_M = 100;
 // Wording the City used for the Bloor removal permit (Oct 2026): "Removal of asphalt and line
 // marking. New asphalt and line configuration works." Later phases may be worded differently;
 // anything else high-impact on these streets also goes to `review`, for a person to glance at.
@@ -31,12 +25,12 @@ const KEEP_ENDED_DAYS = 60;
 
 const fixEscapes = (s) => s.replace(/\\(?!["\\/bfnrtu])/g, '\\\\');
 
-/** Raw records whose `road` is one of the corridors, without parsing the whole feed. */
-export function corridorRecords(text) {
+/** Raw records whose `road` is one of the watched streets, without parsing the whole feed. */
+export function corridorRecords(text, lanes) {
   const out = [];
   const seen = new Set();
   const lastClose = text.lastIndexOf(']');
-  for (const road of Object.keys(CORRIDORS)) { // indexOf is far cheaper than a regex over 4 MB
+  for (const road of new Set(lanes.map((l) => l.street))) { // indexOf is far cheaper than a regex over 4 MB
     const needle = `"road":"${road}"`;
     for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length)) {
       const start = text.lastIndexOf('{"id":', at);
@@ -50,9 +44,30 @@ export function corridorRecords(text) {
   return out;
 }
 
-export function classify(r) {
-  const test = CORRIDORS[r.road];
-  if (!test || !test(Number(r.latitude), Number(r.longitude))) return null;
+/** Metres from [lat, lng] to the nearest point of a line of [lat, lng] pairs (flat-earth: fine across a city). */
+function metresTo([lat, lng], line) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180); const ky = 110540;
+  let best = Infinity;
+  for (let i = 0; i < line.length; i++) {
+    const ax = (line[i][1] - lng) * kx; const ay = (line[i][0] - lat) * ky;
+    const [bx, by] = i + 1 < line.length ? [(line[i + 1][1] - lng) * kx, (line[i + 1][0] - lat) * ky] : [ax, ay];
+    const dx = bx - ax; const dy = by - ay; const L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
+/** Whether a record is on a watched stretch: its point, or any point of its closure, within NEAR_M. */
+export function onLane(r, lanes) {
+  const mine = lanes.filter((l) => l.street === r.road);
+  if (!mine.length) return false;
+  const pts = [[Number(r.latitude), Number(r.longitude)], ...polyline(r.geoPolyline)].filter((p) => p.every(Number.isFinite));
+  return pts.some((p) => mine.some((l) => l.lines.some((line) => metresTo(p, line) <= NEAR_M)));
+}
+
+export function classify(r, lanes) {
+  if (!onLane(r, lanes)) return null;
   const text = `${r.description || ''} ${r.name || ''}`;
   if (r.specialEvent === 'Yes' || NOT_WORK.test(text)) return null;
   if (REMOVAL.test(r.description || '')) return 'removal';
@@ -94,17 +109,18 @@ export function toWork(r) {
 }
 
 /**
- * One update: today's feed + what we've seen before → works for the map.
+ * One update: today's feed + what we've seen before + the lanes to watch (content/map/layers.json) → works for the map.
  * `seen` remembers removal permits so a stretch can show "permit ended" after the City
  * drops it from the feed.
  */
-export function update(text, seen = {}, now = Date.now()) {
-  const records = corridorRecords(text);
+export function update(text, seen = {}, now = Date.now(), lanes = []) {
+  if (!lanes.length) throw new Error('no lanes to watch: content/map/layers.json is missing or empty');
+  const records = corridorRecords(text, lanes);
   const current = new Map();
   const review = [];
   const cityWork = [];
   for (const r of records) {
-    const kind = classify(r);
+    const kind = classify(r, lanes);
     if (kind === 'removal') { current.set(`permit-${r.id}`, toWork(r)); continue; }
     if (!kind) continue;
     const w = toWork(r);

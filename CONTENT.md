@@ -1,6 +1,8 @@
 # Editing the site's text
 
-Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`site/content/`](site/content/). You can change them without touching any code.
+Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`site/content/`](site/content/). You can change them without touching any code: on GitHub (below), or with forms in the CMS once it's set up (see [CMS.md](CMS.md)). Both edit the same files.
+
+The folders follow the site's tabs (`involved/`, `info/`, `map/`, `events/`), and each file is named after what it shows, so `info/write-on-your-arm.md` is the number to write on your arm.
 
 ## The easy way: edit on GitHub
 
@@ -14,25 +16,27 @@ Every word on the **Get involved** and **Rights & info** tabs, and the note on t
 
 | File | What it is |
 |---|---|
-| `involved/photo.md` | The photo at the top of Get involved, and its description. See "Photos" below |
-| `involved/hero.md` | The top of the landing page: heading, intro and the two big buttons |
-| `events/*.md` | One file per event (rides, rallies…), shown while they're listed in `events/list.txt`. See "Events" below |
+| `involved/top-photo.md` | The photo at the top of Get involved, and its description. See "Photos" below |
+| `involved/intro.md` | The top of the landing page: heading, intro and the two big buttons |
+| `events/*.md` | One file per event (rides, rallies…), shown until it ends. See "Events" below |
 | `involved/volunteer.md` | Volunteer links, and the Signal warning |
 | `involved/donate.md` | Donation links |
 | `involved/stay-updated.md` | Social accounts and chats to follow |
 | `involved/key-dates.md` | The upcoming dates on the landing page |
-| `involved/closed-lane.md` | "See a bike lane closed?" |
-| `info/disclaimer.md` | The note at the top of the Rights & info tab |
-| `info/emergency.md` | "Write this on your arm" and the "If police stop you, say" box |
+| `involved/see-a-closed-lane.md` | "See a bike lane closed?" |
+| `info/not-legal-advice.md` | The note at the top of the Rights & info tab |
+| `info/write-on-your-arm.md` | "Write this on your arm": the legal aid number, and the "If police stop you, say" box. The same number is the first entry in `legal-help.md`; the check fails until both match |
 | `info/what-to-bring.md` | What to bring (lights, N95 masks…), at the top of Rights & info |
 | `info/legal-help.md` | Legal help contacts |
-| `info/rights.md` | Know your rights (the sections that open and close) |
-| `info/removals.md` | The timeline and the organizations behind the legal fight |
-| `info/verification.md` | How crew reports are verified (only shown while live reports are on) |
+| `info/know-your-rights.md` | Know your rights (the sections that open and close) |
+| `info/about-the-removals.md` | The timeline and the organizations behind the legal fight |
+| `info/how-reports-are-verified.md` | How crew reports are verified (only shown while live reports are on) |
 | `info/privacy.md` | Privacy |
 | `info/footer.md` | The line at the very bottom |
-| `map/note.md` | The note beside the map while live reports are off |
-| `map/before-reporting.md` | The "check first" box at the top of the Report a crew form |
+| `map/note-while-reports-are-off.md` | The note beside the map while live reports are off |
+| `map/report-form-check-first.md` | The "check first" box at the top of the Report a crew form |
+| `map/lanes.yml` | The lanes at risk (amber) and removed (dashed red) on the map. See "The map" below |
+| `map/removal-work.yml` | Removal work you know about before the City's permit shows up. See "The map" below |
 
 ## The settings at the top
 
@@ -49,9 +53,11 @@ updated: 2026-10-29
 - **title**: the section's heading. Leave it out for text without a heading, like the disclaimer.
 - **id**: used in links to the section, like `#info/legal-help`. Leave it alone unless you know a developer has agreed, because other pages may link to it.
 - **updated**: shown as "Last reviewed …". **Change it to today's date (YYYY-MM-DD) whenever you check the section is still accurate**, even if you changed nothing. Leave it out where a date would look odd, like the volunteer links.
-- **accordion: true** (only in `rights.md`): makes each `###` heading a section that opens and closes.
-- `emergency.md` also has **eyebrow** (the line above the number), **number** (the number as shown) and **phone** (the same number as a link, like `tel:18002650451`).
-- `hero.md` also has **eyebrow**: the small line above the big heading.
+- **accordion: true** (only in `info/know-your-rights.md`): makes each `###` heading a section that opens and closes.
+- `write-on-your-arm.md` also has **eyebrow** (the line above the number), **number** (the number as shown) and **phone** (the same number as a link, like `tel:18002650451`).
+- `intro.md` also has **eyebrow**: the small line above the big heading.
+
+Put a value in "double quotes" if it has a colon followed by a space (`title: "Bloor St W: Clissold Rd to Royal York Rd"`), a space followed by `#`, or starts with a symbol like `*`, `@` or `-`. Without quotes the CMS would read it differently, so the check asks for them. Files saved by the CMS may also wrap long values onto the next line, indented, or write an empty value as `null`: that's fine, and reads the same.
 
 ## Writing the text
 
@@ -63,8 +69,8 @@ Plain Markdown, with a few patterns that turn into the site's layouts:
 | `[link text](https://example.com)` | a link. Web links must start with `https://` |
 | `- **Name**: what they do [416-555-0100](tel:+14165550100)` | a row with a button on the right. Every item in the list must end with a link. Phone links look like `tel:+14165550100`; email like `mailto:name@example.com` |
 | `1. **Oct 13, 2026** What happened. [CBC](https://…)` | a timeline entry. **Every entry needs a source link**, so readers can check it |
-| `- [Join the email list](https://…)` (in `hero.md`) | a big button. The first one is green |
-| `### Before you go` (in `rights.md`) | a section that opens and closes |
+| `- [Join the email list](https://…)` (in `intro.md`) | a big button. The first one is green |
+| `### Before you go` (in `know-your-rights.md`) | a section that opens and closes |
 | `### Volunteer` (elsewhere) | a small group heading |
 | `> **Careful.** Text…` | a highlighted warning box |
 | `[More about the removals →](#info/removals)` | a link to another section of this site: `#` + tab (`involved`, `map` or `info`) + `/` + the section's id. On the site it becomes `/info#removals` |
@@ -74,7 +80,7 @@ HTML, images and tables aren't supported.
 
 ## Photos
 
-Photos live in [`site/media/`](site/media/). The photo at the top of Get involved is set in `involved/photo.md`:
+Photos live in [`site/media/`](site/media/). The photo at the top of Get involved is set in `involved/top-photo.md`:
 
 ```
 ---
@@ -101,9 +107,10 @@ To add one:
 
 1. Copy [`events/_template.md`](site/content/events/_template.md) to a new file named after the date and event, like `2026-11-27-critical-mass.md`.
 2. Fill in the settings and the text (below).
-3. Add the file's name as a new line in [`events/list.txt`](site/content/events/list.txt). That list is what the site reads; the check fails if a file isn't on it, or if it lists a file that doesn't exist.
 
-Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted (the file and its line in `list.txt`).
+That's all: the site lists the files in this folder each time it's published, so a new file shows up by itself.
+
+Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted.
 
 An event's settings say when and where:
 
@@ -134,6 +141,27 @@ banner: Critical Mass ride · Fri Oct 30 · meet 6 PM at Gwendolyn MacEwen Parke
 - **id**: a short name only this event uses, like `critical-mass-nov-27`. It's the event's link (`/#critical-mass-nov-27`), and people who closed one event's banner still see the next one's.
 
 Below the settings, write the description and, for a ride or rally, a `### Bring` list. The check fails, saying which setting, if a date or the pin's position is off.
+
+## The map
+
+The lanes at risk and removed, and removal work entered by hand, are lists in `map/lanes.yml` and `map/removal-work.yml`. In the CMS they're forms ("Map · Lanes at risk and removed" and "Map · Removal work") with one row per stretch. On GitHub, each row looks like this, with two spaces before every line after the first:
+
+```
+- street: Bloor St W
+  from: Royal York Rd
+  to: Yonge St
+  status: at risk
+  since: ""
+  note: ""
+  source: https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
+```
+
+- **street, from, to**: the street and the cross streets at each end, in the City's names (`Bloor St W`, `Royal York Rd`). The map draws the lane along the real street between them. For a lane that's the whole street, like `Queen's Park Cres E`, leave `from` and `to` empty (`""`).
+- **status**: `at risk` (amber) or `removed` (dashed red). When a stretch is removed, change its status, set **since** to the day (like `2026-11-20`), and add a **source**. To mark only part of a stretch removed, split it into two rows at a cross street.
+- **note** and **source**: shown when someone taps the lane. Optional; the source must start with `https://`.
+- Removal work rows have **street**, **from**, **to**, **title**, **start**, **end** (it disappears after this day), **details** and **source**. A row with the same street and cross streets as a City permit adds your details and link to it.
+
+The streets in `lanes.yml` are also the ones the site watches for City permits, so a lane added here gets its City work and removal permits on the map too. The check says which row and why if a street or cross street can't be found; until it's fixed, that row is left off the map.
 
 ## Adding a new section
 

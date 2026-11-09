@@ -12,6 +12,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { ROOT, SITE, loadSite } from './site.mjs';
+import { writeEventIndex, writeMapLayers } from './build-content.mjs';
 
 const DIST = path.join(ROOT, 'dist');
 
@@ -24,6 +25,9 @@ try {
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.cpSync(SITE, DIST, { recursive: true, filter: (src) => !path.basename(src).startsWith('.') });
+// Files a static host can't make for us: the event list, and the lanes and removal work placed on the streets
+writeEventIndex(DIST);
+await writeMapLayers(DIST); // tools/check.mjs (run above) already failed on any row that can't be placed
 
 const hash = (...files) => {
   const h = crypto.createHash('sha256');

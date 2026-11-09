@@ -14,6 +14,7 @@ import { C, DEMO, LIVE, TAG, state } from './state.js';
 import { loadContent } from './content/load.js';
 import { route, getTab, setContentReady, applyFocus, wireLinks } from './router.js';
 import { initMap, findAny, focusOnMap, overlayFor } from './map/view.js';
+import { drawLanes } from './map/layers.js';
 import { enableSheetSwipe, highlight, syncToggles } from './map/sheet.js';
 import { titleOf } from './map/reports.js';
 import { loadCams, setCamLayer, wireCameras } from './map/cameras.js';
@@ -82,6 +83,7 @@ async function main() {
   }
   wire();
   initMap();
+  drawLanes(); // lanes at risk and removed (content/map/lanes.yml)
   // Events (content/events/): cards, banner and map pins, each until it ends.
   const events = startEvents(() => {
     if (LIVE) renderList(); else $('#map-event').innerHTML = eventCards();

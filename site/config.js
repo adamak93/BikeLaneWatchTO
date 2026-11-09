@@ -36,20 +36,8 @@ export const CONFIG = {
   // Optional: email for tips from people without Bluesky. A trusted source re-posts them.
   TIPS_EMAIL: '',
 
-  // Removal work you add by hand (e.g. from a Ministry of Transportation notice or the news).
-  // The Worker also finds removal permits in the City's road-restriction data on its own (see
-  // worker/permits.js); an entry here with the same street and cross streets as a City permit
-  // merges into it, keeping your details and source link. Drawn as a hazard stripe between the
-  // two cross streets — no map rebuild needed. Entries disappear after `end` (YYYY-MM-DD) if set.
-  ACTIVE_WORKS: [
-    {
-      street: 'Bloor St W', from: 'Clissold Rd', to: 'Royal York Rd',
-      title: 'Bloor St W: Clissold Rd to Royal York Rd',
-      start: '2026-10-13', end: '',
-      details: 'Ministry of Transportation work to remove curbs and lane markings and reopen a car lane each way. Expected to run into November.',
-      source: 'https://www.cbc.ca/news/canada/toronto/bike-lane-removal-work-etobicoke-9.7374696',
-    },
-  ],
+  // The lanes at risk and removed, and removal work entered by hand, are in content/map/lanes.yml and
+  // content/map/removal-work.yml (editable in the CMS; see CONTENT.md), not here.
 
   MAP_CENTER: [43.6590, -79.4680],   // middle of the Bloor corridor: Etobicoke → Yonge fits on a phone
   MAP_ZOOM: 12,

@@ -12,7 +12,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 const MPP_Z0 = 156543.03392 * Math.cos((43.7 * Math.PI) / 180); // metres/pixel at zoom 0, Toronto latitude
 const CELL = 500;                                                 // spatial chunk size in map units (2 km)
-const ORDER = ['r', 'rail', 'l', 'c', 'm', 'a', 'x', 'bt', 'b', 'tg', 't'];
+const ORDER = ['r', 'rail', 'l', 'c', 'm', 'a', 'x', 'bt', 'b'];
 // Labels: spacing between repeats (map units) and the coarsest metres-per-pixel they appear at.
 const LABEL = { x: { rank: 0, every: 500, mpp: 30 }, a: { rank: 1, every: 180, mpp: 22 }, m: { rank: 2, every: 160, mpp: 12 }, c: { rank: 3, every: 150, mpp: 6 }, l: { rank: 4, every: 150, mpp: 3.2 } };
 // City abbreviations that read oddly on a map label
@@ -56,13 +56,15 @@ function ingest(json) {
   if (json.bbox) store.bbox = json.bbox;
   const chunks = new Map();
   const add = (key, d) => { const a = chunks.get(key); if (a) a.push(d); else chunks.set(key, [d]); };
-  for (const [cls, lines] of Object.entries(json.lines)) {
+  for (const [key, lines] of Object.entries(json.lines)) {
+    // Lanes at risk used to be marked in the basemap ('t'). They're drawn from content/map/lanes.yml now
+    // (js/map/layers.js), so a basemap built before that draws them as ordinary bike lanes.
+    const cls = key === 't' ? 'b' : key;
     for (const line of lines) {
       if (line.length < 5) continue;
       const { d, pts } = decode(line, 1);
       const cell = `${Math.floor(pts[0] / CELL)},${Math.floor(pts[1] / CELL)}`;
       add(`${cls}|${cell}`, d);
-      if (cls === 't') add(`tg|${cell}`, d);
       if (line[0] >= 0) store.lines.push({ cls, name: json.names[line[0]], pts, bbox: bboxOf(pts) });
     }
   }
@@ -177,8 +179,23 @@ function nearestOnLine(p, px, py) {
   }
   return best;
 }
-/** Points along `street` from its crossing with `from` to its crossing with `to`, as [lat, lng] pairs. */
-async function streetBetween(street, from, to) {
+/** Every line named exactly `street` (not "Queen's Park Cres E" for "Queen's Park"), each as [lat, lng] pairs. */
+async function wholeStreet(street) {
+  await store.ready;
+  await store.streets?.catch(() => {});
+  streetsNamed(street); // builds the index
+  return (store.index.get(norm(street)) || []).map((ln) => {
+    const out = [];
+    for (let i = 0; i < ln.pts.length; i += 2) out.push(unproject(ln.pts[i], ln.pts[i + 1]));
+    return out;
+  });
+}
+
+/**
+ * Points along `street` from its crossing with `from` to its crossing with `to`, as [lat, lng] pairs.
+ * Where it can't follow the street between them it draws a straight line, or with { strict: true } returns null.
+ */
+async function streetBetween(street, from, to, { strict = false } = {}) {
   const A = await findIntersection(street, from);
   const B = await findIntersection(street, to);
   if (!A || !B) return null;
@@ -188,7 +205,7 @@ async function streetBetween(street, from, to) {
     const na = nearestOnLine(ln.pts, pa[0], pa[1]); const nb = nearestOnLine(ln.pts, pb[0], pb[1]);
     if (!best || na.d + nb.d < best.score) best = { ln, na, nb, score: na.d + nb.d };
   }
-  if (!best || best.score > 30) return [A, B]; // street is split oddly: fall back to a straight line
+  if (!best || best.score > 30) return strict ? null : [A, B]; // street is split oddly: fall back to a straight line
   let { na, nb } = best; let flip = false;
   if (na.i > nb.i || (na.i === nb.i && na.t > nb.t)) { [na, nb] = [nb, na]; flip = true; }
   const p = best.ln.pts; const out = [na.pt];
@@ -700,6 +717,7 @@ VectorMap.load = (base = '/basemap/', version = '') => {
 };
 VectorMap.findIntersection = findIntersection;
 VectorMap.streetBetween = streetBetween;
+VectorMap.wholeStreet = wholeStreet;
 VectorMap.project = project;
 VectorMap.unproject = unproject;
 export default VectorMap;

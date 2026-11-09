@@ -33,7 +33,7 @@
 **Risks to accept or watch:**
 - **Bluesky search:** Bluesky could close logged-out search. Unverified reports would disappear, but verified ones keep working.
 - **Removal stretches depend on the City's wording.** The Worker picks up permits whose description sounds like lane removal. Someone should glance at `review` in `/api/status` now and then for work it missed. Hand-entered `ACTIVE_WORKS` still work for anything the City doesn't list.
-- **The removal timeline** in `site/content/info/removals.md` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
+- **The removal timeline** in `site/content/info/about-the-removals.md` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
 
 **Want to help?** Run it locally in one command (below), try to break it, and open an issue. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, testing on phones and forking.
 
@@ -164,15 +164,11 @@ Results go into Cloudflare KV (binding `STATUS`, created automatically on the fi
 ## Active works (removal stretches)
 Most removal stretches now come from City permits automatically (above). Each shows as **Removal underway**, **Scheduled** (before its start date) or **Permit ended** (after its end date, or once the City drops it from the feed; kept for 60 days).
 
-To add one by hand, or to add details and a news link to a City permit, edit `ACTIVE_WORKS` in `config.js`. No map rebuild is needed:
-```js
-{ street: 'Bloor St W', from: 'Clissold Rd', to: 'Royal York Rd', title: '…', start: '2026-10-13', end: '', details: '…', source: 'https://…' }
-```
-The site finds the street between the two cross streets and draws a yellow-and-black hazard stripe. It also adds a card at the top of the list, includes the stretch in "Near crews" cameras, and gives it a shareable link (`#map/works-1`). Entries disappear after `end` (YYYY-MM-DD). Use the City's street names, such as `Rd`, `Ave` and `St W`. `node tools/check.mjs` fails if a cross street can't be found, and prints the stretch's length so you can sanity-check it.
+To add one by hand, or to add details and a news link to a City permit, add a row to `site/content/map/removal-work.yml`, in the CMS ("Map · Removal work") or on GitHub (see "The map" in CONTENT.md). No map rebuild is needed. The site finds the street between the two cross streets and draws a yellow-and-black hazard stripe. It also adds a card at the top of the list, includes the stretch in "Near crews" cameras, and gives it a shareable link (`#map/works-1`). Entries disappear after `end` (YYYY-MM-DD). Use the City's street names, such as `Rd`, `Ave` and `St W`. `node tools/check.mjs` fails if a cross street can't be found, and prints the stretch's length so you can sanity-check it. The same goes for the lanes at risk and removed in `site/content/map/lanes.yml`.
 
 ## The map
-- **Yellow-and-black stripe:** removal underway (City permit or `ACTIVE_WORKS`). Faded: scheduled. Grey dots: the permit has ended.
-- **Bright green with a glow:** the bike lanes the province plans to remove (its Sept 2026 RFP): the whole Bloor bikeway from Etobicoke to Castle Frank Rd, the Yonge cycle track up to Davisville, and Avenue Rd, Queen's Park and University Ave from Davenport Rd to Wellington St. Thin green: the rest of the cycling network. Dashed green: trails.
+- **Yellow-and-black stripe:** removal underway (City permit or `content/map/removal-work.yml`). Faded: scheduled. Grey dots: the permit has ended.
+- **Amber with a dark edge:** the bike lanes the province plans to remove (its Sept 2026 RFP). **Dashed red:** lanes already removed. Both come from `site/content/map/lanes.yml` (editable in the CMS), which the Worker also uses to decide which City permits are on the lanes. Thin green: the rest of the cycling network. Dashed green: trails.
 - **Live layers are off for now** (`SHOW_LIVE: false` in `config.js`): no crew reports or removal stretches, so regular City closures don't look like removals. `?demo` always shows them.
 - The `threatened()` function in `tools/build-basemap.py` sets which segments are highlighted. Edit it if the scope changes, then rebuild.
 - Street labels appear as you zoom in: highways and arterials first, then collectors, then local streets.
@@ -182,7 +178,7 @@ The site finds the street between the two cross streets and draws a yellow-and-b
 ## Keep it current
 - `python3 tools/build-basemap.py` rebuilds the basemap (it downloads about 97 MB of City data into a temp folder). The release script versions it automatically.
 - `python3 tools/update-cameras.py` refreshes the camera list. The City updates it rarely, and camera images are always live.
-- The removal timeline (`site/content/info/removals.md`) and key dates (`site/content/involved/key-dates.md`) were last reviewed Oct 29, 2026. Update them as the case moves, and change `updated:` at the top of each file when you do.
+- The removal timeline (`site/content/info/about-the-removals.md`) and key dates (`site/content/involved/key-dates.md`) were last reviewed Oct 29, 2026. Update them as the case moves, and change `updated:` at the top of each file when you do.
 - Have a legal clinic look over the know-your-rights text, and re-check phone numbers now and then.
 
 ## Notes

@@ -14,7 +14,7 @@ export const state = {
   items: [],           // crew reports from Bluesky
   trustedSources: [],  // [{ handle, avatar }]
   permits: [],         // latest City permits from /api/status
-  works: [],           // removal work: City permits + config.ACTIVE_WORKS, placed on the street network
+  works: [],           // removal work: City permits + content/map/removal-work.yml, placed on the street network
   cityWork: [],        // other City permits on the at-risk streets (water mains, repaving…), in the City's words
   cams: [],            // City traffic cameras
   events: [],          // events that haven't ended yet, soonest first (js/events.js)

@@ -1,4 +1,5 @@
-/* Events (content/events/*.md, listed in content/events/list.txt): cards in "Upcoming events" on
+/* Events (content/events/*.md, listed in content/events/index.json, which tools/build-content.mjs
+ * writes at deploy and tools/serve.mjs makes on the fly): cards in "Upcoming events" on
  * the landing page, a banner on every tab for the soonest one, and a pin on the map for each.
  * Each event shows until its own end time; with none left, the whole block disappears.
  */
@@ -12,9 +13,6 @@ import VectorMap from './map/vector-map.js';
 const DIR = '/content/events/';
 let all = []; // every listed event that loaded, whether or not it's over yet
 
-/** "2026-10-30-critical-mass.md" lines from list.txt (# starts a comment). Pure, so tools/check.mjs uses it too. */
-export const listedFiles = (text) => text.split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
-
 async function fetchText(path) {
   const r = await fetch(path);
   // A missing file comes back as the page itself (Cloudflare's single-page-app fallback).
@@ -24,7 +22,7 @@ async function fetchText(path) {
 
 async function loadEvents() {
   let files;
-  try { files = listedFiles(await fetchText(`${DIR}list.txt`)); } catch (e) { console.warn(e.message); return []; }
+  try { files = JSON.parse(await fetchText(`${DIR}index.json`)).filter((f) => /^[\w.-]+\.md$/.test(f)); } catch (e) { console.warn(e.message); return []; }
   const loaded = await Promise.all(files.map(async (f) => {
     try {
       const { section, problems } = parse(await fetchText(DIR + f), `content/events/${f}`);

@@ -2,7 +2,7 @@
  *  • /api/status from the site's Cloudflare Worker (worker/index.js), refreshed on a timer.
  *    If it's missing or stale, the page reads Bluesky directly instead.
  *  • Crew reports: public Bluesky posts tagged #HASHTAG, verified when a trusted source reposts them.
- *  • Removal work: City permits (via the Worker) + config.ACTIVE_WORKS.
+ *  • Removal work: City permits (via the Worker) + content/map/removal-work.yml.
  */
 import { esc } from './shared/core.js';
 import { create as createBluesky } from './shared/bsky.js';

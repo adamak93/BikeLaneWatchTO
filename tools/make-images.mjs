@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders site/og.png (link-preview card) and the PNG app icons with headless Chrome.
-// The preview's map is drawn from the real basemap + ACTIVE_WORKS, so re-run this after changing either.
+// The preview's map is drawn from the real basemap + content/map/lanes.yml and removal-work.yml, so re-run this after changing them.
 //   node tools/make-images.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,6 +8,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { SITE, loadSite } from './site.mjs';
+import { mapLayers } from './build-content.mjs';
 
 const CHROME = process.env.CHROME || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -23,11 +24,10 @@ const core = JSON.parse(fs.readFileSync(path.join(SITE, 'basemap', 'core.json'),
 
 const pathOf = (flat, start = 1) => { let d = `M${flat[start]} ${flat[start + 1]}l`; for (let i = start + 2; i < flat.length; i += 2) d += `${flat[i]} ${flat[i + 1]} `; return d; };
 const linesOf = (cls) => (core.lines[cls] || []).filter((l) => l.length >= 5).map((l) => pathOf(l)).join('');
-const works = [];
-for (const w of C.ACTIVE_WORKS || []) {
-  const pts = await VM.streetBetween(w.street, w.from, w.to);
-  if (pts) works.push(`M${pts.map(([la, ln]) => VM.project(la, ln).map((v) => v.toFixed(1)).join(' ')).join('L')}`);
-}
+const { layers } = await mapLayers(SITE);
+const svgPath = (pts) => `M${pts.map(([la, ln]) => VM.project(la, ln).map((v) => v.toFixed(1)).join(' ')).join('L')}`;
+const works = layers.removalWork.map((w) => svgPath(w.lines[0]));
+const lanesWith = (status) => layers.lanes.filter((l) => l.status === status).flatMap((l) => l.lines.map(svgPath)).join('');
 // Frame: west Etobicoke to just past Yonge, so the Etobicoke works sit clear of the text fade
 const [x0, y0] = VM.project(43.735, -79.625);
 const [x1, y1] = VM.project(43.575, -79.360);
@@ -40,12 +40,13 @@ const mapSvg = `<svg viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectR
   <path d="${linesOf('a')}" style="stroke:#55625a;stroke-width:2.2"/>
   <path d="${linesOf('x')}" style="stroke:#8b7650;stroke-width:3"/>
   <path d="${linesOf('b')}" style="stroke:#2b9a5d;stroke-width:1.6"/>
-  <path d="${linesOf('t')}" style="stroke:#3fe28b;stroke-width:22;opacity:.18"/>
-  <path d="${linesOf('t')}" style="stroke:#3fe28b;stroke-width:7"/>
+  <path d="${lanesWith('at-risk')}" style="stroke:#121815;stroke-width:11"/>
+  <path d="${lanesWith('at-risk')}" style="stroke:#ffb020;stroke-width:7"/>
+  <path d="${lanesWith('removed')}" style="stroke:#ff4d4f;stroke-width:7;stroke-dasharray:12 10;stroke-linecap:butt"/>
   ${works.map((d) => `<path d="${d}" style="stroke:#1a1a1a;stroke-width:20"/><path d="${d}" style="stroke:#ffc61a;stroke-width:13;stroke-dasharray:14 10;stroke-linecap:butt"/>`).join('')}
 </svg>`;
 const icon = fs.readFileSync(path.join(SITE, 'icon.svg'), 'utf8');
-const firstWork = (C.ACTIVE_WORKS || [])[0];
+const firstWork = layers.removalWork[0];
 
 const ogHtml = `<!doctype html><meta charset="utf-8"><style>
   *{box-sizing:border-box;margin:0} html,body{width:1200px;height:630px;overflow:hidden;background:#0e1310;font-family:-apple-system,system-ui,"Segoe UI",sans-serif;color:#e8eee9}

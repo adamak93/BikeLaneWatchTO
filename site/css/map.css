@@ -8,7 +8,8 @@
 #map-view .vm-attr { bottom: 72px; left: 6px; right: auto; }
 .map-key { position: absolute; right: 8px; top: 56px; z-index: 4; display: grid; gap: 3px; font-size: .72rem; font-weight: 700; color: var(--ink-2); background: color-mix(in srgb, var(--card) 88%, transparent); padding: 5px 8px; border-radius: 8px; pointer-events: none; }
 .map-key i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 2px; }
-.map-key .k-t { background: var(--map-threat); height: 5px; }
+.map-key .k-t, .legend i.risk { background: var(--map-risk); height: 5px; box-shadow: 0 0 0 1px var(--map-lane-edge); }
+.map-key .k-r, .legend i.removed { height: 5px; background: repeating-linear-gradient(90deg, var(--map-removed) 0 6px, transparent 6px 10px); }
 .map-key .k-b { background: var(--map-bike); height: 2px; }
 .map-key .k-w, .legend i.works { height: 6px; border-radius: 0; background: repeating-linear-gradient(90deg, #ffc61a 0 5px, #1a1a1a 5px 9px); }
 .legend i.works.planned { opacity: .5; }
@@ -97,8 +98,6 @@
 .g-rail path { stroke: var(--map-rail); stroke-width: var(--wr); stroke-dasharray: 4 3; }
 .g-bt path { stroke: var(--map-trail); stroke-width: var(--wbt); stroke-dasharray: 3 3; }
 .g-b path { stroke: var(--map-bike); stroke-width: var(--wb); }
-.g-tg path { stroke: var(--map-threat); stroke-width: calc(var(--wt) * 2.8); opacity: .22; }
-.g-t path { stroke: var(--map-threat); stroke-width: var(--wt); }
 .vm-labels text { fill: var(--map-label); stroke: var(--map-halo); paint-order: stroke; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; font-family: system-ui, -apple-system, sans-serif; font-weight: 600; pointer-events: none; }
 .vm-mk { cursor: pointer; }
 .vm-line path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
@@ -109,6 +108,13 @@
 .vm-ended .casing { stroke: none; }
 .vm-ended .main { stroke: var(--pending); stroke-width: calc(var(--wt) * 1px + 2px); stroke-dasharray: 2 6; stroke-linecap: round; }
 /* City work (js/map/city-work.js): dashed purple on top of the green lane, so the lane stays visible */
+/* Lanes from content/map/lanes.yml (js/map/layers.js): at risk is amber with a dark edge, so it stands out
+   from the yellow main roads under it; removed is dashed red, so it reads as "a lane was here" without colour. */
+.vm-lane .casing { stroke: var(--map-lane-edge); stroke-width: calc(var(--wt) * 1px + 3px); stroke-linecap: round; }
+.vm-lane .main { stroke: var(--map-risk); stroke-width: calc(var(--wt) * 1px); stroke-linecap: round; }
+.vm-removed .casing { stroke: var(--map-bg); opacity: .8; }
+.vm-removed .main { stroke: var(--map-removed); stroke-dasharray: 6 5; stroke-linecap: butt; }
+
 .vm-city .casing { stroke: var(--map-bg); stroke-width: calc(var(--wt) * 1px + 4px); opacity: .7; }
 .vm-city .main { stroke: var(--city); stroke-width: calc(var(--wt) * 1px + 1px); stroke-dasharray: 7 5; stroke-linecap: butt; }
 .vm-city.vm-planned { opacity: .5; }

@@ -1,0 +1,261 @@
+# Pages CMS (https://pagescms.org): forms for editing the site's words in site/content/ without
+# touching code. How it's set up and kept safe: CMS.md. What each setting means: CONTENT.md.
+#
+# Pages CMS can only save to the files and folders listed here, and it checks `required` and
+# `pattern` on its own server before saving. tools/check.mjs then checks everything else (street
+# names, links between sections, photos) on every push.
+#
+# Section ids are read-only: other pages and shared links point at them.
+
+media:
+  input: site/media
+  output: /media
+  extensions: [jpg, jpeg, png, webp]
+  rename: safe          # "My Photo.JPG" → my-photo.jpg, the naming CONTENT.md asks for
+
+settings:
+  content:
+    merge: true         # keep settings that have no form field below, instead of dropping them on save
+
+content:
+  # ───────────── Get involved (the landing page) ─────────────
+  - name: top-photo
+    label: "Get involved · Photo at the top"
+    type: file
+    path: site/content/involved/top-photo.md
+    fields:
+      - &id { name: id, label: Section id, type: string, readonly: true, description: "Used in links to this section. Ask a developer before changing it." }
+      - name: image
+        label: Photo (about 2000 px wide)
+        type: image
+        required: true
+        description: "Check faces first: don't use photos where workers' or protesters' faces can be seen (see CONTENT.md). Photos are cropped to a wide strip, so keep the important part near the middle."
+      - { name: imageSmall, label: "Same photo, about 1000 px wide (for phones)", type: image }
+      - name: alt
+        label: What the photo shows (for screen readers)
+        type: text
+        required: true
+        options: { minlength: 15 }
+        description: "A sentence: what's happening and who's there. Don't start with \"Photo of\"."
+      - { name: credit, label: Photo credit, type: string, description: "Shown as \"Photo: …\". Ask before crediting anyone by name." }
+
+  - name: intro
+    label: "Get involved · Heading and big buttons"
+    type: file
+    path: site/content/involved/intro.md
+    fields:
+      - &title { name: title, label: Heading, type: string, required: true }
+      - *id
+      - { name: eyebrow, label: Small line above the heading, type: string }
+      - &body
+        name: body
+        label: Text
+        type: text
+        description: "Markdown, in the patterns listed in CONTENT.md (lists ending in a link become buttons or rows, \"> **Careful.**\" makes a warning box). Web links must start with https://."
+
+  - name: volunteer
+    label: "Get involved · Volunteer"
+    type: file
+    path: site/content/involved/volunteer.md
+    fields: [*title, *id, *body]
+
+  - name: donate
+    label: "Get involved · Donate"
+    type: file
+    path: site/content/involved/donate.md
+    fields: [*title, *id, *body]
+
+  - name: stay-updated
+    label: "Get involved · Stay updated"
+    type: file
+    path: site/content/involved/stay-updated.md
+    fields: [*title, *id, *body]
+
+  - name: key-dates
+    label: "Get involved · Key dates"
+    type: file
+    path: site/content/involved/key-dates.md
+    fields:
+      - *title
+      - *id
+      - &updated { name: updated, label: Last checked, type: date, description: "Set to today whenever you check this is still accurate, even if nothing changed." }
+      - *body
+
+  - name: see-a-closed-lane
+    label: "Get involved · See a bike lane closed?"
+    type: file
+    path: site/content/involved/see-a-closed-lane.md
+    fields: [*title, *id, *body]
+
+  # ───────────── Events ─────────────
+  - name: events
+    label: Events
+    type: collection
+    path: site/content/events
+    exclude: [_template.md, index.json]
+    subfolders: false
+    filename: "{id}.md"
+    view:
+      fields: [title, starts]
+      primary: title
+      sort: [starts]
+      default: { sort: starts, order: desc }
+    fields:
+      - { name: title, label: Name of the event, type: string, required: true }
+      - name: kind
+        label: Kind
+        type: string
+        options: { maxlength: 20 }
+        description: "The short label: Ride, Rally, Talk, Town hall… Leave empty for \"Event\"."
+      - { name: icon, label: Emoji in the map pin, type: string, options: { maxlength: 8 }, description: "One emoji, like 🎤 for a talk or 🚲 for a ride. Optional." }
+      - name: id
+        label: Short name for links
+        type: string
+        required: true
+        pattern: { regex: "^[a-z0-9-]+$", message: "Lowercase letters, numbers and dashes only, like critical-mass-nov-27" }
+        description: "Only this event uses it, like critical-mass-nov-27. It's the event's link and its file name."
+      - { name: starts, label: Starts (Toronto time), type: date, required: true, options: { time: true, format: "yyyy-MM-dd HH:mm" } }
+      - { name: ride, label: "Ride leaves (rides only)", type: date, options: { time: true, format: "yyyy-MM-dd HH:mm" } }
+      - { name: ends, label: "Ends: the event disappears from the site after this", type: date, required: true, options: { time: true, format: "yyyy-MM-dd HH:mm" } }
+      - { name: place, label: Where to meet, type: string, required: true, description: "As people should read it." }
+      - name: at
+        label: Nearest intersection (for the map pin)
+        type: string
+        pattern: { regex: "^$|^[^&]+&[^&]+$", message: "Two streets joined by &, like Bloor St W & Spadina Ave" }
+        description: "The City's street names, like \"Walmer Rd & Lowther Ave\". The check on GitHub says if it can't find it. For a spot that isn't at an intersection, leave this empty and fill in latitude and longitude."
+      - { name: lat, label: Latitude (instead of an intersection), type: string, pattern: { regex: "^$|^43\\.\\d+$", message: "Like 43.66877" } }
+      - { name: lng, label: Longitude (instead of an intersection), type: string, pattern: { regex: "^$|^-79\\.\\d+$", message: "Like -79.40591" } }
+      - { name: link, label: Link for updates or tickets, type: string, pattern: { regex: "^$|^https://\\S+$", message: "A web address starting with https://" } }
+      - { name: linkLabel, label: Link text, type: string, description: "Like \"Get tickets\" or \"Updates on Telegram\"." }
+      - { name: banner, label: Banner line on every tab, type: string, required: true, options: { maxlength: 100 } }
+      - { name: body, label: Text, type: text, description: "What it is, and what people should know. For a ride or rally, add a \"### Bring\" list (see the template in CONTENT.md)." }
+
+  # ───────────── Rights & info ─────────────
+  - name: not-legal-advice
+    label: "Rights & info · Not legal advice (top note)"
+    type: file
+    path: site/content/info/not-legal-advice.md
+    fields: [*id, *body]
+
+  - name: write-on-your-arm
+    label: "Rights & info · Number to write on your arm"
+    type: file
+    path: site/content/info/write-on-your-arm.md
+    fields:
+      - *id
+      - { name: eyebrow, label: Line above the number, type: string, required: true }
+      - name: number
+        label: The number, as shown
+        type: string
+        required: true
+        pattern: { regex: "^[\\d-]+$", message: "Digits and dashes, like 1-800-265-0451" }
+        description: "This number is also the first entry in Legal help. If it changes, change it there too: the check on GitHub fails until both match."
+      - name: phone
+        label: The same number, as a link
+        type: string
+        required: true
+        pattern: { regex: "^tel:\\+?\\d+$", message: "tel: followed by the digits, like tel:18002650451" }
+      - *updated
+      - { name: body, label: Text, type: text, description: "Who answers and what to say. The \"### If police stop you, say\" heading starts the box of phrases." }
+
+  - name: legal-help
+    label: "Rights & info · Legal help"
+    type: file
+    path: site/content/info/legal-help.md
+    fields: [*title, *id, *updated, *body]
+
+  - name: what-to-bring
+    label: "Rights & info · What to bring"
+    type: file
+    path: site/content/info/what-to-bring.md
+    fields: [*title, *id, *updated, *body]
+
+  - name: know-your-rights
+    label: "Rights & info · Know your rights"
+    type: file
+    path: site/content/info/know-your-rights.md
+    fields:
+      - *title
+      - *id
+      - *updated
+      - { name: body, label: Text, type: text, description: "Each \"### Heading\" becomes a section that opens and closes." }
+
+  - name: about-the-removals
+    label: "Rights & info · About the removals (timeline)"
+    type: file
+    path: site/content/info/about-the-removals.md
+    fields:
+      - *title
+      - *id
+      - *updated
+      - { name: body, label: Text, type: text, description: "Timeline entries look like \"1. **Oct 13, 2026** What happened. [Source](https://…)\". Every entry needs a source link." }
+
+  - name: how-reports-are-verified
+    label: "Rights & info · How reports are verified"
+    type: file
+    path: site/content/info/how-reports-are-verified.md
+    fields: [*title, *id, *updated, *body]
+
+  - name: privacy
+    label: "Rights & info · Privacy"
+    type: file
+    path: site/content/info/privacy.md
+    fields: [*title, *id, *updated, *body]
+
+  - name: footer
+    label: "Rights & info · Footer"
+    type: file
+    path: site/content/info/footer.md
+    fields: [*id, *body]
+
+  # ───────────── Map ─────────────
+  # The map draws each row along the real street. The check on GitHub says if a street or cross street
+  # can't be found; until it's fixed, that row is left off the map.
+  - name: lanes
+    label: "Map · Lanes at risk and removed"
+    description: "One row per stretch of bike lane. Use the City's street names, like \"Bloor St W\" and \"Royal York Rd\"."
+    type: file
+    path: site/content/map/lanes.yml
+    format: yaml
+    list: { collapsible: { collapsed: true, summary: "{street} · {from} to {to} · {status}" } }
+    fields:
+      - { name: street, label: Street, type: string, required: true }
+      - { name: from, label: From (cross street), type: string, description: "Leave From and To both empty to mean the whole street, like Queen's Park Cres E." }
+      - { name: to, label: To (cross street), type: string }
+      - name: status
+        label: Status
+        type: select
+        required: true
+        options: { values: [{ value: "at risk", label: "At risk (amber on the map)" }, { value: removed, label: "Removed (dashed red on the map)" }] }
+      - { name: since, label: Removed on, type: date, description: "For removed lanes: the day it was removed. Optional." }
+      - { name: note, label: Note, type: text, description: "Shown when someone taps the lane. Optional." }
+      - { name: source, label: Source link, type: string, pattern: { regex: "^$|^https://\\S+$", message: "A web address starting with https://" } }
+
+  - name: removal-work
+    label: "Map · Removal work (entered by hand)"
+    description: "Removal work you know about from a Ministry notice or the news. The City's own permits appear by themselves; a row with the same street and cross streets as a permit adds your details and link to it."
+    type: file
+    path: site/content/map/removal-work.yml
+    format: yaml
+    list: { collapsible: { collapsed: true, summary: "{title}" } }
+    fields:
+      - { name: street, label: Street, type: string, required: true }
+      - { name: from, label: From (cross street), type: string, required: true }
+      - { name: to, label: To (cross street), type: string, required: true }
+      - { name: title, label: Title, type: string, description: "Like \"Bloor St W: Clissold Rd to Royal York Rd\". Leave empty to make one from the streets." }
+      - { name: start, label: Started, type: date }
+      - { name: end, label: Ends, type: date, description: "It disappears from the map after this day. Leave empty while unknown." }
+      - { name: details, label: Details, type: text }
+      - { name: source, label: Source link, type: string, pattern: { regex: "^$|^https://\\S+$", message: "A web address starting with https://" } }
+
+  - name: note-while-reports-are-off
+    label: "Map · Note beside the map (while live reports are off)"
+    type: file
+    path: site/content/map/note-while-reports-are-off.md
+    fields: [*id, *body]
+
+  - name: report-form-check-first
+    label: "Map · \"Check first\" box on the report form"
+    type: file
+    path: site/content/map/report-form-check-first.md
+    fields: [*id, *body]

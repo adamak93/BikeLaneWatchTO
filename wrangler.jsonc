@@ -7,6 +7,12 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-10-01",
 
+  // Runs before every `wrangler deploy` (and `wrangler dev`): lists the event files in
+  // site/content/events/index.json, so an event added in the CMS shows without editing a list, and
+  // places content/map/lanes.yml and removal-work.yml on the streets in content/map/layers.json, which
+  // the map draws and the Worker reads to decide which City permits are on the lanes.
+  "build": { "command": "node tools/build-content.mjs" },
+
   // The site itself: every file in site/ is served as-is, before the Worker code runs.
   // Single-page app: any path that isn't a file (/map, /info, /cam/…) gets index.html without running
   // the Worker, and js/router.js shows the right tab. That includes missing files fetched by scripts,

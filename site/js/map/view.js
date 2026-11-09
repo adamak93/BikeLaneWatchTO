@@ -10,7 +10,7 @@ export function initMap() {
   VectorMap.load('/basemap/', BASEMAP_VERSION);
   // The ◎ "show my location" button only helps with finding crews nearby, so it's there only with live reports.
   const map = new VectorMap($('#map-view'), { center: C.MAP_CENTER, zoom: C.MAP_ZOOM, locate: LIVE, label: LIVE ? 'Map of crew reports' : 'Map of the bike lanes at risk' });
-  map.layer('city'); map.layer('works'); map.layer('cams'); map.layer('items'); map.layer('event'); // draw order: City work, removal work, cameras, reports, the event pin
+  map.layer('lanes'); map.layer('city'); map.layer('works'); map.layer('cams'); map.layer('items'); map.layer('event'); // draw order: lanes at risk and removed, City work, removal work, cameras, reports, the event pin
   map.setLayerVisible('cams', false);
   state.map = map;
 }

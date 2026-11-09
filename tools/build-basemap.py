@@ -37,26 +37,11 @@ ROAD = {
 }
 STREETS_FILE = {"l"}  # loaded second, after the core map is on screen
 
-# Bike lanes the province plans to remove (highlighted as "threatened"). Edit if the scope changes.
-# Its Sept 2026 RFP covers Bloor St (Royal York Rd → Castle Frank Rd), Yonge St (Hayden St → Millwood Rd)
-# and Avenue Rd / Queen's Park / University Ave (Davenport Rd → Heenan Pl): https://www.cycleto.ca/what_happens_next_with_torontos_bike_lanes
-def threatened(p):
-    name, infra = p.get("STREET_NAME") or "", (p.get("INFRA_HIGHORDER") or "") + (p.get("INFRA_LOWORDER") or "")
-    if "Track" not in infra and "Bike Lane" not in infra:
-        return False
-    if name == "Bloor St W":        # the whole Bloor West bikeway, Yonge St → Etobicoke (removal began at Islington Ave–Royal York Rd, Oct 2026)
-        return True
-    if name == "Bloor St E":        # Yonge St → Castle Frank Rd (not the viaduct east of it)
-        return not (p.get("FROM_STREET") or "").startswith("Castle Frank")
-    if name == "Yonge St":          # Bloor → Davisville cycle track
-        return "Track" in infra
-    if name in ("University Ave", "Queen's Park Cres", "Avenue Rd"):  # Adelaide/Wellington → Queen's Park → Davenport Rd
-        return True
-    return False
+# The lanes at risk and removed aren't marked here: they're in site/content/map/lanes.yml (editable in
+# the CMS) and drawn on top of this map by site/js/map/layers.js, so changing them needs no rebuild.
 
 def bike_class(p):
     infra = ((p.get("INFRA_HIGHORDER") or "") + " " + (p.get("INFRA_LOWORDER") or "")).lower()
-    if threatened(p): return "t"
     if "trail" in infra or "park road" in infra: return "bt"
     if any(k in infra for k in ("track", "bike lane", "contra-flow", "contraflow", "buffered")): return "b"
     return None  # sharrows / signed routes: too faint to be worth drawing

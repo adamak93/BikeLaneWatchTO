@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { SITE, loadSite, siteFiles } from './site.mjs';
+import * as ContentIndex from './build-content.mjs';
 
 const RELEASE = process.argv.includes('--release');
 const ALLOW_NO_SOURCES = process.argv.includes('--allow-no-trusted-sources');
@@ -124,14 +125,16 @@ await test('intersections resolve offline to the right place (±75 m)', async ()
   }
   ok((await VM.findIntersection('Foo St', 'Bar Ave')) === null, 'nonsense street resolved');
 });
-await test('every ACTIVE_WORKS entry can be placed on the map', async () => {
-  for (const w of C.ACTIVE_WORKS || []) {
-    const pts = await VM.streetBetween(w.street, w.from, w.to);
-    ok(pts && pts.length >= 2, `can't find ${w.street} between ${w.from} and ${w.to} — check spelling against City street names`);
-    const km = lineKm(pts);
-    ok(km > 0.05 && km < 15, `${w.street} ${w.from}→${w.to} is ${km.toFixed(2)} km — wrong cross street?`);
-    console.log(`  · works: ${w.street} ${w.from} → ${w.to}: ${km.toFixed(2)} km, ${pts.length} points`);
-    if (w.end && !/^\d{4}-\d{2}-\d{2}$/.test(w.end)) throw new Error(`end date "${w.end}" must be YYYY-MM-DD`);
+// content/map/lanes.yml and removal-work.yml, placed on the streets as at deploy (tools/build-content.mjs)
+const MapData = await ContentIndex.mapLayers(SITE);
+const LANES = MapData.layers.lanes;
+await test('lanes and removal work (content/map/*.yml): every row can be placed on the map', () => {
+  ok(!MapData.problems.length, MapData.problems.join('\n      '));
+  ok(LANES.some((l) => l.status === 'at-risk' || l.status === 'removed'), 'no lanes at all in content/map/lanes.yml');
+  for (const l of [...LANES, ...MapData.layers.removalWork]) {
+    const km = l.lines.reduce((sum, line) => sum + lineKm(line), 0);
+    ok(km > 0.05 && km < 15, `${l.street} ${l.from ? `${l.from} → ${l.to}` : '(whole street)'} is ${km.toFixed(2)} km. Wrong cross street?`);
+    console.log(`  · ${l.status || 'works'}: ${l.street} ${l.from ? `${l.from} → ${l.to}` : '(whole street)'}: ${km.toFixed(2)} km`);
   }
 });
 
@@ -178,13 +181,13 @@ const records = [
   rec({ id: 'Tor-RD032026-228', description: 'Toronto-TMC: Removal of asphalt and line marking. New asphalt and line configuration works.' }),
   rec({ id: 'Tor-WATER', road: 'Queen St W', description: 'Toronto-TMC: Water - Sewer' }),
   rec({ id: 'Tor-RUN', description: 'Road is temporarily closed due to the Toronto Waterfront Marathon', specialEvent: 'Yes' }),
-  rec({ id: 'Tor-UNIV', road: 'University Ave', fromRoad: 'Armoury St', toRoad: 'Dundas St W', description: 'Installation of watermain' }),
-  rec({ id: 'Tor-YONGE-N', road: 'Yonge St', latitude: '43.7600', description: 'Bike lane removal' }),
+  rec({ id: 'Tor-UNIV', road: 'University Ave', latitude: '43.6540', longitude: '-79.3884', geoPolyline: '', fromRoad: 'Armoury St', toRoad: 'Dundas St W', description: 'Installation of watermain' }),
+  rec({ id: 'Tor-YONGE-N', road: 'Yonge St', latitude: '43.7600', longitude: '-79.4110', geoPolyline: '', description: 'Bike lane removal' }), // Yonge, but north of the lanes
   rec({ id: 'Tor-SMALL', description: 'Sidewalk repair', maxImpact: 'Low' }),
 ];
 await test('City permits: finds the bike lane removal, ignores everything else', () => {
   const now = Date.parse('2026-10-15T12:00:00Z');
-  const r = Permits.update(feed(records), {}, now);
+  const r = Permits.update(feed(records), {}, now, LANES);
   ok(r.works.length === 1, `${r.works.length} works: ${r.works.map((w) => w.permit)}`);
   const w = r.works[0];
   ok(w.permit === 'Tor-RD032026-228' && w.status === 'active', `${w.permit} ${w.status}`);
@@ -193,24 +196,24 @@ await test('City permits: finds the bike lane removal, ignores everything else',
   ok(w.latlngs.length === 3 && w.latlngs[0][0] === 43.64748 && w.latlngs[0][1] === -79.51082, `latlngs ${JSON.stringify(w.latlngs)}`);
   ok(r.review.map((x) => x.permit).join() === 'Tor-UNIV', `review: ${r.review.map((x) => x.permit)} (expected only the University Ave watermain)`);
   ok(r.cityWork.map((x) => x.permit).join() === 'Tor-SMALL,Tor-UNIV', `cityWork: ${r.cityWork.map((x) => x.permit)} (expected the sidewalk repair and the watermain, not the removal, the marathon or other streets)`);
-  const afterEnd = Permits.update(feed(records), {}, Date.parse('2026-11-19T00:00:00Z'));
+  const afterEnd = Permits.update(feed(records), {}, Date.parse('2026-11-19T00:00:00Z'), LANES);
   ok(afterEnd.cityWork.length === 0, 'City work past its end date should drop off');
-  ok(JSON.stringify(Permits.update(feed([...records].reverse()), {}, now).cityWork) === JSON.stringify(r.cityWork), 'cityWork order must not depend on feed order (or the Worker rewrites KV every run)');
+  ok(JSON.stringify(Permits.update(feed([...records].reverse()), {}, now, LANES).cityWork) === JSON.stringify(r.cityWork), 'cityWork order must not depend on feed order (or the Worker rewrites KV every run)');
 });
 await test('City permits: scheduled, then active, then "permit ended" after the City drops it', () => {
   const day = 864e5; const start = Date.parse('2026-10-13T04:01:00Z');
-  const first = Permits.update(feed(records), {}, start - 2 * day);
+  const first = Permits.update(feed(records), {}, start - 2 * day, LANES);
   ok(first.works[0].status === 'planned', `before start: ${first.works[0].status}`);
-  const gone = Permits.update(feed(records.slice(1)), first.seen, start + 10 * day);
+  const gone = Permits.update(feed(records.slice(1)), first.seen, start + 10 * day, LANES);
   ok(gone.works.length === 1 && gone.works[0].status === 'ended', `after it left the feed: ${gone.works.map((w) => w.status)}`);
-  const later = Permits.update(feed(records.slice(1)), gone.seen, Date.parse('2026-11-18T05:00:00Z') + 61 * day);
+  const later = Permits.update(feed(records.slice(1)), gone.seen, Date.parse('2026-11-18T05:00:00Z') + 61 * day, LANES);
   ok(later.works.length === 0, 'ended permits should drop off after 60 days');
 });
 await test('City permits: scan stays cheap on a feed the size of the real one (~4 MB)', () => {
   const filler = Array.from({ length: 3000 }, (_, i) => rec({ id: `Tor-F${i}`, road: 'Queen St E', description: 'x'.repeat(900) }));
   const big = feed([...filler.slice(0, 1500), records[0], ...filler.slice(1500)]);
   ok(big.length > 3e6, `fixture only ${(big.length / 1e6).toFixed(1)} MB`);
-  const t = performance.now(); const r = Permits.update(big, {}); const ms = performance.now() - t;
+  const t = performance.now(); const r = Permits.update(big, {}, Date.now(), LANES); const ms = performance.now() - t;
   ok(r.works.length === 1, `${r.works.length} works`);
   ok(ms < 25, `${ms.toFixed(1)} ms — the Workers Free plan allows 10 ms of CPU per timer run`);
   console.log(`  · permit scan over ${(big.length / 1e6).toFixed(1)} MB: ${ms.toFixed(1)} ms`);
@@ -264,7 +267,7 @@ await test('Content-Security-Policy allows every service the code uses', () => {
 // ── Content (content/*.md, rules in CONTENT.md) ──
 const mounts = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<[^>]*\sdata-content="([^"]+)"[^>]*>/g)].map(([tag, file]) => ({ file: `content/${file}`, layout: (tag.match(/data-layout="([^"]+)"/) || [])[1] || 'section' }));
 const contentFiles = siteFiles('content', '.md');
-// Events are one file each in content/events/, shown when listed in content/events/list.txt (see js/events.js).
+// Events are one file each in content/events/, all shown (content/events/index.json lists them at deploy; see js/events.js).
 const eventFiles = contentFiles.filter((f) => f.startsWith('content/events/'));
 const sections = new Map(); // file → parsed section
 await test('every content file follows the rules in CONTENT.md', () => {
@@ -318,17 +321,53 @@ await test('every photo exists and has alt text', () => {
     }
   }
 });
-await test('events: every file is listed, every listed file exists, every map pin can be placed', async () => {
-  // Same reading as listedFiles() in js/events.js: one file name per line, # starts a comment.
-  const listed = read('content/events/list.txt').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
-  for (const f of listed) ok(eventFiles.includes(`content/events/${f}`), `content/events/list.txt lists "${f}", but there's no such file in content/events/`);
-  const unlisted = eventFiles.map((f) => f.replace('content/events/', '')).filter((f) => !f.startsWith('_') && !listed.includes(f));
-  ok(!unlisted.length, `content/events/${unlisted[0]} isn't shown: add the line "${unlisted[0]}" to content/events/list.txt (or delete the file)`);
-  for (const name of listed) {
+// Photos from phones carry where they were taken (EXIF GPS). On protest photos that can identify people,
+// and neither GitHub nor the CMS removes it on upload. Only the GPS part is looked for: the rest is harmless.
+function hasGps(buf) {
+  const scan = buf.subarray(0, Math.min(buf.length, 256 * 1024));
+  for (let at = scan.indexOf('Exif'); at >= 0; at = scan.indexOf('Exif', at + 4)) {
+    const t = [at + 6, at + 4].find((i) => /^(II\*\0|MM\0\*)$/.test(scan.toString('latin1', i, i + 4)));
+    if (t === undefined) continue;
+    const le = scan[t] === 0x49;
+    const u16 = (i) => (le ? scan.readUInt16LE(i) : scan.readUInt16BE(i));
+    const u32 = (i) => (le ? scan.readUInt32LE(i) : scan.readUInt32BE(i));
+    const ifd = t + u32(t + 4);
+    if (ifd + 2 > scan.length) continue;
+    for (let k = 0, n = u16(ifd); k < n && ifd + 2 + k * 12 + 2 <= scan.length; k++) if (u16(ifd + 2 + k * 12) === 0x8825) return true;
+  }
+  return false;
+}
+await test('no photo says where it was taken (GPS location removed)', () => {
+  const photos = fs.readdirSync(path.join(SITE, 'media')).filter((f) => /\.(jpe?g|png|webp|heic)$/i.test(f));
+  const located = photos.filter((f) => hasGps(fs.readFileSync(path.join(SITE, 'media', f))));
+  ok(!located.length, `${located.map((f) => `media/${f}`).join(', ')} still records where it was taken (GPS), which can identify people at a protest. Remove the location and upload it again: on a Mac, open it in Preview → Tools → Show Inspector → ⓘ → GPS → Remove Location Info, then save; on an iPhone, tap Options when sharing and turn off Location`);
+  const heic = photos.filter((f) => /\.heic$/i.test(f));
+  ok(!heic.length, `${heic.join(', ')}: browsers can't show HEIC photos. Save it as JPEG first`);
+});
+
+// The number in "Write this on your arm" is also the first legal help contact. Both are edited by
+// hand, so an edit to one (or a tampered edit) would show two different numbers on the same tab.
+await test('the number to write on your arm matches Legal help', () => {
+  const arm = sections.get('content/info/write-on-your-arm.md');
+  const help = sections.get('content/info/legal-help.md');
+  if (!arm || !help) return; // a missing file is reported by the placeholder check
+  const digits = (s) => String(s || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const { number, phone } = arm.meta;
+  ok(digits(number) === digits(phone), `content/info/write-on-your-arm.md: "number" (${number}) and "phone" (${phone}) are different numbers`);
+  const phones = [];
+  JSON.stringify(help.blocks, (k, v) => { if (typeof v?.href === 'string' && v.href.startsWith('tel:')) phones.push(digits(v.href)); return v; }); // contact rows and inline links
+  ok(phones.includes(digits(phone)), `content/info/write-on-your-arm.md says to call ${number}, but that number isn't in content/info/legal-help.md. If the number changed, change it in both files`);
+});
+
+await test('events: every file has a usable name and every map pin can be placed', async () => {
+  ok(!fs.existsSync(path.join(SITE, 'content/events/list.txt')), 'content/events/list.txt is no longer used (events show when their file exists): delete it');
+  const shown = ContentIndex.eventFiles(SITE); // what content/events/index.json lists at deploy
+  for (const name of shown) ok(/^[\w.-]+\.md$/.test(name), `content/events/${name}: use only letters, numbers and dashes in the file name, like 2026-11-27-critical-mass.md`);
+  for (const name of shown) {
     const f = `content/events/${name}`;
     const ev = Markdown.eventOf(sections.get(f));
     if (!ev) continue; // incomplete settings are reported by the content check
-    if (ev.ends < Date.now()) warn(`${f} ended ${ev.ends.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}, so it's hidden. You can delete it and its line in list.txt.`);
+    if (ev.ends < Date.now()) warn(`${f} ended ${ev.ends.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })}, so it's hidden. You can delete it.`);
     if (ev.coords) continue;
     const pt = await VM.findIntersection(...ev.at);
     ok(pt, `${f}: can't find "${ev.at.join(' & ')}" on the map. Use the City's street names, like "Walmer Rd & Lowther Ave", or give lat and lng instead`);

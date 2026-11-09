@@ -37,6 +37,16 @@ async function updateBluesky(env) {
   console.log(`bluesky: ${items.length} items${searchFailed ? ' (search failed)' : ''}${wrote ? ', saved' : ''}`);
 }
 
+// The stretches to watch, from the site's own files: content/map/lanes.yml, placed on the streets at
+// deploy (tools/build-content.mjs). A missing file comes back as index.html (single-page-app fallback),
+// so check it's JSON; on any failure the update throws and the last good permits stay in KV.
+async function watchedLanes(env) {
+  const res = await env.ASSETS.fetch(new Request('https://assets.invalid/content/map/layers.json'));
+  if (!res.ok || !/json/.test(res.headers.get('content-type') || '')) throw new Error(`content/map/layers.json: HTTP ${res.status}, ${res.headers.get('content-type')} (did the build step in wrangler.jsonc run?)`);
+  const { lanes } = await res.json();
+  return lanes || [];
+}
+
 async function updatePermits(env) {
   // PERMITS_FEED_URL is only for local testing (wrangler dev --var); production uses the City's URL.
   const res = await fetch(env.PERMITS_FEED_URL || Permits.FEED_URL, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(25000) });
@@ -44,7 +54,7 @@ async function updatePermits(env) {
   const text = await res.text();
   if (text.length < 100000 || !text.startsWith('{"Closure"')) throw new Error(`road restrictions: unexpected response (${text.length} bytes)`);
   const seen = (await env.STATUS.get('permits:seen', 'json')) || {};
-  const r = Permits.update(text, seen);
+  const r = Permits.update(text, seen, Date.now(), await watchedLanes(env));
   if (JSON.stringify(r.seen) !== JSON.stringify(seen)) await env.STATUS.put('permits:seen', JSON.stringify(r.seen));
   const wrote = await save(env, 'permits', { works: r.works, review: r.review, cityWork: r.cityWork });
   console.log(`permits: scanned ${r.scanned} corridor records → ${r.works.length} works, ${r.review.length} to review, ${r.cityWork.length} other City work${wrote ? ', saved' : ''}`);

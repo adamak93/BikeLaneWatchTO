@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Permits from '../worker/permits.js';
+import { eventIndex, mapLayers } from './build-content.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -36,7 +37,7 @@ async function apiStatus() {
   if (permitCache && Date.now() - permitCache.at < 15 * 60e3) return permitCache.body;
   const res = await fetch(Permits.FEED_URL, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`road restrictions: HTTP ${res.status}`);
-  const r = Permits.update(await res.text(), seen);
+  const r = Permits.update(await res.text(), seen, Date.now(), (await mapLayers(DIR)).layers.lanes);
   seen = r.seen;
   const now = new Date().toISOString();
   const body = JSON.stringify({ v: 1, generated: now, bluesky: null, permits: { checked: now, changed: now, data: { works: r.works, review: r.review, cityWork: r.cityWork } }, errors: {} });
@@ -57,6 +58,16 @@ const server = http.createServer((req, res) => {
     apiStatus().then(
       (body) => { console.log(`200 ${req.method} ${req.url}`); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(body); },
       (e) => { console.log(`502 ${req.method} ${req.url}: ${e.message}`); res.writeHead(502, { 'Content-Type': 'text/plain' }).end(e.message); },
+    );
+    return;
+  }
+  // Made at deploy (tools/build-content.mjs); here, made fresh on each request so edits show on reload.
+  if (DIR.endsWith(`${path.sep}site`) && (p === '/content/events/index.json' || p === '/content/map/layers.json')) {
+    const made = p.endsWith('index.json') ? Promise.resolve(eventIndex(DIR))
+      : mapLayers(DIR).then(({ layers, problems }) => { for (const x of problems) console.log(`  ! left out: ${x}`); return JSON.stringify(layers); });
+    made.then(
+      (body) => { console.log(`200 ${req.method} ${req.url}`); res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' }).end(body); },
+      (e) => { console.log(`500 ${req.method} ${req.url}: ${e.message}`); res.writeHead(500, { 'Content-Type': 'text/plain' }).end(e.message); },
     );
     return;
   }
