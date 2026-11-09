@@ -22,7 +22,7 @@ function draw() {
   const { map } = state;
   map.clearLayer('city');
   for (const w of state.cityWork) {
-    const popup = () => `<div class="pop-t">${pill(w)}</div><div>${esc(w.title)}</div><div class="small">${esc(short(w.details || '', 140))}</div><div class="small muted">City permit: ${esc(dates(w))}</div><a href="${esc(safeUrl(w.source) || CITY_MAP)}" target="_blank" rel="noopener">City map ↗</a>`;
+    const popup = () => `<div class="pop-t">${pill(w)}</div><div>${esc(w.title)}</div><div class="small">${esc(short(w.details || '', 90))}</div><div class="small muted">City permit: ${esc(dates(w))}</div><a href="${esc(safeUrl(w.source) || CITY_MAP)}" target="_blank" rel="noopener">City map ↗</a>`;
     const tip = `City work: ${w.title}`;
     const className = `vm-city${started(w) ? '' : ' vm-planned'}`;
     w.line = w.latlngs.length > 1
@@ -36,8 +36,9 @@ export function cityWorkCard(w) {
   return `
     <article class="card item city" data-id="${esc(w.id)}">
       <div class="i-top"><div>${pill(w)}<div class="i-title">${esc(w.title)}</div></div></div>
-      ${w.details ? `<p class="small">${esc(w.details)}</p>` : ''}
-      <div class="i-by">City permit: ${esc(dates(w))}${w.contractor ? ` · ${esc(w.contractor)}` : ''}</div>
+      <div class="i-by">City permit: ${esc(dates(w))}</div>
+      ${w.details || w.contractor ? `<button type="button" class="more-btn" data-more aria-expanded="false">Show more</button>
+      <div class="more" hidden>${w.details ? `<p class="small">${esc(w.details)}</p>` : ''}${w.contractor ? `<div class="i-by">Contractor: ${esc(w.contractor)}</div>` : ''}</div>` : ''}
       <div class="i-actions">
         <button class="btn btn-ghost btn-sm" data-fly="${esc(w.id)}">📍 Map</button>
         <a class="btn btn-ghost btn-sm" href="${esc(safeUrl(w.source) || CITY_MAP)}" target="_blank" rel="noopener">City map ↗</a>
@@ -45,10 +46,25 @@ export function cityWorkCard(w) {
     </article>`;
 }
 
-/** The City work cards with a heading, for the report list. Empty when there's none. */
+// "Show more" on a City work card shows the permit's description and contractor (hidden at first, to keep the list short).
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-more]');
+  if (!b) return;
+  const p = b.nextElementSibling;
+  p.hidden = !p.hidden;
+  b.setAttribute('aria-expanded', !p.hidden);
+  b.textContent = p.hidden ? 'Show more' : 'Show less';
+});
+
+// Whether the visitor opened the City work list, so it stays open when the list is redrawn.
+let cityOpen = false;
+document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('city-group')) cityOpen = e.target.open; }, true);
+
+/** The City work cards in a list that opens and closes (closed at first), for the report list. Empty when there's none. */
 export function cityWorkSection() {
   if (!state.cityWork.length) return '';
-  return `<h3 class="list-head">City work on these streets (${state.cityWork.length})</h3><p class="small muted list-note">From the City's road permits (RoDARS), in the City's own words.</p>${state.cityWork.map(cityWorkCard).join('')}`;
+  return `<details class="city-group"${cityOpen ? ' open' : ''}><summary class="list-head">City work on these streets (${state.cityWork.length})</summary>`
+    + `<div class="city-cards"><p class="small muted list-note">From the City's road permits (RoDARS), in the City's own words.</p>${state.cityWork.map(cityWorkCard).join('')}</div></details>`;
 }
 
 /** Loads City work now and every 10 minutes. `onChange` redraws whatever list shows it. */
