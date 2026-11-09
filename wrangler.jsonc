@@ -28,6 +28,14 @@
   // Keep in step with BLUESKY_CRON and PERMITS_CRON in worker/index.js.
   "triggers": { "crons": ["*/3 * * * *", "*/15 * * * *"] },
 
+  // Worker Previews: Cloudflare builds every branch other than main with `wrangler preview`, giving it its
+  // own address (the content branch, where the CMS saves, is how editors see a draft before it's live).
+  // Previews don't run the timers above, and they don't inherit bindings, so the KV store is listed again:
+  // the preview reads the live reports and permits through /api/status, and can't write (only timers do).
+  "previews": {
+    "kv_namespaces": [{ "binding": "STATUS", "id": "11843a7b61d846a8ba6b46b0d1dc7b46" }]
+  },
+
   // Saved status for /api/status. No id: Wrangler creates the namespace on the first deploy.
   "kv_namespaces": [{ "binding": "STATUS" }],
 

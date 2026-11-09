@@ -1,0 +1,37 @@
+# Keeps the `content` branch (where Pages CMS saves) up to date with main, so code changes pushed to main
+# reach the CMS, and publish-content.yml can always move main forward to content. See CMS.md.
+name: Sync content branch
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-content # never at the same time as a publish
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: content
+          fetch-depth: 0
+      - name: Merge main into content
+        run: |
+          git fetch origin main content
+          if git merge-base --is-ancestor origin/main origin/content; then
+            echo "content already has everything on main."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Fast-forward when content has no unpublished edits; otherwise a merge commit.
+          if ! git merge --no-edit origin/main; then
+            echo "::error::An unpublished CMS edit and a change on main touch the same lines. Merge main into content by hand."
+            exit 1
+          fi
+          git push origin HEAD:content

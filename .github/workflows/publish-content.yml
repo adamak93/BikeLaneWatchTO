@@ -1,0 +1,47 @@
+# Publishes CMS edits without pull requests. Pages CMS saves to the `content` branch; when the checks
+# (check.yml) pass on a commit there, main is moved forward to that exact commit, and Cloudflare
+# publishes main as usual. A commit that fails the checks never reaches main, so the live site stays
+# on the last good version until a later edit fixes it. See CMS.md.
+#
+# The ruleset on main allows this push because the commit has already passed "check". GitHub runs
+# workflow_run workflows from main, so this file only takes effect once it's on main.
+name: Publish content
+
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [content]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-content
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Move main forward to the checked commit
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch origin content main
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "Already live: $SHA is on main."; exit 0
+          fi
+          if ! git merge-base --is-ancestor origin/main "$SHA"; then
+            echo "::error::main has changes that content doesn't (sync-content.yml merges them in). Nothing was published; the next CMS save will try again."
+            exit 1
+          fi
+          # Only the checked commit: a newer save on content gets its own run once its checks pass.
+          git push origin "$SHA:refs/heads/main"
+          echo "Published $SHA" >> "$GITHUB_STEP_SUMMARY"
+          git log --format='- %s (%an)' "origin/main..$SHA" >> "$GITHUB_STEP_SUMMARY"
