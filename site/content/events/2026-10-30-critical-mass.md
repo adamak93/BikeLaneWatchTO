@@ -1,5 +1,6 @@
 ---
 title: Join the Critical Mass ride
+kind: Ride
 id: critical-mass
 starts: 2026-10-30 18:00
 ride: 2026-10-30 18:30

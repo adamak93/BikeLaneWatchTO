@@ -2,3 +2,5 @@
 # Each event hides itself after its end time. Delete old lines (and files) whenever you like.
 # To add one: copy _template.md to a new file, fill it in, and add its name below. See CONTENT.md.
 2026-10-30-critical-mass.md
+2026-11-13-valerie-plante.md
+2026-11-14-bike-lane-town-hall.md

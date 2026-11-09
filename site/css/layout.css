@@ -16,7 +16,7 @@ main { grid-row: 3; }
 .event-banner { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; min-height: 40px; background: var(--event); color: #fff; z-index: 19; }
 .event-banner[hidden] { display: none; }
 .event-banner a { flex: 1; min-width: 0; color: inherit; font-weight: 800; font-size: .88rem; text-decoration: none; padding: 9px 0; }
-.event-banner a::before { content: "🚲 "; }
+.event-banner a::before { content: attr(data-icon) " "; } /* the event's icon, or 🚲 (js/events.js) */
 .event-banner a::after { content: " →"; }
 .event-banner button { flex: none; width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 1rem; cursor: pointer; border-radius: 8px; }
 

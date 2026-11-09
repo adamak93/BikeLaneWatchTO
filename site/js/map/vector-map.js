@@ -204,8 +204,13 @@ class Marker {
     Object.assign(this, { map, layer, o, handlers: {}, popup: null, tip: null });
     this.el = mk('g', { class: `vm-mk${o.className ? ` ${o.className}` : ''}` }, layer.g);
     if (o.shape === 'pin') {
-      mk('path', { d: 'M0 0C-2-6-11-12-11-21a11 11 0 1 1 22 0c0 9-9 15-11 21z', style: `fill:${o.fill || '#e8501a'};stroke:#fff;stroke-width:2` }, this.el);
-      mk('circle', { cy: -21, r: 4, fill: '#fff' }, this.el);
+      // A pin with an emoji (like 🎤 for a talk) is drawn 1.4× bigger, so the emoji can be read.
+      const g = o.glyph ? mk('g', { transform: 'scale(1.4)' }, this.el) : this.el;
+      mk('path', { d: 'M0 0C-2-6-11-12-11-21a11 11 0 1 1 22 0c0 9-9 15-11 21z', style: `fill:${o.fill || '#e8501a'};stroke:#fff;stroke-width:2` }, g);
+      if (o.glyph) {
+        mk('circle', { cy: -21, r: 9, fill: '#fff' }, g);
+        Object.assign(mk('text', { y: -20.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', style: 'font-size:12px;fill:#000;pointer-events:none' }, g), { textContent: o.glyph }); // fill: the map's svg sets fill:none, which hides text
+      } else mk('circle', { cy: -21, r: 4, fill: '#fff' }, g);
     } else if (o.shape === 'me') {
       mk('circle', { r: 18, style: 'fill:#3b82f6;opacity:.18' }, this.el);
       mk('circle', { r: 7, style: 'fill:#3b82f6;stroke:#fff;stroke-width:3' }, this.el);
@@ -512,7 +517,7 @@ class VectorMap {
     for (const [el, m] of [[this.popEl, this.pop?.m], [this.tipEl, this.tipM]]) {
       if (!m) continue;
       const [sx, sy] = this.worldToScreen(m.x, m.y);
-      el.style.transform = `translate(${sx}px, ${sy - (m.o.shape === 'pin' ? 24 : (m.o.r || 8))}px)`;
+      el.style.transform = `translate(${sx}px, ${sy - (m.o.shape === 'pin' ? (m.o.glyph ? 34 : 24) : (m.o.r || 8))}px)`;
     }
   }
 

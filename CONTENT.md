@@ -110,6 +110,7 @@ An event's settings say when and where:
 ```
 ---
 title: Join the Critical Mass ride
+kind: Ride
 id: critical-mass
 starts: 2026-10-30 18:00
 ride: 2026-10-30 18:30
@@ -122,7 +123,9 @@ banner: Critical Mass ride · Fri Oct 30 · meet 6 PM at Gwendolyn MacEwen Parke
 ---
 ```
 
-- **starts / ride / ends**: Toronto time, as `YYYY-MM-DD HH:MM` (24-hour). `ride` is optional. **After `ends`, the card, banner and map pin all disappear by themselves.**
+- **kind**: the short label on the card, the map pin and the side panel, so people can tell a ride or a rally from a talk or a town hall: `Ride`, `Rally`, `Talk`, `Town hall`… Leave it out and it says `Event`.
+- **icon**: one emoji in the map pin's head, like `🎤` for a talk, `🗣️` for a town hall or `🚲` for a ride (optional; without it the pin has a plain white dot).
+- **starts / ride / ends**: Toronto time, as `YYYY-MM-DD HH:MM` (24-hour). `ride` is optional: with it, the card says "Meet 6:00 PM · ride 6:30 PM"; without it, "Starts 7:00 PM". **After `ends`, the card, banner and map pin all disappear by themselves.**
 - **place**: where to meet, as people should read it.
 - **at**: the nearest intersection, which is where the map pin goes. Use the City's street names, like `Walmer Rd & Lowther Ave` or `Bloor St W & Spadina Ave`. The check tells you if it can't find it.
 - For a spot that isn't at an intersection, replace `at` with **lat** and **lng**: right-click the spot in Google Maps, click the numbers at the top to copy them, and paste them as `lat: 43.66877` and `lng: -79.40591`.
@@ -130,7 +133,7 @@ banner: Critical Mass ride · Fri Oct 30 · meet 6 PM at Gwendolyn MacEwen Parke
 - **banner**: the one line shown on every tab. Keep it short.
 - **id**: a short name only this event uses, like `critical-mass-nov-27`. It's the event's link (`/#critical-mass-nov-27`), and people who closed one event's banner still see the next one's.
 
-Below the settings, write the description and a `### Bring` list. The check fails, saying which setting, if a date or the pin's position is off.
+Below the settings, write the description and, for a ride or rally, a `### Bring` list. The check fails, saying which setting, if a date or the pin's position is off.
 
 ## Adding a new section
 

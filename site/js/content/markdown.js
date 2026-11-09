@@ -284,11 +284,11 @@ export function render(s, layout = 'section', { eager = false } = {}) {
     case 'event': {
       const ev = eventOf(s);
       if (!ev || Date.now() > ev.ends) return ''; // over: js/events.js hides the space it took
-      const when = [`Meet ${fmtClock(ev.starts)}`, ev.ride && `ride ${fmtClock(ev.ride)}`].filter(Boolean).join(' · ');
+      const when = ev.ride ? `Meet ${fmtClock(ev.starts)} · ride ${fmtClock(ev.ride)}` : `Starts ${fmtClock(ev.starts)}`;
       // Details on the left; from the first ### (the "Bring" list) on the right, on wide screens.
       const split = s.blocks.findIndex((b) => b.t === 'heading');
       const [main, side] = split < 0 ? [s.blocks, []] : [s.blocks.slice(0, split), s.blocks.slice(split)];
-      return `<div class="event-main"><p class="eyebrow">${esc(fmtEventDay(ev.starts))}</p><h3 class="event-title"${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h3>`
+      return `<div class="event-main"><p class="eyebrow"><span class="pill pill-event">${esc(ev.kind)}</span> ${esc(fmtEventDay(ev.starts))}</p><h3 class="event-title"${s.id ? ` id="${esc(s.id)}"` : ''}>${esc(s.title)}</h3>`
         + `<p class="event-when"><strong>${esc(when)}</strong><br>${esc(ev.place)}</p>`
         + `<div class="cta"><a class="btn btn-event" href="/map/${esc(ev.id)}">📍 Show on map</a>${ev.link ? `<a class="btn btn-ghost" ${linkAttrs(ev.link)}>${esc(s.meta.linkLabel || 'Updates')}</a>` : ''}</div>`
         + `${renderBlocks(main)}</div>${side.length ? `<div class="event-side">${renderBlocks(side)}</div>` : ''}`;
@@ -309,18 +309,19 @@ export function render(s, layout = 'section', { eager = false } = {}) {
 }
 
 // ───────── Events ─────────
-// An event file's settings: starts, ride (optional), ends as "YYYY-MM-DD HH:MM" Toronto time; place;
-// lat and lng (the map pin); link (where updates are posted). It shows until `ends`, then hides itself.
+// An event file's settings: kind (the label, like "Ride" or "Talk"); icon (an emoji in the map pin); starts, ride (optional), ends as
+// "YYYY-MM-DD HH:MM" Toronto time; place; at, or lat and lng (the map pin); link (where updates are
+// posted). It shows until `ends`, then hides itself.
 const WHEN = /^(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})$/;
 const toDate = (v) => { const m = WHEN.exec(String(v || '').trim()); return m ? torontoToDate(m[1], m[2]) : null; };
 const fmtEventDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' }).format(d);
 const fmtClock = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(d).replace(/\s?([ap])\.?m\.?/i, (_, x) => ` ${x.toUpperCase()}M`);
 
-/** "Fri, Oct 30 · meet 6:00 PM · ride 6:30 PM", for the map popup and cards. */
+/** "Fri, Oct 30 · meet 6:00 PM · ride 6:30 PM" (or "Fri, Nov 13 · 7:00 PM" without a ride), for the map popup and cards. */
 export const fmtEventShort = (ev) => [
   new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(ev.starts),
-  `meet ${fmtClock(ev.starts)}`, ev.ride && `ride ${fmtClock(ev.ride)}`,
-].filter(Boolean).join(' · ');
+  ...(ev.ride ? [`meet ${fmtClock(ev.starts)}`, `ride ${fmtClock(ev.ride)}`] : [fmtClock(ev.starts)]),
+].join(' · ');
 
 /** "Walmer Rd & Lowther Ave" → ['Walmer Rd', 'Lowther Ave'], or null if it isn't two streets. */
 export const streetsOf = (at) => { const p = String(at || '').split(/\s+(?:&|and|at)\s+|\s*[&/]\s*/i).map((x) => x.trim()).filter(Boolean); return p.length === 2 ? p : null; };
@@ -336,7 +337,7 @@ export function eventOf(s) {
   const [starts, ride, ends] = [toDate(m.starts), m.ride ? toDate(m.ride) : null, toDate(m.ends)];
   const coords = hasLatLng(m) ? [Number(m.lat), Number(m.lng)] : null;
   if (!starts || !ends || !m.place || !(coords ? coords.every(Number.isFinite) : streetsOf(m.at))) return null;
-  return { id: `event-${s.id}`, section: s.id, title: s.title, starts, ride, ends, place: m.place, at: streetsOf(m.at), coords, link: m.link || null, banner: m.banner || s.title };
+  return { id: `event-${s.id}`, section: s.id, title: s.title, kind: String(m.kind || '').trim() || 'Event', icon: String(m.icon || '').trim() || null, starts, ride, ends, place: m.place, at: streetsOf(m.at), coords, link: m.link || null, banner: m.banner || s.title };
 }
 
 /** Extra rules for a layout, checked by tools/check.mjs. */
@@ -354,6 +355,8 @@ export function checkLayout(s, layout) {
   if (layout === 'event') {
     if (!s.title || !s.id) problems.push(`${s.file}: an event needs a "title:" and an "id:"`);
     for (const k of ['starts', 'ends']) need(k, (v) => toDate(v), `"${k}" must be a Toronto date and time like 2026-10-30 18:00`);
+    if (s.meta.kind) need('kind', (v) => String(v).trim().length <= 20, '"kind" is the short label on the event, like Ride, Rally, Talk or Town hall (20 letters at most)');
+    if (s.meta.icon) need('icon', (v) => /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\u200d\ufe0f\p{Emoji_Modifier}]*$/u.test(String(v).trim()), '"icon" (shown in the map pin) must be one emoji, like 🎤');
     if (s.meta.ride) need('ride', (v) => toDate(v), '"ride" must be a Toronto date and time like 2026-10-30 18:30');
     if (toDate(s.meta.starts) && toDate(s.meta.ends) && toDate(s.meta.ends) <= toDate(s.meta.starts)) problems.push(`${s.file}: "ends" must be after "starts"`);
     need('place', Boolean, '"place" (where to meet, as people should read it) is missing from the top of the file');

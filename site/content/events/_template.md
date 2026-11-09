@@ -1,5 +1,7 @@
 ---
 title: Name of the event, like "Join the Critical Mass ride"
+kind: Ride
+icon: 🚲
 id: short-name-with-the-date-like-critical-mass-nov-27
 starts: 2026-01-01 18:00
 ride: 2026-01-01 18:30

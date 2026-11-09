@@ -42,7 +42,7 @@ async function loadEvents() {
 export function eventCards() {
   return state.events.map((ev) => `
     <article class="card item event" data-id="${esc(ev.id)}">
-      <div class="i-top"><div><span class="pill pill-event">Event</span><div class="i-title">${esc(ev.title)}</div></div></div>
+      <div class="i-top"><div><span class="pill pill-event">${esc(ev.kind)}</span><div class="i-title">${esc(ev.title)}</div></div></div>
       <div class="i-meta"><span><b>${esc(fmtEventShort(ev))}</b></span><span>${esc(ev.place)}</span></div>
       <div class="i-actions">
         ${ev.coords ? `<button class="btn btn-ghost btn-sm" data-fly="${esc(ev.id)}">📍 Map</button>` : ''}
@@ -67,6 +67,7 @@ function draw() {
   if (ev) {
     $('#event-banner-text').textContent = ev.banner;
     $('#event-banner-text').href = `/#${ev.section}`;
+    $('#event-banner-text').dataset.icon = ev.icon || '🚲';
     $('#event-banner-close').onclick = () => { store.set(`banner:closed:${ev.id}`, true); draw(); };
   }
 
@@ -75,9 +76,9 @@ function draw() {
   const color = cssVar('--event');
   for (const e of state.events) {
     if (!e.coords) continue;
-    e.line = state.map.marker('event', e.coords, { shape: 'pin', fill: color, title: e.title })
+    e.line = state.map.marker('event', e.coords, { shape: 'pin', fill: color, glyph: e.icon, title: e.title })
       .bindTooltip(`${e.title} · ${fmtEventShort(e)}`)
-      .bindPopup(() => `<div class="pop-t"><span class="pill pill-event">Event</span></div><div><b>${esc(e.title)}</b></div><div>${esc(fmtEventShort(e))}</div><div class="small muted">${esc(e.place)}</div><a href="/#${esc(e.section)}">Details →</a>`)
+      .bindPopup(() => `<div class="pop-t"><span class="pill pill-event">${esc(e.kind)}</span></div><div><b>${esc(e.title)}</b></div><div>${esc(fmtEventShort(e))}</div><div class="small muted">${esc(e.place)}</div><a href="/#${esc(e.section)}">Details →</a>`)
       .on('click', () => highlight(e.id));
   }
 }
