@@ -14,7 +14,7 @@ import { C, DEMO, LIVE, TAG, state } from './state.js';
 import { loadContent } from './content/load.js';
 import { route, getTab, setContentReady, applyFocus, wireLinks } from './router.js';
 import { initMap, findAny, focusOnMap, overlayFor } from './map/view.js';
-import { highlight, syncToggles, toggleSheet } from './map/sheet.js';
+import { enableSheetSwipe, highlight, syncToggles } from './map/sheet.js';
 import { titleOf } from './map/reports.js';
 import { loadCams, setCamLayer, wireCameras } from './map/cameras.js';
 import { startCityWork, renderQuietList } from './map/city-work.js';
@@ -29,7 +29,7 @@ function wire() {
   syncToggles();
 
   $('#share-site').addEventListener('click', () => share(C.SITE_NAME, linkTo(TAB_PATHS[getTab()]), "Help keep Toronto's bike lanes: volunteer, donate, see the lanes at risk and know your rights."));
-  $('#sheet-toggle').addEventListener('click', () => { if (!isWide()) toggleSheet(); });
+  enableSheetSwipe(isWide);
 
   // Buttons inside rendered cards and lists are wired here, once, by their data-* attribute.
   document.addEventListener('click', async (e) => {
