@@ -13,6 +13,19 @@ media:
   extensions: [jpg, jpeg, png, webp]
   rename: safe          # "My Photo.JPG" → my-photo.jpg, the naming CONTENT.md asks for
 
+# Saving only updates the draft (the `content` branch) and its preview. This button puts it live, once
+# the checks pass on it (.github/workflows/publish-content.yml). No pull request.
+actions:
+  - name: publish
+    label: Publish to the live site
+    workflow: publish-content.yml
+    ref: current
+    cancelable: false
+    confirm:
+      title: Publish to the live site?
+      message: "Everything saved on the draft goes live, including other editors' unpublished changes. Look at the preview first: https://content-bikelanewatchto.mail-0db.workers.dev. If a check fails, nothing is published, and the Actions page says why."
+      button: Publish
+
 settings:
   content:
     merge: true         # keep settings that have no form field below, instead of dropping them on save

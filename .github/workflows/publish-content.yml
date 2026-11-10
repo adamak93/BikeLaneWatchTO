@@ -1,47 +1,62 @@
-# Publishes CMS edits without pull requests. Pages CMS saves to the `content` branch; when the checks
-# (check.yml) pass on a commit there, main is moved forward to that exact commit, and Cloudflare
-# publishes main as usual. A commit that fails the checks never reaches main, so the live site stays
-# on the last good version until a later edit fixes it. See CMS.md.
-#
-# The ruleset on main allows this push because the commit has already passed "check". GitHub runs
-# workflow_run workflows from main, so this file only takes effect once it's on main.
+# The "Publish to the live site" button in Pages CMS (actions in .pages.yml). Editors save drafts to the
+# `content` branch and look at them on its preview; this publishes the draft without a pull request:
+#   1. check: runs the site's checks on the exact commit being published. Its result is the "check"
+#      that the ruleset on main requires, so a commit that fails can't become main.
+#   2. publish: moves main forward to that commit, and Cloudflare publishes main as usual.
+# It can also be run by hand from the Actions tab, on the `content` branch. See CMS.md.
 name: Publish content
 
 on:
-  workflow_run:
-    workflows: [Checks]
-    types: [completed]
-    branches: [content]
-
-permissions:
-  contents: write
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: Sent by Pages CMS (who pressed Publish). Leave empty when running it by hand.
+        required: false
+        default: ''
 
 concurrency:
   group: publish-content
   cancel-in-progress: false
 
 jobs:
-  publish:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+  check: # this job's name is the required check on main: keep it "check"
+    if: github.ref == 'refs/heads/content'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/check.mjs
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
-      - name: Move main forward to the checked commit
+      - name: Move main forward to the checked draft
         env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
+          SHA: ${{ github.sha }}
+          PAYLOAD: ${{ inputs.payload }}
         run: |
-          git fetch origin content main
+          who=$(jq -rn --arg p "$PAYLOAD" '($p | fromjson? // {}) | .triggeredBy.name // .triggeredBy.githubUsername // empty' | tr -d '\n' | cut -c1-80)
+          git fetch origin main "$SHA"
           if git merge-base --is-ancestor "$SHA" origin/main; then
-            echo "Already live: $SHA is on main."; exit 0
+            echo "Nothing new to publish: everything on content is already live." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           if ! git merge-base --is-ancestor origin/main "$SHA"; then
-            echo "::error::main has changes that content doesn't (sync-content.yml merges them in). Nothing was published; the next CMS save will try again."
+            echo "::error::main has a change the draft doesn't have yet. The \"Sync content branch\" workflow brings it in within a minute; press Publish again after that."
             exit 1
           fi
-          # Only the checked commit: a newer save on content gets its own run once its checks pass.
+          {
+            echo "### Published${who:+ by $who}"
+            git log --reverse --format='- %s (%an)' "origin/main..$SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
           git push origin "$SHA:refs/heads/main"
-          echo "Published $SHA" >> "$GITHUB_STEP_SUMMARY"
-          git log --format='- %s (%an)' "origin/main..$SHA" >> "$GITHUB_STEP_SUMMARY"
