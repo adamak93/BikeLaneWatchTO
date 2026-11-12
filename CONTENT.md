@@ -1,10 +1,10 @@
 # Editing the site's text
 
-Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`site/content/`](site/content/). You can change them without touching any code.
+Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`legacy/site/content/`](legacy/site/content/). You can change them without touching any code.
 
 ## The easy way: edit on GitHub
 
-1. Open the file you want in [`site/content/`](site/content/) (see the list below).
+1. Open the file you want in [`legacy/site/content/`](legacy/site/content/) (see the list below).
 2. Click the ✏️ pencil icon ("Edit this file").
 3. Make your change. The **Preview** tab shows roughly how it will look.
 4. Click **Commit changes…**, describe what you changed (for example "Add the new volunteer form"), choose **Create a new branch and start a pull request**, and confirm.
@@ -74,7 +74,7 @@ HTML, images and tables aren't supported.
 
 ## Photos
 
-Photos live in [`site/media/`](site/media/). The photo at the top of Get involved is set in `involved/photo.md`:
+Photos live in [`legacy/site/media/`](legacy/site/media/). The photo at the top of Get involved is set in `involved/photo.md`:
 
 ```
 ---
@@ -95,13 +95,13 @@ credit:
 
 ## Events
 
-Each event (a ride, a rally…) is its own file in [`site/content/events/`](site/content/events/). Every current and upcoming event gets a card under "Upcoming events" on the landing page and a pin on the map, and the soonest one gets the banner on every tab. Several can run at once. **Each one disappears by itself after its end time, and when there are none, the whole "Upcoming events" section disappears too.**
+Each event (a ride, a rally…) is its own file in [`legacy/site/content/events/`](legacy/site/content/events/). Every current and upcoming event gets a card under "Upcoming events" on the landing page and a pin on the map, and the soonest one gets the banner on every tab. Several can run at once. **Each one disappears by itself after its end time, and when there are none, the whole "Upcoming events" section disappears too.**
 
 To add one:
 
-1. Copy [`events/_template.md`](site/content/events/_template.md) to a new file named after the date and event, like `2026-11-27-critical-mass.md`.
+1. Copy [`events/_template.md`](legacy/site/content/events/_template.md) to a new file named after the date and event, like `2026-11-27-critical-mass.md`.
 2. Fill in the settings and the text (below).
-3. Add the file's name as a new line in [`events/list.txt`](site/content/events/list.txt). That list is what the site reads; the check fails if a file isn't on it, or if it lists a file that doesn't exist.
+3. Add the file's name as a new line in [`events/list.txt`](legacy/site/content/events/list.txt). That list is what the site reads; the check fails if a file isn't on it, or if it lists a file that doesn't exist.
 
 Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted (the file and its line in `list.txt`).
 
@@ -137,6 +137,6 @@ Below the settings, write the description and, for a ride or rally, a `### Bring
 
 ## Adding a new section
 
-That needs one line in `site/index.html`, so ask a developer, or see "Common changes" in [CONTRIBUTING.md](CONTRIBUTING.md). Write the new file first; the check fails until the file is placed on the page, so nothing gets forgotten.
+That needs one line in `legacy/site/index.html`, so ask a developer, or see "Common changes" in [CONTRIBUTING.md](CONTRIBUTING.md). Write the new file first; the check fails until the file is placed on the page, so nothing gets forgotten.
 
 These files use the same format as the upcoming version of the site, so they'll move across unchanged.

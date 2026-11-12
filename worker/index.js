@@ -6,11 +6,13 @@
  *   • GET /api/status returns that saved result, so every visitor gets the same fresh data
  *     without each phone polling Bluesky. If it's missing or stale, the site reads Bluesky itself.
  */
-import { CONFIG as C } from '../site/config.js';
-import { create as createBluesky } from '../site/js/shared/bsky.js';
+// The same settings and Bluesky reader as the React app. Wrangler bundles the TypeScript itself.
+// Those src/ files must stay free of browser-only code (window, document, import.meta.env).
+import { CONFIG } from '../src/constants/config.ts';
+import { createReader } from '../src/lib/bluesky/reader.ts';
 import * as Permits from './permits.js';
 
-const Bsky = createBluesky(C);
+const Bsky = createReader(CONFIG);
 
 // Keep in step with "triggers.crons" in wrangler.jsonc.
 const BLUESKY_CRON = '*/3 * * * *';
@@ -30,8 +32,8 @@ async function save(env, key, data) {
 
 async function updateBluesky(env) {
   const profiles = await Bsky.resolveTrustedSources();
-  const { list, searchFailed } = await Bsky.loadItems(profiles);
-  const items = list.filter((s) => s.kind !== 'live'); // livestreams are parked on the feature/live-tab branch
+  const { reports, searchFailed } = await Bsky.loadReports(profiles);
+  const items = reports.filter((s) => s.kind !== 'live'); // livestreams are parked on the feature/live-tab branch
   const trustedSources = profiles.map((p) => ({ handle: p.handle, did: p.did, avatar: p.avatar }));
   const wrote = await save(env, 'bluesky', { items, trustedSources, searchFailed });
   console.log(`bluesky: ${items.length} items${searchFailed ? ' (search failed)' : ''}${wrote ? ', saved' : ''}`);

@@ -9,36 +9,36 @@ You need **Node 20+**. Python 3 is optional, and only needed for refreshing City
 ```bash
 git clone <your fork's URL>
 cd BikeLaneWatchTO
-npm run dev
+npm run legacy:dev
 ```
 
 Then open:
 - **http://localhost:8000/?demo**: sample reports and the active works stripe. A striped "SAMPLE DATA" bar marks it.
 - **http://localhost:8000/**: live data from Bluesky. With no `TRUSTED_SOURCES` set, everything shows as unverified, so tap **Unverified** to see it.
 
-`npm run dev` serves `site/` with caching turned off, so a page reload always picks up your edits. You can also use `python3 -m http.server 8000 --directory site`.
+`npm run legacy:dev` serves `legacy/site/` with caching turned off, so a page reload always picks up your edits. You can also use `python3 -m http.server 8000 --directory legacy/site`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Serves `site/` on port 8000 (`--port 3000` or `PORT=3000` to change it) |
-| `npm run dev:phone` | Same, but reachable from a phone on your Wi-Fi (prints the address) |
-| `npm run dev:permits` | Same, plus `/api/status` built from the City's live permit feed by the Worker's own code, so removal work and City work show as on the live site. Add `-- --port 8001` if 8000 is taken |
+| `npm run legacy:dev` | Serves `legacy/site/` on port 8000 (`--port 3000` or `PORT=3000` to change it) |
+| `npm run legacy:dev:phone` | Same, but reachable from a phone on your Wi-Fi (prints the address) |
+| `npm run legacy:dev:permits` | Same, plus `/api/status` built from the City's live permit feed by the Worker's own code, so removal work and City work show as on the live site. Add `-- --port 8001` if 8000 is taken |
 | `npm run dev:worker` | Runs the site and the Cloudflare Worker locally on port 8787 (downloads Wrangler on first run). See "The Worker" in the README |
-| `npm run check` | All automated checks (also runs on GitHub for every push and pull request) |
-| `npm run preview` | Builds `dist/` exactly as it would be deployed and serves it |
-| `npm run release` | Checks, then builds `dist/` for deployment (needs `TRUSTED_SOURCES`) |
-| `npm run images` | Re-renders `og.jpg` and the app icons (needs Chrome or Chromium) |
-| `npm run data:cameras` | Refreshes `cameras.json` from Toronto Open Data |
-| `npm run data:basemap` | Rebuilds `basemap/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
+| `npm run legacy:check` | All automated checks (also runs on GitHub for every push and pull request) |
+| `npm run legacy:preview` | Builds `legacy/dist/` exactly as it would be deployed and serves it |
+| `npm run legacy:release` | Checks, then builds `legacy/dist/` for deployment (needs `TRUSTED_SOURCES`) |
+| `npm run legacy:images` | Re-renders `og.jpg` and the app icons (needs Chrome or Chromium) |
+| `npm run legacy:data:cameras` | Refreshes `cameras.json` from Toronto Open Data |
+| `npm run legacy:data:basemap` | Rebuilds `basemap/*.json` from Toronto Open Data (downloads about 97 MB to a temp folder) |
 
 `npm` only runs these scripts. Nothing is installed, and there's no `node_modules` (`dev:worker` fetches Wrangler into npm's cache).
 
 ## How it fits together
 
 ```
-site/                     everything that gets deployed, served as-is (no build step)
+legacy/site/              everything that gets deployed, served as-is (no build step)
   index.html              page structure only: tabs, panels, dialogs, and a placeholder per section of text
   config.js               ← settings: hashtag, trusted sources, live reports on/off, active works, map centre
   content/                ← all the words, in Markdown (see CONTENT.md)
@@ -69,27 +69,27 @@ site/                     everything that gets deployed, served as-is (no build 
   media/                  ← images and other files for the site (served at /media/…)
 worker/                   Cloudflare Worker: timers that refresh Bluesky + City permits, /api/status
 wrangler.jsonc            Worker settings (name, site folder, timers, KV)
-tools/                    dev server, checks, release, image and data builders
+legacy/tools/             dev server, checks, release, image and data builders
 ```
 
 ### Common changes
 
 | To… | Do this |
 |---|---|
-| Change some words | Edit the file in `site/content/`. [CONTENT.md](CONTENT.md) explains the format; `npm run check` points to the file and line if something's off |
+| Change some words | Edit the file in `legacy/site/content/`. [CONTENT.md](CONTENT.md) explains the format; `npm run legacy:check` points to the file and line if something's off |
 | Add a link (volunteer, legal help…) | Add a line to the list in that section's `.md` file: `- **Name**: what it is [Label](https://…)` |
-| Add a section | Write a new `.md` file in `site/content/`, then add `<div data-content="folder/file.md"></div>` where it goes in `index.html`. The check fails if a file isn't placed or a placeholder has no file |
+| Add a section | Write a new `.md` file in `legacy/site/content/`, then add `<div data-content="folder/file.md"></div>` where it goes in `index.html`. The check fails if a file isn't placed or a placeholder has no file |
 | Change how sections look | Text styles are in `css/content.css`; special layouts (`hero`, `emergency`, `boxed`) are `render()` in `js/content/markdown.js` |
-| Add an event (ride, rally) | Copy `site/content/events/_template.md`, fill it in, and add its file name to `site/content/events/list.txt` (see "Events" in CONTENT.md). It shows on the landing page, the banner and the map until it ends |
+| Add an event (ride, rally) | Copy `legacy/site/content/events/_template.md`, fill it in, and add its file name to `legacy/site/content/events/list.txt` (see "Events" in CONTENT.md). It shows on the landing page, the banner and the map until it ends |
 | Turn live crew reports back on | `SHOW_LIVE: true` in `config.js` |
-| Add a tab | A `<section class="panel" id="panel-x">` and a tab link (`href="/x"`) in `index.html`; add it to `TAB_PATHS` and `isPagePath` in `js/lib/paths.js`, to `TITLES` in `js/router.js`, and a `no-cache` rule for `/x` in `site/_headers` |
+| Add a tab | A `<section class="panel" id="panel-x">` and a tab link (`href="/x"`) in `index.html`; add it to `TAB_PATHS` and `isPagePath` in `js/lib/paths.js`, to `TITLES` in `js/router.js`, and a `no-cache` rule for `/x` in `legacy/site/_headers` |
 | Change the map | `js/map/`: `view.js` sets it up, `reports.js` and `works.js` draw on it, `list.js` fills the side list |
 
-**Data flow:** every few minutes the Worker searches Bluesky for posts with the hashtag, reads each trusted source's feed, and reads the City's road-restriction permits. It saves the result in Cloudflare KV, and the page reads it from `/api/status`. If that's unavailable (for example with `npm run dev`), the browser reads Bluesky itself. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no database and no accounts.
+**Data flow:** every few minutes the Worker searches Bluesky for posts with the hashtag, reads each trusted source's feed, and reads the City's road-restriction permits. It saves the result in Cloudflare KV, and the page reads it from `/api/status`. If that's unavailable (for example with `npm run legacy:dev`), the browser reads Bluesky itself. A repost by a trusted source marks a post verified (see the README). The map, cameras and bike network come from City of Toronto Open Data, bundled with the site. There's no database and no accounts.
 
 ## Testing
 
-**Automated:** `npm run check` imports the site's real modules (`js/shared/`, the map, the content parser) under Node. It covers:
+**Automated:** `npm run legacy:check` imports the site's real modules (`js/shared/`, the map, the content parser) under Node. It covers:
 - turning Bluesky-shaped posts into reports and streams, including the composer's shortened links
 - Toronto time across daylight saving
 - stream detection per platform
@@ -110,7 +110,7 @@ Add a case there when you fix a parsing or geocoding bug.
 - Resize across 900px to check both the phone and desktop layouts. Browser dev tools' device mode is fine for layout, but not for touch.
 
 **On a phone:**
-- **Same Wi-Fi:** run `npm run dev:phone` and open the printed address. Location, share and copy need HTTPS on phones, so they won't work over this plain-HTTP address. Everything else does.
+- **Same Wi-Fi:** run `npm run legacy:dev:phone` and open the printed address. Location, share and copy need HTTPS on phones, so they won't work over this plain-HTTP address. Everything else does.
 - **Real HTTPS:** a tunnel such as `cloudflared tunnel --url http://localhost:8000` gives you a temporary `https://` URL where those work too.
 - **iOS Simulator** (Xcode): Safari in the simulator reaches `http://localhost:8000` directly. This is how pinch, pan and tap targets were tested.
 - **Android Emulator** (Android Studio): use `http://10.0.2.2:8000`.
@@ -121,12 +121,12 @@ Add a case there when you fix a parsing or geocoding bug.
 
 **Use your own name, hashtag and trusted sources.** People make safety decisions based on what the site marks as verified, so a fork must never be mistaken for the original. The MIT license covers the code, not the name.
 
-1. **Settings:** in `site/config.js`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `SITE_URL`, and optionally `TIPS_EMAIL`.
-2. **Text:** in `site/content/`, update the rights, legal help, removal timeline and Get involved links. Phone numbers and laws are Ontario-specific.
-3. **Images:** run `npm run images` so the preview card shows your name.
-4. **Deploy:** run `npm run release` and upload `dist/` to Netlify or Cloudflare Pages. For GitHub Pages, opt in to `.github/workflows/deploy-pages.yml`; see the comments at its top.
+1. **Settings:** in `legacy/site/config.js`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `SITE_URL`, and optionally `TIPS_EMAIL`.
+2. **Text:** in `legacy/site/content/`, update the rights, legal help, removal timeline and Get involved links. Phone numbers and laws are Ontario-specific.
+3. **Images:** run `npm run legacy:images` so the preview card shows your name.
+4. **Deploy:** run `npm run legacy:release` and upload `legacy/dist/` to Netlify or Cloudflare Pages. For GitHub Pages, opt in to `.github/workflows/deploy-pages.yml`; see the comments at its top.
 
-**Another city:** the map, geocoder and cameras use Toronto's Open Data. You'd need to point `tools/build-basemap.py` at your city's street centreline and cycling network (or OpenStreetMap), change the projection centre in it and in `js/map/vector-map.js`, and replace the camera source. The rest of the site is city-agnostic.
+**Another city:** the map, geocoder and cameras use Toronto's Open Data. You'd need to point `legacy/tools/build-basemap.py` at your city's street centreline and cycling network (or OpenStreetMap), change the projection centre in it and in `js/map/vector-map.js`, and replace the camera source. The rest of the site is city-agnostic.
 
 ## Code conventions
 
@@ -134,13 +134,13 @@ Add a case there when you fix a parsing or geocoding bug.
 - **One job per module.** If a file starts doing two things, split it. Code the Worker also runs goes in `js/shared/` and must not touch the DOM.
 - **Words go in `content/`, not in code or `index.html`.** UI labels on buttons and forms are the exception.
 - **Escape everything from outside.** Post text, names and URLs go through `esc()`, and links through `safeUrl()`, before reaching HTML.
-- **No inline scripts or `on…=` attributes.** The Content-Security-Policy blocks them, and `npm run check` fails on them. If you add a new outside service, add it to the policy in `index.html`, and the check will tell you if you forget.
+- **No inline scripts or `on…=` attributes.** The Content-Security-Policy blocks them, and `npm run legacy:check` fails on them. If you add a new outside service, add it to the policy in `index.html`, and the check will tell you if you forget.
 - **Phones first.** Write base styles for phones, then adjust in the `min-width: 900px` block at the end of the same CSS file.
 - **Keep it light.** The check enforces size budgets for the map data.
 - **Never** store visitor data, add analytics or require an account.
 
 ## Pull request checklist
-- [ ] `npm run check` passes
+- [ ] `npm run legacy:check` passes
 - [ ] Tried it at phone width and desktop width (and with `?demo`)
 - [ ] New outside services are added to the CSP in `index.html`
 - [ ] No test hashtag, test trusted sources or personal info in `config.js`

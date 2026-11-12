@@ -1,0 +1,5 @@
+/* React-only additions. The other files here are copied as-is from legacy/site/css/. */
+
+/* base.css lays out <body> as a grid of header, banner, main and tabs. React renders those inside #root,
+ * so #root steps out of the way and they stay direct grid items. */
+#root { display: contents; }

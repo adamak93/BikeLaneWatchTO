@@ -1,0 +1,52 @@
+/* The page frame: top bar, tab bar and panels. Desktop moves the tabs into the top bar. */
+/* Top bar */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 14px; background: var(--card); border-bottom: 1px solid var(--line); z-index: 20; }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 1.02rem; }
+.icon-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--ink); font: inherit; font-weight: 600; font-size: .92rem; padding: 8px 10px; border-radius: 10px; cursor: pointer; min-height: 40px; }
+.icon-btn:active { background: var(--bg-2); }
+.icon-btn svg { width: 20px; height: 20px; }
+
+/* Fixed rows, so the layout doesn't shift when the event banner is hidden */
+.top { grid-row: 1; }
+.event-banner { grid-row: 2; }
+main { grid-row: 3; }
+.tabs { grid-row: 4; }
+
+/* Event banner (js/events.js): under the top bar on every tab */
+.event-banner { display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; min-height: 40px; background: var(--event); color: #fff; z-index: 19; }
+.event-banner[hidden] { display: none; }
+.event-banner a { flex: 1; min-width: 0; color: inherit; font-weight: 800; font-size: .88rem; text-decoration: none; padding: 9px 0; }
+.event-banner a::before { content: attr(data-icon) " "; } /* the event's icon, or 🚲 (js/events.js) */
+.event-banner a::after { content: " →"; }
+.event-banner button { flex: none; width: 40px; height: 40px; border: 0; background: none; color: inherit; font-size: 1rem; cursor: pointer; border-radius: 8px; }
+
+/* Panels */
+main { position: relative; overflow: hidden; overflow: clip; }
+.panel { position: absolute; inset: 0; }
+.panel[hidden] { display: none; }
+.scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 40px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+/* Bottom tabs */
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
+.tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; color: var(--ink-2); font-size: .74rem; font-weight: 700; position: relative; }
+.tabs a[aria-selected="true"] { color: var(--lane); }
+.tabs a[aria-selected="true"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--lane); }
+
+@media (min-width: 900px) {
+  body { grid-template-rows: var(--top) auto 1fr; }
+
+  /* Header: brand · tabs · share */
+  .top { padding: 0 20px 0 24px; }
+  .brand { font-size: 1.1rem; }
+  .tabs {
+    position: fixed; top: 0; left: 50%; transform: translateX(-50%); height: var(--top); z-index: 30;
+    display: flex; gap: 4px; background: none; border: 0; padding: 0;
+  }
+  .tabs a { flex-direction: row; gap: 8px; padding: 0 18px; font-size: .95rem; color: var(--ink-2); border-radius: 10px; margin: 8px 0; }
+  .tabs a:hover { background: var(--bg-2); color: var(--ink); }
+  .tabs a[aria-selected="true"] { color: var(--lane); background: var(--lane-soft); }
+  .tabs a[aria-selected="true"]::before { display: none; }
+  .tabs svg { width: 20px; height: 20px; }
+}

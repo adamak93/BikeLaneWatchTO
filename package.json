@@ -8,16 +8,38 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "node tools/serve.mjs",
-    "dev:phone": "node tools/serve.mjs --host",
-    "dev:permits": "node tools/serve.mjs --permits",
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
     "dev:worker": "npx --yes wrangler@4.151.0 dev --test-scheduled",
-    "check": "node tools/check.mjs",
-    "test": "node tools/check.mjs",
-    "release": "node tools/release.mjs",
-    "preview": "node tools/release.mjs --allow-no-trusted-sources && node tools/serve.mjs --dist",
-    "images": "node tools/make-images.mjs",
-    "data:cameras": "python3 tools/update-cameras.py",
-    "data:basemap": "python3 tools/build-basemap.py"
+    "legacy:dev": "node legacy/tools/serve.mjs",
+    "legacy:dev:phone": "node legacy/tools/serve.mjs --host",
+    "legacy:dev:permits": "node legacy/tools/serve.mjs --permits",
+    "legacy:check": "node legacy/tools/check.mjs",
+    "legacy:release": "node legacy/tools/release.mjs",
+    "legacy:preview": "node legacy/tools/release.mjs --allow-no-trusted-sources && node legacy/tools/serve.mjs --dist",
+    "legacy:images": "node legacy/tools/make-images.mjs",
+    "legacy:data:cameras": "python3 legacy/tools/update-cameras.py",
+    "legacy:data:basemap": "python3 legacy/tools/build-basemap.py"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "eslint": "^10.14.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.13.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vite": "^8.3.6"
   }
 }

@@ -1,5 +1,7 @@
-# Build output: regenerate with `npm run release`
+# Build output: the React app (`npm run build`) and the old site (`npm run legacy:release`)
 dist/
+dist-ssr/
+*.local
 
 # OS and editor files
 .DS_Store
@@ -27,12 +29,14 @@ __pycache__/
 npm-debug.log*
 
 # Kept in git on purpose (generated, but needed to run without downloads or Chrome):
-#   site/basemap/*.json basemap built from ~97 MB of City data: `npm run data:basemap`
-#   site/cameras.json camera list:                           `npm run data:cameras`
-#   site/og.jpg, site/*.png  preview image and icons:         `npm run images`
+#   legacy/site/basemap/*.json basemap built from ~97 MB of City data: `npm run legacy:data:basemap`
+#   legacy/site/cameras.json camera list:                           `npm run legacy:data:cameras`
+#   legacy/site/og.jpg, site/*.png  preview image and icons:         `npm run legacy:images`
 
 
 CLAUDE.md
 /.playwright-mcp
 # Playwright test output
 test-results/
+
+MIGRATION.md
