@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { DEMO } from '../constants/mode'
 import { demoCityWork } from '../services/demo'
-import { fresh, loadStatus } from '../services/status'
+import { fresh, loadStatus, PERMITS_STALE_MIN } from '../services/status'
 import type { CityWork } from '../types/works'
 import { usePolling } from './usePolling'
 
@@ -17,7 +17,7 @@ export function useCityWork(): CityWork[] {
     if (DEMO) next = demoCityWork()
     else {
       const permits = (await loadStatus())?.permits
-      if (fresh(permits, 120)) next = permits.data.cityWork || []
+      if (fresh(permits, PERMITS_STALE_MIN)) next = permits.data.cityWork || []
     }
     if (next) setList(next.filter((w) => w.latlngs?.length && !ended(w))) // no Worker, or it's behind: keep what's shown
   }, 10 * 60e3)

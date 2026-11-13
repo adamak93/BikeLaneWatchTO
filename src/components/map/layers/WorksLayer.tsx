@@ -5,22 +5,23 @@ import { useEffect, useEffectEvent } from 'react'
 import type { Work, WorkStatus } from '../../../types/works'
 import { esc } from '../../../utils/html'
 import { fmtDay } from '../../../utils/time'
-import { permitLine, worksLinks } from '../../../utils/works'
+import { permitLine, WORK_PILL, worksLinks } from '../../../utils/works'
 import { useMap } from '../mapContext'
 
-const LOOK: Record<WorkStatus, { pill: string; className: string }> = {
-  active: { pill: '<span class="pill pill-works">🚧 Removal underway</span>', className: 'vm-works' },
-  planned: { pill: '<span class="pill pill-planned">🚧 Scheduled</span>', className: 'vm-works vm-planned' },
-  ended: { pill: '<span class="pill pill-cleared">Permit ended</span>', className: 'vm-ended' },
+const CLASS: Record<WorkStatus, string> = {
+  active: 'vm-works',
+  planned: 'vm-works vm-planned',
+  ended: 'vm-ended',
 }
 
 function popup(w: Work): string {
+  const pill = WORK_PILL[w.status]
   const permit = permitLine(w)
   const when = permit
     ? `<div class="small muted">${esc(permit)}</div>`
     : w.start ? `<div class="small muted">Since ${esc(fmtDay(w.start))}</div>` : ''
   const links = worksLinks(w).map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${l.label} ↗</a>`).join(' · ')
-  return `<div class="pop-t">${LOOK[w.status].pill}</div><div>${esc(w.title)}</div>${when}${links}`
+  return `<div class="pop-t"><span class="pill pill-${pill.variant}">${esc(pill.label)}</span></div><div>${esc(w.title)}</div>${when}${links}`
 }
 
 type WorksLayerProps = {
@@ -33,7 +34,7 @@ export function WorksLayer({ works, onSelect }: WorksLayerProps) {
   const select = useEffectEvent(onSelect)
   useEffect(() => {
     for (const w of works) {
-      map.polyline('works', w.latlngs, { className: LOOK[w.status].className, id: w.id })
+      map.polyline('works', w.latlngs, { className: CLASS[w.status], id: w.id })
         .bindTooltip(`${w.status === 'ended' ? '' : '🚧 '}${w.title}`)
         .bindPopup(() => popup(w))
         .on('click', () => select(w.id))

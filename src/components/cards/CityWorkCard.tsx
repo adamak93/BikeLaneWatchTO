@@ -1,17 +1,14 @@
 /* Regular City work on an at-risk street (water mains, repaving…), in the City's own words. */
 import { useState } from 'react'
 import type { CityWork } from '../../types/works'
-import { CITY_RESTRICTIONS_MAP } from '../../constants/urls'
-import { fmtDay } from '../../utils/time'
-import { safeUrl } from '../../utils/url'
-import { cityWorkDates, cityWorkStarted } from '../../utils/works'
+import { cityWorkHref, cityWorkPermitLine, cityWorkPillText } from '../../utils/works'
 import { Button, LinkButton } from '../ui/Button'
 import { ItemCard } from '../ui/ItemCard'
 import { Pill } from '../ui/Pill'
 
-/** "City work", or "City work · starts Tue, Oct 13" before it begins. Also used in the map popup. */
+/** "City work", or "City work · starts Tue, Oct 13" before it begins. */
 export function CityWorkPill({ work }: { work: CityWork }) {
-  return <Pill variant="city">{cityWorkStarted(work) ? 'City work' : `City work · starts ${fmtDay(work.start)}`}</Pill>
+  return <Pill variant="city">{cityWorkPillText(work)}</Pill>
 }
 
 type CityWorkCardProps = {
@@ -35,11 +32,11 @@ export function CityWorkCard({ work: w, focused, onFly }: CityWorkCardProps) {
       actions={
         <>
           <Button size="sm" onClick={() => onFly(w.id)}>📍 Map</Button>
-          <LinkButton size="sm" href={safeUrl(w.source) || CITY_RESTRICTIONS_MAP} external>City map ↗</LinkButton>
+          <LinkButton size="sm" href={cityWorkHref(w)} external>City map ↗</LinkButton>
         </>
       }
     >
-      <div className="i-by">City permit: {cityWorkDates(w)}</div>
+      <div className="i-by">{cityWorkPermitLine(w)}</div>
       {hasMore && (
         <>
           <button type="button" className="more-btn" aria-expanded={more} onClick={() => setMore(!more)}>

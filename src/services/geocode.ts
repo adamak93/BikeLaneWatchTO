@@ -19,16 +19,37 @@ const ABBR: Record<string, string> = {
 const expand = (s: string) => s.trim().replace(/\./g, '').split(/\s+/).map((w) => ABBR[w.toLowerCase()] || w).join(' ')
 
 const CACHE_KEY = 'geo:v2'
+/** Places kept in this browser; the oldest are dropped past this. */
+const CACHE_MAX = 200
 const cache = store.get<Record<string, GeocodeResult | null>>(CACHE_KEY, {})
 let lastNominatim = 0
+/** After Nominatim fails (offline, rate-limited, down), leave it alone for a while instead of retrying every refresh. */
+const PAUSE_MS = 10 * 60e3
+let pausedUntil = 0
 
 async function nominatim(q: string): Promise<LatLng | null> {
+  if (Date.now() < pausedUntil) throw new Error('Nominatim paused after a failure')
   const wait = 1100 - (Date.now() - lastNominatim)
   if (wait > 0) await new Promise((r) => setTimeout(r, wait))
   lastNominatim = Date.now()
   const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca&bounded=1&viewbox=${BOX.w},${BOX.n},${BOX.e},${BOX.s}&q=${encodeURIComponent(q)}`
-  const d = (await (await fetch(url)).json()) as { lat: string; lon: string }[]
-  return d[0] ? [+d[0].lat, +d[0].lon] : null
+  try {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`Nominatim: HTTP ${res.status}`)
+    const d = (await res.json()) as { lat: string; lon: string }[]
+    return d[0] ? [+d[0].lat, +d[0].lon] : null
+  } catch (e) {
+    pausedUntil = Date.now() + PAUSE_MS
+    throw e
+  }
+}
+
+function remember(key: string, res: GeocodeResult | null) {
+  delete cache[key] // re-added at the end, so the oldest entries are first
+  cache[key] = res
+  const keys = Object.keys(cache)
+  for (const k of keys.slice(0, Math.max(0, keys.length - CACHE_MAX))) delete cache[k]
+  store.set(CACHE_KEY, cache)
 }
 
 /** Resolves to the coordinates, or null if nothing was found. */
@@ -54,7 +75,6 @@ export async function geocode(where: string): Promise<GeocodeResult | null> {
     console.warn('geocode failed', where, e)
     return null // not cached, so it's tried again later
   }
-  cache[key] = res
-  store.set(CACHE_KEY, cache)
+  remember(key, res)
   return res
 }

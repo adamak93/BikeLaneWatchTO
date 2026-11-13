@@ -145,7 +145,7 @@ npm run preview           # serves dist/ locally, as it will be deployed
 
 | Timer | Job |
 |---|---|
-| every 3 min | Reads Bluesky (the same code as the site, `src/lib/bluesky/`) and saves the reports and trusted sources |
+| every 3 min | Reads Bluesky (the same code as the site, `src/lib/bluesky/`) and saves the reports and trusted sources. Skipped while `SHOW_LIVE` is `false`, since nothing reads them then |
 | every 15 min | Downloads the City's [road restrictions](https://open.toronto.ca/dataset/road-restrictions/) (~4 MB), keeps permits on the Bill 212 streets whose description matches lane removal wording (`worker/permits.js`), and saves them |
 
 Results go into Cloudflare KV (binding `STATUS`, created automatically on the first deploy). `GET /api/status` returns them, cached for a minute. The site reads that file. If it's missing or more than 20 minutes old, the site reads Bluesky directly.
@@ -153,14 +153,14 @@ Results go into Cloudflare KV (binding `STATUS`, created automatically on the fi
 The Worker imports `src/constants/config.ts` and `src/lib/bluesky/` straight from the app (Wrangler bundles the TypeScript), so those files and what they import must not use browser-only things like `window` or `document`. A check enforces it.
 
 **Check it's working:** open https://torontobikelanewatch.com/api/status.
-- `bluesky.checked` and `permits.checked` should be within the last 15 and 60 minutes.
-- `errors` lists the last failure per job, if any.
+- `bluesky.checked` and `permits.checked` should be within the last 15 and 60 minutes. (While `SHOW_LIVE` is `false` the Bluesky job is skipped, so `bluesky` stays at its last run, or is missing.)
+- `errors` lists the last failure per job, if any. A failure that keeps happening is re-recorded at most once an hour, so `at` can lag by up to an hour.
 - `permits.data.review` lists other high-impact permits on those streets that didn't match the removal wording. Glance at it now and then: if the City words a later phase differently, it shows up there first. Add it to `ACTIVE_WORKS`, or add the wording to `REMOVAL` in `worker/permits.js`.
 - `permits.data.cityWork` is every other current permit on those streets (water mains, utilities, repaving…). The map shows them as dashed purple "City work" lines in the City's own words, so people who see a closed lane can check what it is. It's shown whether or not crew reports are on.
 
 **Certificate quirk:** `secure.toronto.ca`, which serves the road restrictions, sends an incomplete certificate chain. Browsers, curl, Node and the deployed Worker accept it, but the local Workers runtime (`wrangler dev`) refuses it.
 
-**Free plan limits** (Workers Free): 10 ms of CPU per timer run, and 1,000 KV writes a day. The permit scan reads only the records on our streets instead of parsing all 4 MB, which takes about 3–7 ms. The Worker only writes when something changed, plus a heartbeat (Bluesky every 15 min, permits every hour). If Cloudflare's logs show "exceeded CPU", the Workers Paid plan ($5/month) raises the limit to 30 seconds.
+**Free plan limits** (Workers Free): 10 ms of CPU per timer run, and 1,000 KV writes a day. The permit scan reads only the records on our streets instead of parsing all 4 MB, which takes about 3–7 ms. The Worker only writes when something changed, plus a heartbeat (Bluesky every 15 min, permits every hour). A repeating failure is written once an hour, not every run. If Cloudflare's logs show "exceeded CPU", the Workers Paid plan ($5/month) raises the limit to 30 seconds.
 
 **Run it locally:**
 - `npm run dev:permits` is the quick way to see City permits: the dev server answers `/api/status` with the live feed, run through `worker/permits.js`.

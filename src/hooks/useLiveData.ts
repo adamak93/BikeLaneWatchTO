@@ -9,11 +9,11 @@ import { DEMO } from '../constants/mode'
 import { createReader } from '../lib/bluesky/reader'
 import { demoPermits, demoReports, demoTrustedSources } from '../services/demo'
 import { geocode } from '../services/geocode'
-import { fresh, loadStatus } from '../services/status'
+import { BLUESKY_STALE_MIN, fresh, loadStatus, PERMITS_STALE_MIN } from '../services/status'
 import type { Report, TrustedSource } from '../types/report'
 import type { RawReport } from '../types/status'
 import type { RawWork } from '../types/works'
-import { isVisible } from '../utils/reports'
+import { isVisible, statusOf } from '../utils/reports'
 import { usePolling } from './usePolling'
 import { useToast } from './useToast'
 
@@ -21,6 +21,16 @@ const revive = (r: RawReport): Report => ({ ...r, created: new Date(r.created), 
 const bluesky = createReader(CONFIG)
 /** Livestream posts: the feature is parked on the feature/live-tab branch, so they're left out. */
 const notLive = (r: Report) => r.kind !== 'live'
+/** Every report's status right now (they move from upcoming to active to expired as time passes). */
+const statusKey = (list: Report[]) => list.map((r) => `${r.id}:${statusOf(r, CONFIG.EXPIRE_HOURS)}`).join()
+/** New data loses the coordinates found from "Where:" lines; copy them over from the list being replaced. */
+function keepGeocoded(next: Report[], prev: Report[]): Report[] {
+  const found = new Map(prev.filter((r) => r.coords).map((r) => [r.id, r]))
+  return next.map((r) => {
+    const old = !r.coords && r.where === found.get(r.id)?.where ? found.get(r.id) : undefined
+    return old ? { ...r, coords: old.coords, approx: old.approx } : r
+  })
+}
 
 export interface LiveData {
   reports: Report[]
@@ -42,6 +52,27 @@ export function useLiveData(enabled: boolean, showPending: boolean): LiveData {
   const permitsChanged = useRef<string | undefined>(undefined)
   const toast = useToast()
 
+  // The map redraws its markers whenever `reports` is a new array, so only make one when the data changed or a
+  // report's status moved, not on every poll.
+  const reportsRef = useRef(reports)
+  useEffect(() => { reportsRef.current = reports }, [reports])
+  const dataKey = useRef<string | undefined>(undefined)
+  const shownKey = useRef('')
+  /** `key` identifies the data (the Worker's `changed` time, or the list itself); `load` is only called when it's new. */
+  const applyReports = (key: string, load: () => Report[]) => {
+    const prev = reportsRef.current
+    let next = prev
+    if (key !== dataKey.current) {
+      dataKey.current = key
+      next = keepGeocoded(load(), prev)
+    }
+    const shown = statusKey(next)
+    if (next === prev && shown === shownKey.current) return
+    shownKey.current = shown
+    reportsRef.current = next === prev ? [...prev] : next
+    setReports(reportsRef.current)
+  }
+
   usePolling(async () => {
     try {
       if (DEMO) {
@@ -51,13 +82,13 @@ export function useLiveData(enabled: boolean, showPending: boolean): LiveData {
       } else {
         const st = await loadStatus()
         const p = st?.permits
-        if (fresh(p, 120) && p.changed !== permitsChanged.current) {
+        if (fresh(p, PERMITS_STALE_MIN) && p.changed !== permitsChanged.current) {
           permitsChanged.current = p.changed
           setPermits(p.data.works)
         }
         const b = st?.bluesky
-        if (fresh(b, 20)) {
-          setReports(b.data.items.map(revive).filter(notLive))
+        if (fresh(b, BLUESKY_STALE_MIN)) {
+          applyReports(`worker:${b.changed}`, () => b.data.items.map(revive).filter(notLive))
           setTrustedSources((t) => (t.length ? t : b.data.trustedSources))
           if (b.data.searchFailed) toast("Couldn't reach Bluesky search")
         } else { // no Worker (local dev), or it's behind: read Bluesky from this browser
@@ -67,7 +98,8 @@ export function useLiveData(enabled: boolean, showPending: boolean): LiveData {
             setTrustedSources(sources)
           }
           const { reports: list, searchFailed } = await bluesky.loadReports(sources)
-          setReports(list.filter(notLive))
+          const own = list.filter(notLive)
+          applyReports(`browser:${JSON.stringify(own)}`, () => own)
           if (searchFailed) toast("Couldn't reach Bluesky search")
         }
       }

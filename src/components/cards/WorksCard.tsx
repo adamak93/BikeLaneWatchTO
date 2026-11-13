@@ -1,16 +1,15 @@
 /* A stretch of removal work. */
-import type { ReactNode } from 'react'
 import type { Work, WorkStatus } from '../../types/works'
 import { fmtDay } from '../../utils/time'
-import { permitLine, worksLinks } from '../../utils/works'
+import { permitLine, WORK_PILL, worksLinks } from '../../utils/works'
 import { Button, LinkButton } from '../ui/Button'
 import { ItemCard } from '../ui/ItemCard'
 import { Pill } from '../ui/Pill'
 
-const LOOK: Record<WorkStatus, { pill: ReactNode; when: (w: Work) => string }> = {
-  active: { pill: <Pill variant="works">🚧 Removal underway</Pill>, when: (w) => (w.start ? `since ${fmtDay(w.start)}` : '') },
-  planned: { pill: <Pill variant="planned">🚧 Scheduled</Pill>, when: (w) => `starts ${fmtDay(w.start)}` },
-  ended: { pill: <Pill variant="cleared">Permit ended</Pill>, when: (w) => (w.end ? `ended ${fmtDay(w.end)}` : '') },
+const WHEN: Record<WorkStatus, (w: Work) => string> = {
+  active: (w) => (w.start ? `since ${fmtDay(w.start)}` : ''),
+  planned: (w) => `starts ${fmtDay(w.start)}`,
+  ended: (w) => (w.end ? `ended ${fmtDay(w.end)}` : ''),
 }
 
 type WorksCardProps = {
@@ -21,16 +20,16 @@ type WorksCardProps = {
 }
 
 export function WorksCard({ work: w, focused, onFly, onShare }: WorksCardProps) {
-  const look = LOOK[w.status]
+  const pill = WORK_PILL[w.status]
   const permit = permitLine(w)
   return (
     <ItemCard
       id={w.id}
       className={`works ${w.status}`}
       focused={focused}
-      pill={look.pill}
+      pill={<Pill variant={pill.variant}>{pill.label}</Pill>}
       title={w.title}
-      aside={look.when(w)}
+      aside={WHEN[w.status](w)}
       actions={
         <>
           <Button size="sm" onClick={() => onFly(w.id)}>📍 Map</Button>

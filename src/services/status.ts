@@ -17,8 +17,14 @@ export function loadStatus(): Promise<Status | null> {
   return pending
 }
 
-/** Has data, checked within `minutes`. The Worker saves at least every 15 min (reports) and 60 min
- * (permits), so anything older means it's stuck and the data shouldn't be trusted. */
+/* How old (in minutes) each part of /api/status can be before it's treated as stuck. The Worker saves at
+ * least every 15 min (Bluesky) and 60 min (permits): HEARTBEAT_MS in worker/index.js. These allow a
+ * missed run or so on top of that. */
+export const BLUESKY_STALE_MIN = 20
+export const PERMITS_STALE_MIN = 120
+
+/** Has data, checked within `minutes` (BLUESKY_STALE_MIN or PERMITS_STALE_MIN). Anything older means the
+ * Worker is stuck and the data shouldn't be trusted. */
 export function fresh<T>(part: StatusPart<T> | undefined, minutes: number): part is StatusPart<T> & { data: T } {
   return !!part?.data && Date.now() - Date.parse(part.checked) < minutes * 60e3
 }

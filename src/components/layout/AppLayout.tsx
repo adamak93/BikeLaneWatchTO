@@ -11,12 +11,11 @@ import { TAB_PATHS } from '../../constants/tabs'
 import { useActiveTab } from '../../hooks/useActiveTab'
 import { useEvents } from '../../hooks/useEvents'
 import { useInternalLinks } from '../../hooks/useInternalLinks'
-import { useToast } from '../../hooks/useToast'
+import { useShare } from '../../hooks/useShare'
 import { MapPage } from '../../pages/MapPage'
 import type { TrustedSource } from '../../types/report'
 import type { Tab } from '../../types/tab'
 import { pathFromHash, withSearch } from '../../utils/paths'
-import { linkTo, share } from '../../utils/share'
 import { store } from '../../utils/storage'
 import { DemoBanner } from './DemoBanner'
 import { EventBanner } from './EventBanner'
@@ -70,14 +69,12 @@ export function AppLayout() {
   // Rights & info lists the trusted sources, which the map's live data finds.
   const [trustedSources, setTrustedSources] = useState<TrustedSource[]>([])
 
-  const showToast = useToast()
-
+  const shareLink = useShare()
   const shareSite = () =>
-    share(
+    shareLink(
       CONFIG.SITE_NAME,
-      linkTo(TAB_PATHS[tab]),
+      TAB_PATHS[tab],
       "Help keep Toronto's bike lanes: volunteer, donate, see the lanes at risk and know your rights.",
-      () => showToast('Link copied'),
     )
 
   return (

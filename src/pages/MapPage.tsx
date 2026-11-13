@@ -17,7 +17,7 @@ import { useCityWork } from '../hooks/useCityWork'
 import { useLiveData } from '../hooks/useLiveData'
 import { useSheetDrag } from '../hooks/useSheetDrag'
 import { useStoredState } from '../hooks/useStoredState'
-import { useToast } from '../hooks/useToast'
+import { useShare } from '../hooks/useShare'
 import { useWorks } from '../hooks/useWorks'
 import type { VectorMap } from '../lib/vector-map'
 import type { Camera } from '../types/camera'
@@ -28,7 +28,6 @@ import { cx } from '../utils/classNames'
 import { isWide } from '../utils/media'
 import { withSearch } from '../utils/paths'
 import { liveSummary, titleOf } from '../utils/reports'
-import { linkTo, share } from '../utils/share'
 import { CityWorkGroup } from '../components/cards/CityWorkGroup'
 import { EventCard } from '../components/cards/EventCard'
 import { SiteLink } from '../components/layout/SiteLink'
@@ -59,7 +58,7 @@ type MapPageProps = {
 export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
   const navigate = useNavigate()
   const { search } = useLocation()
-  const toast = useToast()
+  const shareLink = useShare()
   const [map, setMap] = useState<VectorMap | null>(null)
 
   // The visitor's choices, remembered in this browser.
@@ -116,7 +115,7 @@ export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
     const x = findItem(id)
     if (!x) return
     const title = 'latlngs' in x ? `🚧 Bike lane removal underway: ${x.title}` : `Bike lane crew: ${titleOf(x as Report)}`
-    share(title, linkTo(`/map/${encodeURIComponent(id)}`), '', () => toast('Link copied'))
+    shareLink(title, `/map/${encodeURIComponent(id)}`)
   }
 
   // The picked card scrolls into view. Only the list scrolls: scrollIntoView would also shift the clipped
@@ -153,7 +152,7 @@ export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
     setShowCams(true)
     setTimeout(() => map?.markMoved().flyTo([c.lat, c.lng], 17), 50)
   }
-  const shareCamera = (c: Camera) => share(`Traffic camera: ${c.name}`, linkTo(`/cam/${c.id}`), '', () => toast('Link copied'))
+  const shareCamera = (c: Camera) => shareLink(`Traffic camera: ${c.name}`, `/cam/${c.id}`)
 
   // Desktop: hovering a card shows its marker's tooltip; clicking the card shows it on the map.
   const cardAt = (e: MouseEvent) => (e.target as Element).closest<HTMLElement>('[data-id]')

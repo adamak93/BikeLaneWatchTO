@@ -18,7 +18,7 @@ const Bsky = createReader(CONFIG);
 const BLUESKY_CRON = '*/3 * * * *';
 const PERMITS_CRON = '*/15 * * * *';
 // KV on the Free plan allows 1,000 writes a day. Write when something changed, or at least this
-// often so the site can tell the data is fresh.
+// often so the site can tell the data is fresh (BLUESKY_STALE_MIN / PERMITS_STALE_MIN in src/services/status.ts).
 const HEARTBEAT_MS = { bluesky: 15 * 60e3, permits: 60 * 60e3 };
 const UA = 'BikeLaneWatchTO/1.0 (+https://torontobikelanewatch.com)';
 
@@ -54,6 +54,10 @@ async function updatePermits(env) {
 
 // Last failure per job, shown in /api/status so problems are visible without Cloudflare logs.
 // (secure.toronto.ca sends an incomplete certificate chain that some TLS stacks reject.)
+// A failure that keeps repeating is rewritten only when its message changes, or once an hour, so an
+// outage doesn't spend a KV write on every run. "at" is when it was last recorded.
+const ERROR_REFRESH_MS = 60 * 60e3;
+
 async function run(env, job, fn) {
   try {
     await fn(env);
@@ -62,7 +66,10 @@ async function run(env, job, fn) {
   } catch (e) {
     console.error(`${job} failed:`, e);
     const errors = (await env.STATUS.get('errors', 'json')) || {};
-    errors[job] = { at: new Date().toISOString(), message: String(e?.message || e).slice(0, 300) };
+    const message = String(e?.message || e).slice(0, 300);
+    const prev = errors[job];
+    if (prev?.message === message && Date.now() - Date.parse(prev.at) < ERROR_REFRESH_MS) return;
+    errors[job] = { at: new Date().toISOString(), message };
     await env.STATUS.put('errors', JSON.stringify(errors));
   }
 }
@@ -101,7 +108,11 @@ export default {
   async scheduled(event, env) {
     // Separate timers so each run stays inside the Free plan's 10 ms CPU limit.
     if (event.cron === PERMITS_CRON) await run(env, 'permits', updatePermits);
-    else if (event.cron === BLUESKY_CRON) await run(env, 'bluesky', updateBluesky);
+    else if (event.cron === BLUESKY_CRON) {
+      // Nothing on the site reads the Bluesky results while live crew reports are off, so don't spend
+      // CPU and KV writes on them. Manual test runs (below) still run it.
+      if (CONFIG.SHOW_LIVE) await run(env, 'bluesky', updateBluesky);
+    }
     else await Promise.all([run(env, 'bluesky', updateBluesky), run(env, 'permits', updatePermits)]); // manual test runs
   },
 };
