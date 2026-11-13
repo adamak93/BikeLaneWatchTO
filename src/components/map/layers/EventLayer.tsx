@@ -1,4 +1,4 @@
-/* Events as pink pins with their emoji, on top of everything else. Ported from draw() in site/js/events.js. */
+/* Events as pink pins with their emoji, on top of everything else. */
 import { useEffect, useEffectEvent } from 'react'
 import type { SiteEvent } from '../../../types/event'
 import { cssVar } from '../../../utils/css'

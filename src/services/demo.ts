@@ -1,4 +1,4 @@
-/* Sample data for ?demo, shaped like the real thing. The page shows a "SAMPLE DATA" banner. Ported from site/js/demo.js. */
+/* Sample data for ?demo, shaped like the real thing. The page shows a "SAMPLE DATA" banner. */
 import type { Report, TrustedSource } from '../types/report'
 import type { CityWork, RawWork } from '../types/works'
 

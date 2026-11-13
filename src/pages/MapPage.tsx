@@ -1,5 +1,4 @@
 /* The map, at /map, /map/<id> (a report or stretch of work) and /cam/<id> (a camera over the map).
- * Same structure as #panel-map in site/index.html.
  *
  * AppLayout keeps this page mounted on every tab and only hides it, so the map keeps its position and
  * doesn't download and draw the basemap again each time someone comes back to the tab.
@@ -29,8 +28,7 @@ import { cx } from '../utils/classNames'
 import { isWide } from '../utils/media'
 import { withSearch } from '../utils/paths'
 import { liveSummary, titleOf } from '../utils/reports'
-import { share } from '../utils/share'
-import { linkTo } from '../utils/url'
+import { linkTo, share } from '../utils/share'
 import { CityWorkGroup } from '../components/cards/CityWorkGroup'
 import { EventCard } from '../components/cards/EventCard'
 import { SiteLink } from '../components/layout/SiteLink'

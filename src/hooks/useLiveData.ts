@@ -1,7 +1,7 @@
 /* Live data, only while crew reports are on (SHOW_LIVE, or ?demo): crew reports from Bluesky and City removal
  * permits, refreshed on a timer. Both normally come from the Worker's /api/status, so phones don't each poll
  * Bluesky. If the Worker's reports are missing or stale (it's down, or local dev), this browser reads Bluesky
- * itself. Reports without coordinates are geocoded from their "Where:" line. Ported from site/js/live.js.
+ * itself. Reports without coordinates are geocoded from their "Where:" line.
  */
 import { useEffect, useRef, useState } from 'react'
 import { CONFIG } from '../constants/config'

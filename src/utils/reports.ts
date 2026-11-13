@@ -1,4 +1,4 @@
-/* Crew report logic. Ported from site/js/map/reports.js and list.js. */
+/* Crew report logic. */
 import type { Report, ReportStatus } from '../types/report'
 import type { Work } from '../types/works'
 

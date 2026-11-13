@@ -1,4 +1,4 @@
-/* How this visit runs, decided once when the page opens (ported from site/js/state.js). */
+/* How this visit runs, decided once when the page opens. */
 import { CONFIG } from './config'
 
 /** ?demo: sample data, with a warning banner. Links inside the site keep ?demo (see SiteLink). */

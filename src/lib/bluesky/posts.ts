@@ -1,5 +1,5 @@
 /* Reading Bluesky posts: their text, hashtags, quoted posts, photos, video and links. Pure functions, no
- * network and no app imports, so the Worker can use them too. Ported from site/js/shared/core.js.
+ * network and no app imports, so the Worker can use them too.
  */
 import type { ReportMedia } from '../../types/report'
 import type { BskyAuthor, BskyPost, Embed, PostRecord, QuotedPost } from './types'

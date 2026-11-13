@@ -1,4 +1,4 @@
-/* Get involved: the landing page, at /. Same structure as #panel-involved in legacy/site/index.html. */
+/* Get involved: the landing page, at /. */
 import { useRef } from 'react'
 import { Content } from '../components/content/Content'
 import { EventDetails } from '../components/content/EventDetails'

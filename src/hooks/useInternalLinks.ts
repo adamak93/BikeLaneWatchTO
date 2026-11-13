@@ -1,7 +1,7 @@
 /* Plain <a href> links to this site's pages navigate in place, like a router <Link>. They come from HTML that
  * React doesn't render: map popups ("Open larger →" a camera) and, later, the Markdown content. Old
  * #tab/section links are rewritten to their paths. New-tab clicks, outside links and data-reload links are
- * left alone. Ported from wireLinks() in site/js/router.js.
+ * left alone.
  */
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'

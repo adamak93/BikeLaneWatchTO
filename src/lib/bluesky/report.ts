@@ -1,4 +1,4 @@
-/* A Bluesky post → the crew Report the site shows. Ported from toItem() in site/js/shared/core.js. */
+/* A Bluesky post → the crew Report the site shows. */
 import type { Report } from '../../types/report'
 import { safeUrl } from '../../utils/url'
 import { parseFields, type ReportFields } from './fields'

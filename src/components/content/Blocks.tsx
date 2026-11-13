@@ -1,6 +1,5 @@
 /* A content file's blocks: paragraphs, headings, callouts, lists, timelines, contact lists, accordions.
- * Ported from renderBlocks() in legacy/site/js/content/markdown.js; same elements and classes, so the
- * old CSS applies unchanged.
+ * Each block's elements and classes are what src/styles/content.css expects.
  */
 import type { Block } from '../../lib/markdown'
 import { ContentLink, Inlines } from './Inlines'

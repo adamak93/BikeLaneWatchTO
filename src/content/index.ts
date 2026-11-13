@@ -1,6 +1,5 @@
-/* The site's words: every .md file in this folder, as raw text. Copied from legacy/site/content/ (the
- * format is in CONTENT.md). Vite finds the files at build time, so a new file shows up by itself: no
- * list.txt for events. Each file is its own small chunk, loaded the first time it's asked for.
+/* The site's words: every .md file in this folder, as raw text. The format is in CONTENT.md. Vite finds
+ * the files at build time, so a new file shows up by itself. Each file is its own small chunk, loaded the first time it's asked for.
  * Files starting with _ (like events/_template.md) are left out.
  */
 

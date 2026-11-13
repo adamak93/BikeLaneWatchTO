@@ -1,5 +1,5 @@
 /* The map's list while live reports are on: events, removal work, crew reports, ended permits, then the
- * City work list. Ported from renderList() in site/js/map/list.js.
+ * City work list.
  */
 import { CONFIG } from '../../constants/config'
 import type { SiteEvent } from '../../types/event'

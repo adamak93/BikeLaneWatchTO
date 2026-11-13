@@ -1,5 +1,5 @@
 /* Crew reports as orange dots (verified) or dashed grey rings (unverified). Until the visitor moves the map,
- * it frames the reports and any removal underway. Ported from renderMarkers() in site/js/map/reports.js.
+ * it frames the reports and any removal underway.
  */
 import { useEffect, useEffectEvent } from 'react'
 import { CONFIG } from '../../../constants/config'

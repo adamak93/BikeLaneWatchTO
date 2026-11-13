@@ -1,5 +1,4 @@
-/* Toronto time: converting and formatting dates. Ported from site/js/shared/core.js, site/js/map/works.js
- * and site/js/content/markdown.js.
+/* Toronto time: converting and formatting dates.
  */
 import type { SiteEvent } from '../types/event'
 

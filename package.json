@@ -5,23 +5,22 @@
   "description": "Account-free site: verified map of Toronto bike lane removal crews and City removal permits, traffic cameras and know-your-rights.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "vite",
+    "dev:phone": "vite --host",
+    "dev:permits": "vite --mode permits",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "dev:worker": "npx --yes wrangler@4.151.0 dev --test-scheduled",
-    "legacy:dev": "node legacy/tools/serve.mjs",
-    "legacy:dev:phone": "node legacy/tools/serve.mjs --host",
-    "legacy:dev:permits": "node legacy/tools/serve.mjs --permits",
-    "legacy:check": "node legacy/tools/check.mjs",
-    "legacy:release": "node legacy/tools/release.mjs",
-    "legacy:preview": "node legacy/tools/release.mjs --allow-no-trusted-sources && node legacy/tools/serve.mjs --dist",
-    "legacy:images": "node legacy/tools/make-images.mjs",
-    "legacy:data:cameras": "python3 legacy/tools/update-cameras.py",
-    "legacy:data:basemap": "python3 legacy/tools/build-basemap.py"
+    "images": "node tools/make-images.mjs",
+    "data:cameras": "python3 tools/update-cameras.py",
+    "data:basemap": "python3 tools/build-basemap.py",
+    "check": "vitest run",
+    "check:build": "npm run build && vitest run",
+    "check:watch": "vitest"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -40,6 +39,7 @@
     "globals": "^17.13.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0"
   }
 }

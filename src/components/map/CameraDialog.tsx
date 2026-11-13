@@ -1,4 +1,4 @@
-/* A traffic camera's live image, larger. Ported from openCam() and wireCameras() in site/js/map/cameras.js.
+/* A traffic camera's live image, larger.
  * The image refreshes every minute while the dialog is open, and when the visitor comes back to the tab.
  */
 import { useEffect, useState } from 'react'
@@ -18,7 +18,7 @@ type CameraDialogProps = {
 
 export function CameraDialog({ camera, onClose, onShowOnMap, onShare }: CameraDialogProps) {
   return (
-    <Dialog open={!!camera} onClose={onClose}>
+    <Dialog id="cam-dialog" open={!!camera} onClose={onClose}>
       {/* key: a different camera starts with a fresh image and time */}
       {camera && <CameraView key={camera.id} camera={camera} onClose={onClose} onShowOnMap={onShowOnMap} onShare={onShare} />}
     </Dialog>

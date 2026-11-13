@@ -1,4 +1,4 @@
-/* An event file's settings → a SiteEvent. Ported from eventOf() in legacy/site/js/content/markdown.js.
+/* An event file's settings → a SiteEvent.
  *
  * Settings: kind (the label, like "Ride" or "Talk"); icon (an emoji in the map pin); starts, ride
  * (optional), ends as "YYYY-MM-DD HH:MM" Toronto time; place; at (an intersection), or lat and lng, for

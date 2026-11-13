@@ -1,4 +1,4 @@
-/* Wording for removal work and City work. Ported from site/js/map/works.js and city-work.js. */
+/* Wording for removal work and City work. */
 import type { CityWork, Work } from '../types/works'
 import { fmtDay } from './time'
 import { safeUrl } from './url'

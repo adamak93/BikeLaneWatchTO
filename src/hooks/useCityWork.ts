@@ -1,6 +1,5 @@
 /* Regular City work on the at-risk streets (water mains, repaving…), from the City's road permits, found by
  * the Worker. Shown with or without live reports, so people who see a closed lane can check what it is.
- * Ported from startCityWork() in site/js/map/city-work.js.
  */
 import { useState } from 'react'
 import { DEMO } from '../constants/mode'

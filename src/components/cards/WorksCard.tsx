@@ -1,4 +1,4 @@
-/* A stretch of removal work. Ported from worksCard() in site/js/map/works.js. */
+/* A stretch of removal work. */
 import type { ReactNode } from 'react'
 import type { Work, WorkStatus } from '../../types/works'
 import { fmtDay } from '../../utils/time'

@@ -1,5 +1,5 @@
 /* City traffic cameras as small blue dots. Drawn only while the "📷 Cameras" toggle is on (336 of them).
- * The popup shows the live image and links to /cam/<id> for a bigger view. Ported from site/js/map/cameras.js.
+ * The popup shows the live image and links to /cam/<id> for a bigger view.
  */
 import { useEffect } from 'react'
 import { cameraImageUrl } from '../../../constants/urls'

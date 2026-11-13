@@ -1,6 +1,5 @@
 /* Phones: the map's sheet follows a finger dragged up or down on its handle, then settles open or closed
  * (by where it was let go, or by a flick). A tap opens and closes it. Desktop: it's a sidebar, so nothing.
- * Ported from enableSheetSwipe() in legacy/site/js/map/sheet.js.
  *
  * While dragging, the sheet is moved directly (style.transform), not through React state, so a drag
  * doesn't re-render the page on every pointer move.

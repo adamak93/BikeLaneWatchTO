@@ -1,5 +1,5 @@
 /* Regular City work on the at-risk streets as dashed purple lines (or a dot, for work at one spot), in the
- * City's own words. Ported from draw() in site/js/map/city-work.js.
+ * City's own words.
  */
 import { useEffect, useEffectEvent } from 'react'
 import { CITY_RESTRICTIONS_MAP } from '../../../constants/urls'

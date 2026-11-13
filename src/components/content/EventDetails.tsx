@@ -1,6 +1,5 @@
-/* An upcoming event in full, for "Upcoming events" on the landing page. Ported from the 'event' layout of
- * render() in legacy/site/js/content/markdown.js. The settings come from the parsed event; the text from
- * its file. On wide screens, everything from the first ### (the "Bring" list) goes on the right.
+/* An upcoming event in full, for "Upcoming events" on the landing page. The settings come from the parsed
+ * event; the text from its file. On wide screens, everything from the first ### (the "Bring" list) goes on the right.
  */
 import type { UpcomingEvent } from '../../types/event'
 import { fmtClock, fmtEventDay } from '../../utils/time'

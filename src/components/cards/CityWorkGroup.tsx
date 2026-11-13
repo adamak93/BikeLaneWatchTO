@@ -1,4 +1,4 @@
-/* All City work cards in a list that opens and closes. Ported from cityWorkSection() in site/js/map/city-work.js.
+/* All City work cards in a list that opens and closes.
  * `open` is kept by the parent, so it stays open when the list redraws and opens when a City work line
  * on the map is picked.
  */

@@ -1,5 +1,4 @@
 /* The frame around every page: header, event banner, the current page and the tab bar.
- * Ported from main.js and router.js in site/js/.
  *
  * The map is kept mounted on every tab and only hidden (see MapPage). The other pages come and go
  * through <Outlet />.
@@ -17,9 +16,8 @@ import { MapPage } from '../../pages/MapPage'
 import type { TrustedSource } from '../../types/report'
 import type { Tab } from '../../types/tab'
 import { pathFromHash, withSearch } from '../../utils/paths'
-import { share } from '../../utils/share'
+import { linkTo, share } from '../../utils/share'
 import { store } from '../../utils/storage'
-import { linkTo } from '../../utils/url'
 import { DemoBanner } from './DemoBanner'
 import { EventBanner } from './EventBanner'
 import { Header } from './Header'

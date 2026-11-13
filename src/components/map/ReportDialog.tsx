@@ -1,5 +1,5 @@
 /* "Report a crew": builds the Bluesky post from the form, with an optional pin dropped on a small map.
- * Ported from legacy/site/js/report-form.js. Nothing is sent from here: the post opens in Bluesky's own
+ * Nothing is sent from here: the post opens in Bluesky's own
  * composer (or an email, if TIPS_EMAIL is set), where people add their photos or video.
  */
 import { useEffect, useEffectEvent, useState, type ChangeEvent, type FormEvent } from 'react'

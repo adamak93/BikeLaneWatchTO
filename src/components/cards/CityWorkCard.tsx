@@ -1,6 +1,4 @@
-/* Regular City work on an at-risk street (water mains, repaving…), in the City's own words.
- * Ported from cityWorkCard() in site/js/map/city-work.js.
- */
+/* Regular City work on an at-risk street (water mains, repaving…), in the City's own words. */
 import { useState } from 'react'
 import type { CityWork } from '../../types/works'
 import { CITY_RESTRICTIONS_MAP } from '../../constants/urls'

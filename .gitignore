@@ -1,4 +1,4 @@
-# Build output: the React app (`npm run build`) and the old site (`npm run legacy:release`)
+# Build output (`npm run build`)
 dist/
 dist-ssr/
 *.local
@@ -21,7 +21,7 @@ desktop.ini
 # Wrangler's local dev state (npm run dev:worker)
 .wrangler/
 
-# Tooling leftovers (the project has no dependencies, but people add their own)
+# Dependencies (`npm install`) and tooling leftovers
 node_modules/
 __pycache__/
 *.pyc
@@ -29,9 +29,9 @@ __pycache__/
 npm-debug.log*
 
 # Kept in git on purpose (generated, but needed to run without downloads or Chrome):
-#   legacy/site/basemap/*.json basemap built from ~97 MB of City data: `npm run legacy:data:basemap`
-#   legacy/site/cameras.json camera list:                           `npm run legacy:data:cameras`
-#   legacy/site/og.jpg, site/*.png  preview image and icons:         `npm run legacy:images`
+#   public/basemap/*.json            basemap built from ~97 MB of City data: `npm run data:basemap`
+#   public/cameras.json              camera list:                            `npm run data:cameras`
+#   public/og.jpg, public/*.png      preview image and icons:                `npm run images`
 
 
 CLAUDE.md
@@ -39,4 +39,3 @@ CLAUDE.md
 # Playwright test output
 test-results/
 
-MIGRATION.md

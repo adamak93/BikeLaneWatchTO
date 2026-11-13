@@ -1,4 +1,4 @@
-/* The Bluesky post a crew report becomes. Ported from buildReport() in legacy/site/js/report-form.js.
+/* The Bluesky post a crew report becomes.
  * It's written in the format parseFields() reads back (lib/bluesky/fields.ts): Where:, Heading:, When:, GPS:.
  */
 import type { LatLng } from '../types/geo'

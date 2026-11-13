@@ -1,6 +1,5 @@
 /* Spotting livestream posts. The site doesn't show livestreams any more (the old Live tab is parked on the
  * feature/live-tab branch), so these posts are recognised only to keep them out of the crew reports.
- * Ported from streamInfo(), isLivePost() and pickStream() in site/js/shared/core.js.
  */
 import type { ReportMedia } from '../../types/report'
 

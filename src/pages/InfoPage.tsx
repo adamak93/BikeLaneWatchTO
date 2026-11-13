@@ -1,4 +1,4 @@
-/* Rights & info, at /info. Same structure as #panel-info in legacy/site/index.html. */
+/* Rights & info, at /info. */
 import { useOutletContext } from 'react-router'
 import { Content } from '../components/content/Content'
 import type { PageContext } from '../components/layout/AppLayout'
@@ -45,7 +45,7 @@ export function InfoPage() {
   )
 }
 
-/** The trusted sources' Bluesky accounts, with their avatars. Ported from setTrustedSources() in legacy/site/js/live.js. */
+/** The trusted sources' Bluesky accounts, with their avatars. */
 function TrustedSourceList({ sources }: { sources: TrustedSource[] }) {
   return (
     <div className="mod-list">

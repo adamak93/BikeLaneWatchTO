@@ -19,8 +19,8 @@ export interface ActiveWork {
 export const CONFIG = {
   SITE_NAME: 'Bike Lane Watch TO',
 
-  // Your published address, e.g. 'https://bikelanewatch.ca/'. Used for link previews.
-  SITE_URL: '',
+  // The published address, ending in /. Used for link previews (an absolute og:image URL).
+  SITE_URL: 'https://torontobikelanewatch.com/',
 
   // Live crew reports and removal work on the map, and the "Report crew" button. Off while no
   // removals are underway (Oct 2026: larger removals not expected before spring 2027), so a

@@ -1,4 +1,4 @@
-/* A crew report read from Bluesky (built by toItem() in site/js/shared/core.js). */
+/* A crew report read from Bluesky. */
 import type { LatLng } from './geo'
 
 export type ReportStatus = 'active' | 'upcoming' | 'pending' | 'cleared' | 'expired'

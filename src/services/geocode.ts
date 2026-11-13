@@ -1,6 +1,5 @@
 /* "Bloor & Spadina" or a street address → coordinates. Intersections are found offline in the basemap;
  * only plain addresses ask OpenStreetMap's Nominatim (cached in this browser, at most one request a second).
- * Ported from site/js/map/geocode.js.
  */
 import { findIntersection } from '../lib/vector-map'
 import type { LatLng } from '../types/geo'

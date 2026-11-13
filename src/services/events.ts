@@ -1,5 +1,5 @@
-/* Events: one file each in src/content/events/. Ported from loadEvents() in legacy/site/js/events.js
- * (no list.txt now: every file in the folder is an event, except _template.md).
+/* Events: one file each in src/content/events/.
+ * Every file in the folder is an event, except _template.md.
  */
 import { eventPaths, loadContent } from '../content'
 import { eventOf, parse } from '../lib/markdown'

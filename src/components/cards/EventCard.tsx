@@ -1,4 +1,4 @@
-/* A small event card for the map's list. Ported from eventCards() in site/js/events.js.
+/* A small event card for the map's list.
  * (The full event on the landing page is rendered from its Markdown file, not by this card.)
  */
 import type { SiteEvent } from '../../types/event'

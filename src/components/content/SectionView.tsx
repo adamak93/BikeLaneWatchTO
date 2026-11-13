@@ -1,5 +1,4 @@
-/* One content file in one of its layouts (see lib/markdown/layouts.ts). Ported from render() in
- * legacy/site/js/content/markdown.js, with the same elements and classes.
+/* One content file in one of its layouts (see lib/markdown/layouts.ts).
  */
 import { DATE, type Section } from '../../lib/markdown'
 import type { Layout } from '../../lib/markdown'

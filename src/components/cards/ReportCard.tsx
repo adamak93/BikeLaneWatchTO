@@ -1,4 +1,4 @@
-/* A crew report from Bluesky. Ported from reportCard() in site/js/map/reports.js. */
+/* A crew report from Bluesky. */
 import type { Report } from '../../types/report'
 import { fmtDate, relTime } from '../../utils/time'
 import { safeUrl } from '../../utils/url'

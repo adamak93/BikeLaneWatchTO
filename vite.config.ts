@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { CONFIG } from './src/constants/config.ts'
+import { devPermits } from './tools/dev-permits.ts'
 
 // Content-Security-Policy for the built site. Every outside service the app talks to must be listed:
 //   img-src      cdn.bsky.app / video.bsky.app: report photos, video thumbnails and avatars;
@@ -41,6 +42,7 @@ function productionHead(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), productionHead()],
-})
+// `vite --mode permits` (npm run dev:permits) also answers /api/status with the City's live permits.
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), productionHead(), mode === 'permits' && devPermits()],
+}))

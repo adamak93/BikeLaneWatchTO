@@ -1,4 +1,4 @@
-/* content/*.md → a Section. Ported from parse() in legacy/site/js/content/markdown.js. Pure (no DOM, no
+/* content/*.md → a Section. Pure (no DOM, no
  * network), so the checks can run the same parser over every file.
  *
  * Only the small Markdown subset in CONTENT.md is understood: settings between --- lines at the top,

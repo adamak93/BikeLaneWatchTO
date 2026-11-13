@@ -1,5 +1,4 @@
-/* Extra rules for a layout, on top of parse()'s. Ported from checkLayout() in
- * legacy/site/js/content/markdown.js. For the checks (and the console in development).
+/* Extra rules for a layout, on top of parse()'s. For the checks (and the console in development).
  */
 import { TORONTO_BOX as BOX } from '../bluesky/fields'
 import { hasLatLng, streetsOf, toDate } from './events'

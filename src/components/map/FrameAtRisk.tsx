@@ -1,6 +1,5 @@
 /* Each time the map tab is shown: re-measures the map (it was display:none), and while there are no live
  * reports to fit the view to, frames the lanes at risk until the visitor moves the map themselves.
- * Ported from showTab() in site/js/router.js and frameAtRisk() in site/js/map/view.js.
  */
 import { useEffect } from 'react'
 import { AT_RISK_BOUNDS } from '../../constants/map'

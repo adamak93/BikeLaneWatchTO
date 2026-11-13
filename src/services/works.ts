@@ -1,5 +1,5 @@
 /* Removal work: City permits (from the Worker) plus CONFIG.ACTIVE_WORKS, merged and placed on the street
- * network. Ported from loadWorks() in site/js/map/works.js (the drawing is now WorksLayer). */
+ * network. */
 import type { ActiveWork } from '../constants/config'
 import { streetBetween } from '../lib/vector-map'
 import type { RawWork, Work, WorkStatus } from '../types/works'

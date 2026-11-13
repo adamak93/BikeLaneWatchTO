@@ -1,5 +1,5 @@
 /* Removal work as yellow-and-black hazard stripes: underway (solid), scheduled (faded) or permit ended
- * (grey dots). Ported from loadWorks() in site/js/map/works.js.
+ * (grey dots).
  */
 import { useEffect, useEffectEvent } from 'react'
 import type { Work, WorkStatus } from '../../../types/works'

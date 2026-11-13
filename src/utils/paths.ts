@@ -1,4 +1,4 @@
-/* Old #hash links, from before the site had real paths. Ported from site/js/lib/paths.js.
+/* Old #hash links, from before the site had real paths.
  *   /            Get involved (the landing page)     /#<section>
  *   /map         the map                             /map/<id>   a report or stretch of work
  *   /info        Rights & info                       /info#<section>

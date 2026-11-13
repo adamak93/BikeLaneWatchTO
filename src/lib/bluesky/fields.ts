@@ -1,5 +1,4 @@
 /* Reading a crew report's lines out of a post's text: what, where, heading, when, and a GPS spot.
- * Ported from parseFields() in site/js/shared/core.js.
  *
  * The report form writes posts like this, but people also type them by hand, so the labels are forgiving:
  *

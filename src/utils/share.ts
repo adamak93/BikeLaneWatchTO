@@ -1,4 +1,4 @@
-/** The phone's share sheet, or copies the link where there isn't one (desktop). Ported from site/js/lib/dom.js. */
+/** The phone's share sheet, or copies the link where there isn't one (desktop). */
 export async function share(title: string, url: string, text = '', onCopied?: () => void): Promise<void> {
   if (navigator.share) {
     try {
@@ -15,3 +15,6 @@ export async function share(title: string, url: string, text = '', onCopied?: ()
     prompt('Copy this link:', url)
   }
 }
+
+/** A shareable link to a page of this site, like linkTo('/map/<id>'). Never carries ?demo. */
+export const linkTo = (path: string): string => new URL(path, location.origin).href

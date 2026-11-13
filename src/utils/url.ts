@@ -8,6 +8,3 @@ export function safeUrl(u: string | undefined | null): string | null {
     return null
   }
 }
-
-/** A shareable link to a page of this site, like linkTo('/map/<id>'). Never carries ?demo. */
-export const linkTo = (path: string): string => new URL(path, location.origin).href
