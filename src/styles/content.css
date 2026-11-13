@@ -39,7 +39,7 @@ ul.plain { padding-left: 1.15em; display: grid; gap: 6px; margin: 0; }
 
 .timeline { list-style: none; padding: 0; margin: 0 0 10px; border-left: 3px solid var(--lane); }
 .timeline li { padding: 0 0 14px 16px; position: relative; }
-.timeline li::before { content: ""; position: absolute; left: -8px; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--card); border: 3px solid var(--lane); }
+.timeline li::before { content: ""; position: absolute; left: -10px; top: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--card); border: 3px solid var(--lane); }
 .timeline b { font-size: .85rem; color: var(--lane); }
 .timeline p { margin: 2px 0 0; font-size: .95rem; }
 .mod-list { display: flex; flex-wrap: wrap; gap: 8px; }
