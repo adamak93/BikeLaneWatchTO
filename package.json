@@ -19,5 +19,8 @@
     "images": "node tools/make-images.mjs",
     "data:cameras": "python3 tools/update-cameras.py",
     "data:basemap": "python3 tools/build-basemap.py"
+  },
+  "dependencies": {
+    "wrangler": "^4.165.0"
   }
 }

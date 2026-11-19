@@ -1,29 +1,49 @@
 // Cloudflare Worker for torontobikelanewatch.com. Deployed by Cloudflare on every push to main
 // (dashboard: Build command none, Deploy command `npx wrangler deploy`, Root directory /).
+// Cloudflare installs the npm dependencies first (it sees package-lock.json); `build` below then
+// builds the React app into dist/ before every deploy (and before `npm run dev:worker`).
 {
   // Must match the Worker's name in the Cloudflare dashboard, or a second Worker gets created
   // and the domain stays on the old one.
   "name": "bikelanewatchto",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-01",
-
-  // The site itself: every file in site/ is served as-is, before the Worker code runs.
+  // Runs before `wrangler deploy` and `wrangler dev`. A failed build stops the deploy, so a broken
+  // build never replaces the live site.
+  "build": {
+    "command": "npm run build"
+  },
+  // The site itself: every file in dist/ (the output of `npm run build`) is served as-is, before the
+  // Worker code runs. Response headers come from public/_headers, copied into dist/ by the build.
   // Single-page app: any path that isn't a file (/map, /info, /cam/…) gets index.html without running
-  // the Worker, and js/router.js shows the right tab. That includes missing files fetched by scripts,
-  // so a typo'd path returns the page with 200, not a 404 (tools/check.mjs catches missing files).
+  // the Worker, and the app's router shows the right page. That includes missing files fetched by
+  // scripts, so a typo'd path returns the page with 200, not a 404 (the checks in tests/ catch those).
   // /api/* always runs the Worker, so /api/status opened in a browser tab still shows the JSON.
   "assets": {
-    "directory": "./site",
+    "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
-
   // Keep in step with BLUESKY_CRON and PERMITS_CRON in worker/index.js.
-  "triggers": { "crons": ["*/3 * * * *", "*/15 * * * *"] },
-
+  "triggers": {
+    "crons": [
+      "*/3 * * * *",
+      "*/15 * * * *"
+    ]
+  },
   // Saved status for /api/status. No id: Wrangler creates the namespace on the first deploy.
-  "kv_namespaces": [{ "binding": "STATUS" }],
-
-  "observability": { "enabled": true }
+  "kv_namespaces": [
+    {
+      "binding": "STATUS"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  // Worker Previews (`wrangler preview`): test deployments outside production. Empty = defaults;
+  // preview-only vars, observability, limits etc. can go in here.
+  "previews": {}
 }
