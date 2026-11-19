@@ -43,8 +43,11 @@
   "observability": {
     "enabled": true
   },
-  // Worker Previews (`wrangler preview`): test deployments outside production. Empty = defaults;
-  // preview-only vars, observability, limits etc. can go in here.
+  // Worker Previews (`wrangler preview`): test deployments outside production. Previews don't
+  // inherit the bindings above or get auto-created KV, so STATUS is repeated here with an id, or
+  // /api/status on a preview errors (1101). The id is production's namespace (bikelanewatchto-status):
+  // previews only read it, because the timers don't run on previews. Mirrors the dashboard's
+  // Settings → Bindings → Previews Base. Forks: change the id to yours (`npx wrangler kv namespace list`).
   "previews": {
     "kv_namespaces": [
       {
