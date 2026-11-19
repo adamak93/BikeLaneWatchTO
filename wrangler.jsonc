@@ -32,5 +32,9 @@
   // Saved status for /api/status. No id: Wrangler creates the namespace on the first deploy.
   "kv_namespaces": [{ "binding": "STATUS" }],
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // Worker Previews (`wrangler preview`): test deployments outside production. Empty = defaults;
+  // preview-only vars, observability, limits etc. can go in here.
+  "previews": {}
 }
