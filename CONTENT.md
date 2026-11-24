@@ -1,10 +1,10 @@
 # Editing the site's text
 
-Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`site/content/`](site/content/). You can change them without touching any code.
+Every word on the **Get involved** and **Rights & info** tabs, and the note on the map, lives in plain text files in [`src/content/`](src/content/). You can change them without touching any code.
 
 ## The easy way: edit on GitHub
 
-1. Open the file you want in [`site/content/`](site/content/) (see the list below).
+1. Open the file you want in [`src/content/`](src/content/) (see the list below).
 2. Click the ✏️ pencil icon ("Edit this file").
 3. Make your change. The **Preview** tab shows roughly how it will look.
 4. Click **Commit changes…**, describe what you changed (for example "Add the new volunteer form"), choose **Create a new branch and start a pull request**, and confirm.
@@ -12,27 +12,58 @@ Every word on the **Get involved** and **Rights & info** tabs, and the note on t
 
 ## Which file is which
 
-| File | What it is |
+**The folder is the page.** Every file in a folder is shown on that page, and the check fails if a page shows a file from another page's folder:
+
+| Folder | Page |
 |---|---|
-| `involved/photo.md` | The photo at the top of Get involved, and its description. See "Photos" below |
-| `involved/hero.md` | The top of the landing page: heading, intro and the two big buttons |
-| `events/*.md` | One file per event (rides, rallies…), shown while they're listed in `events/list.txt`. See "Events" below |
-| `involved/volunteer.md` | Volunteer links, and the Signal warning |
-| `involved/donate.md` | Donation links |
-| `involved/stay-updated.md` | Social accounts and chats to follow |
-| `involved/key-dates.md` | The upcoming dates on the landing page |
-| `involved/closed-lane.md` | "See a bike lane closed?" |
-| `info/disclaimer.md` | The note at the top of the Rights & info tab |
-| `info/emergency.md` | "Write this on your arm" and the "If police stop you, say" box |
-| `info/what-to-bring.md` | What to bring (lights, N95 masks…), at the top of Rights & info |
-| `info/legal-help.md` | Legal help contacts |
-| `info/rights.md` | Know your rights (the sections that open and close) |
-| `info/removals.md` | The timeline and the organizations behind the legal fight |
-| `info/verification.md` | How crew reports are verified (only shown while live reports are on) |
-| `info/privacy.md` | Privacy |
-| `info/footer.md` | The line at the very bottom |
-| `map/note.md` | The note beside the map while live reports are off |
-| `map/before-reporting.md` | The "check first" box at the top of the Report a crew form |
+| `involved/` | Get involved (the landing page) |
+| `info/` | Rights & info |
+| `map/` | Map |
+| `events/` | One file per event: a card on Get involved and a pin on the map |
+
+**The file's name says where it goes and how it looks:** `03-legal-help.section.md` is the third section on its page, about legal help, in the `section` layout.
+
+- **The number** is its place on the page, top to bottom. The check fails if the numbers don't follow the order the page shows them in. Gaps are fine.
+- **The name** is lowercase words joined by dashes.
+- **The ending** before `.md` is its layout, and must match the `layout:` setting at the top of the file (see "Layouts" below). To change a layout, change both.
+- Events are named by date instead: `2026-11-27-critical-mass.event.md`.
+
+| File | Layout | What it is |
+|---|---|---|
+| `involved/01-photo.photo.md` | `photo` | The photo at the top of Get involved, and its description. See "Photos" below |
+| `involved/02-hero.hero.md` | `hero` | The top of the landing page: heading, intro and the two big buttons |
+| `events/*.md` | `event` | One file per event (rides, rallies…), shown until it ends. See "Events" below |
+| `involved/03-volunteer.section.md` | `section` | Volunteer links, and the Signal warning |
+| `involved/04-donate.section.md` | `section` | Donation links |
+| `involved/05-stay-updated.section.md` | `section` | Social accounts and chats to follow |
+| `involved/06-key-dates.timeline.md` | `timeline` | The upcoming dates on the landing page |
+| `involved/07-closed-lane.boxed.md` | `boxed` | "See a bike lane closed?" |
+| `info/01-disclaimer.section.md` | `section` | The note at the top of the Rights & info tab |
+| `info/02-emergency.emergency.md` | `emergency` | "Write this on your arm" and the "If police stop you, say" box |
+| `info/04-what-to-bring.section.md` | `section` | What to bring (lights, N95 masks…), at the top of Rights & info |
+| `info/03-legal-help.section.md` | `section` | Legal help contacts |
+| `info/05-rights.accordion.md` | `accordion` | Know your rights (the sections that open and close) |
+| `info/06-removals.timeline.md` | `timeline` | The timeline and the organizations behind the legal fight |
+| `info/07-verification.section.md` | `section` | How crew reports are verified (only shown while live reports are on) |
+| `info/08-privacy.section.md` | `section` | Privacy |
+| `info/09-footer.section.md` | `section` | The line at the very bottom |
+| `map/01-note.section.md` | `section` | The note beside the map while live reports are off |
+| `map/02-before-reporting.section.md` | `section` | The "check first" box at the top of the Report a crew form |
+
+## Layouts
+
+| `layout:` | Shows as |
+|---|---|
+| `section` | A heading (from `title`), the text, and "Last reviewed …". Most files |
+| `timeline` | A section where numbered lists are timelines: `1. **Oct 13, 2026** What happened. [CBC](https://…)`. Every entry starts with a **bold date** and needs a source link |
+| `accordion` | A section where each `###` heading and the text under it opens and closes |
+| `boxed` | The heading, then the text inside a coloured box |
+| `hero` | The top of the landing page: small eyebrow line, big heading, text, and a list of links as big buttons |
+| `emergency` | "Write this on your arm": needs `eyebrow`, `number` and `phone`. A `###` starts the second box |
+| `photo` | A photo. See "Photos" below |
+| `event` | An event, only in `events/`. See "Events" below |
+
+To change how a file looks, change its `layout:` and the ending of its name to match, then update the name where the page places it (`src/pages/`). Ask a developer if you're not sure.
 
 ## The settings at the top
 
@@ -40,18 +71,19 @@ Each file starts with a few settings between `---` lines:
 
 ```
 ---
+layout: section
 title: Legal help
 id: legal-help
 updated: 2026-10-29
 ---
 ```
 
+- **layout**: how the section looks. Required. See "Layouts" above.
 - **title**: the section's heading. Leave it out for text without a heading, like the disclaimer.
 - **id**: used in links to the section, like `#info/legal-help`. Leave it alone unless you know a developer has agreed, because other pages may link to it.
 - **updated**: shown as "Last reviewed …". **Change it to today's date (YYYY-MM-DD) whenever you check the section is still accurate**, even if you changed nothing. Leave it out where a date would look odd, like the volunteer links.
-- **accordion: true** (only in `rights.md`): makes each `###` heading a section that opens and closes.
-- `emergency.md` also has **eyebrow** (the line above the number), **number** (the number as shown) and **phone** (the same number as a link, like `tel:18002650451`).
-- `hero.md` also has **eyebrow**: the small line above the big heading.
+- `02-emergency.emergency.md` also has **eyebrow** (the line above the number), **number** (the number as shown) and **phone** (the same number as a link, like `tel:18002650451`).
+- `02-hero.hero.md` also has **eyebrow**: the small line above the big heading.
 
 ## Writing the text
 
@@ -62,9 +94,9 @@ Plain Markdown, with a few patterns that turn into the site's layouts:
 | `**bold**`, `*italic*` | **bold**, *italic* |
 | `[link text](https://example.com)` | a link. Web links must start with `https://` |
 | `- **Name**: what they do [416-555-0100](tel:+14165550100)` | a row with a button on the right. Every item in the list must end with a link. Phone links look like `tel:+14165550100`; email like `mailto:name@example.com` |
-| `1. **Oct 13, 2026** What happened. [CBC](https://…)` | a timeline entry. **Every entry needs a source link**, so readers can check it |
-| `- [Join the email list](https://…)` (in `hero.md`) | a big button. The first one is green |
-| `### Before you go` (in `rights.md`) | a section that opens and closes |
+| `1. **Oct 13, 2026** What happened. [CBC](https://…)` (in a `layout: timeline` file) | a timeline entry. **Every entry needs a source link**, so readers can check it |
+| `- [Join the email list](https://…)` (in `02-hero.hero.md`) | a big button. The first one is green |
+| `### Before you go` (in a `layout: accordion` file) | a section that opens and closes |
 | `### Volunteer` (elsewhere) | a small group heading |
 | `> **Careful.** Text…` | a highlighted warning box |
 | `[More about the removals →](#info/removals)` | a link to another section of this site: `#` + tab (`involved`, `map` or `info`) + `/` + the section's id. On the site it becomes `/info#removals` |
@@ -74,10 +106,11 @@ HTML, images and tables aren't supported.
 
 ## Photos
 
-Photos live in [`site/media/`](site/media/). The photo at the top of Get involved is set in `involved/photo.md`:
+Photos live in [`public/media/`](public/media/). The photo at the top of Get involved is set in `involved/01-photo.photo.md`:
 
 ```
 ---
+layout: photo
 id: involved-photo
 image: /media/cyclists-sit-in-road-facing-police-line.jpg
 imageSmall: /media/cyclists-sit-in-road-facing-police-line-1024.jpg
@@ -95,20 +128,22 @@ credit:
 
 ## Events
 
-Each event (a ride, a rally…) is its own file in [`site/content/events/`](site/content/events/). Every current and upcoming event gets a card under "Upcoming events" on the landing page and a pin on the map, and the soonest one gets the banner on every tab. Several can run at once. **Each one disappears by itself after its end time, and when there are none, the whole "Upcoming events" section disappears too.**
+Each event (a ride, a rally…) is its own file in [`src/content/events/`](src/content/events/). Every current and upcoming event gets a card under "Upcoming events" on the landing page and a pin on the map, and the soonest one gets the banner on every tab. Several can run at once. **Each one disappears by itself after its end time, and when there are none, the whole "Upcoming events" section disappears too.**
 
 To add one:
 
-1. Copy [`events/_template.md`](site/content/events/_template.md) to a new file named after the date and event, like `2026-11-27-critical-mass.md`.
+1. Copy [`events/_template.event.md`](src/content/events/_template.event.md) to a new file named after the date and event, like `2026-11-27-critical-mass.event.md`.
 2. Fill in the settings and the text (below).
-3. Add the file's name as a new line in [`events/list.txt`](site/content/events/list.txt). That list is what the site reads; the check fails if a file isn't on it, or if it lists a file that doesn't exist.
 
-Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted (the file and its line in `list.txt`).
+That's all: every file in the folder is an event, except the template (files starting with `_` are skipped).
+
+Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted.
 
 An event's settings say when and where:
 
 ```
 ---
+layout: event
 title: Join the Critical Mass ride
 kind: Ride
 id: critical-mass
@@ -137,6 +172,11 @@ Below the settings, write the description and, for a ride or rally, a `### Bring
 
 ## Adding a new section
 
-That needs one line in `site/index.html`, so ask a developer, or see "Common changes" in [CONTRIBUTING.md](CONTRIBUTING.md). Write the new file first; the check fails until the file is placed on the page, so nothing gets forgotten.
+Write the new file in the folder of the page it goes on, named by its place on the page, a name and its layout (like `05-new-section.section.md`), with the same `layout:` at the top. If it goes between two files, renumber the files below it, or use a number in a gap. Placing it on the page needs one line of code (`src/pages/`), so ask a developer, or see "Common changes" in [CONTRIBUTING.md](CONTRIBUTING.md). The check fails until the file is placed on its page, so nothing gets forgotten.
 
-These files use the same format as the upcoming version of the site, so they'll move across unchanged.
+## Checking your change on your computer
+
+Optional; the check on GitHub does the same. With the site set up locally (see [CONTRIBUTING.md](CONTRIBUTING.md)):
+
+- `npm run dev` shows the site at http://localhost:5173/ and updates as you save.
+- `npm run check` runs the checks and says which file and line breaks a rule.

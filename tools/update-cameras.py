@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh site/cameras.json from City of Toronto Open Data (Traffic Cameras).
+"""Refresh public/cameras.json from City of Toronto Open Data (Traffic Cameras).
 
 The City's portal doesn't allow cross-origin requests, so the site ships a
 compact snapshot of the camera list. Images themselves load live from the City.
@@ -9,7 +9,7 @@ import json, pathlib, urllib.request, datetime
 
 SRC = ("https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/a3309088-5fd4-4d34-8297-77c8301840ac/"
        "resource/4a568300-c7f8-496d-b150-dff6f5dc6d4f/download/traffic-camera-list-4326.geojson")
-OUT = pathlib.Path(__file__).resolve().parent.parent / "site" / "cameras.json"
+OUT = pathlib.Path(__file__).resolve().parent.parent / "public" / "cameras.json"
 
 req = urllib.request.Request(SRC, headers={"User-Agent": "bike-lane-watch/1.0"})
 features = json.load(urllib.request.urlopen(req, timeout=60))["features"]

@@ -1,0 +1,46 @@
+# Response headers for Cloudflare and Netlify (both read this file; Vite copies it into dist/).
+# The full Content-Security-Policy is a <meta> tag added to index.html by `npm run build` only
+# (vite.config.ts), so it also works on GitHub Pages and doesn't block the dev server's inline scripts.
+# frame-ancestors only works as a header, so it lives here.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000
+
+# Vite's build output: file names carry a hash of their contents, so they never change.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Always check for a new page (it names the current /assets/ files).
+# /map, /info and /cam/… are the same page (index.html, served for any path that isn't a file).
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/map
+  Cache-Control: no-cache
+/map/*
+  Cache-Control: no-cache
+/info
+  Cache-Control: no-cache
+/cam/*
+  Cache-Control: no-cache
+
+# Basemap: large, rebuilt rarely, requested with ?v=<hash>
+/basemap/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/cameras.json
+  Cache-Control: public, max-age=86400
+
+# Not hashed, so they can change under the same name: cache for a day
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400
+/og.jpg
+  Cache-Control: public, max-age=86400
+/media/*
+  Cache-Control: public, max-age=86400

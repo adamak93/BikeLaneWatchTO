@@ -1,0 +1,5 @@
+/* Fixes for how React renders the page. The other files here hold the site's own styles. */
+
+/* base.css lays out <body> as a grid of header, banner, main and tabs. React renders those inside #root,
+ * so #root steps out of the way and they stay direct grid items. */
+#root { display: contents; }

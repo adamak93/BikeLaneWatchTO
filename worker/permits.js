@@ -1,5 +1,5 @@
 // City of Toronto road restrictions → bike lane removal work on the Bill 212 corridors.
-// Pure functions (no network, no Cloudflare APIs) so tools/check.mjs can test them.
+// Pure functions (no network, no Cloudflare APIs) so tests/permits.test.ts can test them.
 //
 // The feed (https://secure.toronto.ca/opendata/cart/road_restrictions/v3?format=json) is ~4 MB,
 // uncompressed, and has carried at least one invalid JSON escape. Parsing all of it would blow

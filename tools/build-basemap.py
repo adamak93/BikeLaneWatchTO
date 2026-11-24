@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the self-hosted vector basemap (site/basemap/core.json + site/basemap/streets.json).
+"""Build the self-hosted vector basemap (public/basemap/core.json + public/basemap/streets.json).
 
 Source: City of Toronto Open Data, Open Government Licence – Toronto
   • Toronto Centreline (TCL) — every street, the shoreline, rivers, rail
@@ -7,7 +7,8 @@ Source: City of Toronto Open Data, Open Government Licence – Toronto
 
 Geometry is projected to a flat local grid (metres, y pointing down), simplified,
 snapped to Q-metre integers, joined into continuous lines per street, and
-delta-encoded. The browser draws it as SVG, so no map tiles are needed.
+delta-encoded. The browser draws it as SVG (src/lib/vector-map/), so no map tiles are needed.
+After a rebuild, bump BASEMAP_VERSION in src/constants/map.ts so browsers fetch the new files.
 
   python3 tools/build-basemap.py              # downloads ~97 MB into a temp cache
   python3 tools/build-basemap.py --cache DIR  # reuse previously downloaded files
@@ -18,7 +19,7 @@ TCL_URL = ("https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/1d079757-377
            "resource/7bc94ccf-7bcf-4a7d-88b1-bdfc8ec5aaf1/download/centreline-version-2-4326.geojson")
 CYC_URL = ("https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/abbe5ee3-e249-4f86-a219-f0022eaddcc9/"
            "resource/023da9a2-8848-4e10-9cad-e7f9119cd874/download/cycling-network-4326.geojson")
-OUT = pathlib.Path(__file__).resolve().parent.parent / "site" / "basemap"
+OUT = pathlib.Path(__file__).resolve().parent.parent / "public" / "basemap"
 
 LAT0, LNG0 = 43.7, -79.4
 KX = 111320 * math.cos(math.radians(LAT0))   # metres per degree of longitude at LAT0
