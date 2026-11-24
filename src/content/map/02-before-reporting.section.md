@@ -1,4 +1,5 @@
 ---
+layout: section
 id: before-reporting
 ---
 

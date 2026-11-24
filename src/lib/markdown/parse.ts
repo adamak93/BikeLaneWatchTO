@@ -3,9 +3,12 @@
  *
  * Only the small Markdown subset in CONTENT.md is understood: settings between --- lines at the top,
  * ### headings, paragraphs, - and 1. lists, > callouts, **bold**, *italic*, [links](…) and \-escapes.
+ * The file's `layout:` setting is required; it also decides whether numbered lists are timelines and
+ * ### headings open and close (layouts.ts).
  * Links are limited to https:, tel:, mailto: and sections of this site (#info/rights). No HTML.
  * Problems are collected, not thrown, so one bad line doesn't blank a page.
  */
+import { isLayout, LAYOUTS } from './layouts'
 import type { Block, Inline, ParseResult, Section } from './types'
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -36,10 +39,14 @@ export function parse(markdown: string, file: string): ParseResult {
     }
   }
 
-  const { title = '', id = '', updated = '', accordion, ...rest } = meta
+  const { title = '', id = '', updated = '', layout: rawLayout = '', accordion, ...rest } = meta
+  if (!rawLayout) at(0, `the settings at the top need a "layout:" saying how the section is shown: one of ${LAYOUTS.join(', ')}`)
+  else if (!isLayout(rawLayout)) at(0, `"layout" must be one of ${LAYOUTS.join(', ')} (got "${rawLayout}")`)
+  if (accordion !== undefined) at(0, '"accordion: true" is now "layout: accordion"')
+  const layout = isLayout(rawLayout) ? rawLayout : 'section'
   const section: Section = {
-    file, title, id, updated: updated || null, meta: rest,
-    blocks: blocks(lines.slice(start), start + 1, accordion === 'true', at),
+    file, title, id, updated: updated || null, layout, meta: rest,
+    blocks: blocks(lines.slice(start), start + 1, { accordion: layout === 'accordion', timeline: layout === 'timeline' }, at),
   }
   if (section.updated && !DATE.test(section.updated)) at(0, `"updated" must be a date like 2026-10-27 (got "${section.updated}")`)
   if (id && !/^[a-z0-9-]+$/.test(id)) at(0, '"id" may only use lowercase letters, numbers and dashes')
@@ -47,8 +54,12 @@ export function parse(markdown: string, file: string): ParseResult {
   return { section, problems: [...new Set(problems)] }
 }
 
+/** What the file's layout changes about its blocks. */
+type Mode = { accordion: boolean; timeline: boolean }
+
 /** Splits lines into blocks. `first` is the file's line number for lines[0]. */
-function blocks(lines: string[], first: number, accordion: boolean, at: Report): Block[] {
+function blocks(lines: string[], first: number, mode: Mode, at: Report): Block[] {
+  const { accordion } = mode
   const out: Block[] = []
   let acc: Extract<Block, { t: 'accordion' }> | null = null // the accordion being filled, with `accordion: true`
   const push = (b: Block) => {
@@ -84,7 +95,7 @@ function blocks(lines: string[], first: number, accordion: boolean, at: Report):
       const startLine = lineNo()
       const inner: string[] = []
       while (i < lines.length && lines[i].trim().startsWith('>')) inner.push(lines[i++].trim().replace(/^>\s?/, ''))
-      push({ t: 'callout', c: blocks(inner, startLine, false, at) })
+      push({ t: 'callout', c: blocks(inner, startLine, { ...mode, accordion: false }, at) })
       continue
     }
 
@@ -108,7 +119,7 @@ function blocks(lines: string[], first: number, accordion: boolean, at: Report):
         else items[items.length - 1].text += ` ${l.trim()}` // a long item wrapped onto the next line
         i++
       }
-      push(list(items.map((it) => ({ line: it.line, c: inline(it.text, it.line, at) })), ordered, at))
+      push(list(items.map((it) => ({ line: it.line, c: inline(it.text, it.line, at) })), ordered, mode.timeline, at))
       continue
     }
 
@@ -196,21 +207,25 @@ function trimTrail(c: Inline[]): Inline[] {
 
 type Item = { line: number; c: Inline[] }
 
-/** A list is a timeline, a contact list or a plain list, depending on how its items are written. */
-function list(items: Item[], ordered: boolean, at: Report): Block {
+/** A list is a timeline (numbered, in a `layout: timeline` file), a contact list or a plain list. */
+function list(items: Item[], ordered: boolean, timeline: boolean, at: Report): Block {
   const startsBold = (it: Item) => it.c[0]?.t === 'strong'
   const endsWithLink = (it: Item) => it.c[it.c.length - 1]?.t === 'link'
   const children = (n: Inline) => (n.t === 'text' ? [] : n.c)
 
-  // An ordered list whose items start with a bold date is a timeline.
-  if (ordered && items.every(startsBold)) {
+  // In a timeline file, a numbered list is a timeline: each item starts with a bold date.
+  if (ordered && !timeline && items.length > 1 && items.every(startsBold)) {
+    at(items[0].line, 'this numbered list looks like a timeline: add "layout: timeline" to the settings at the top')
+  }
+  if (ordered && timeline) {
     return {
       t: 'timeline',
       items: items.map((it, n) => {
+        if (!startsBold(it)) at(it.line, `timeline entry ${n + 1} must start with a bold date, like 1. **Oct 13, 2026** What happened.`)
         if (!it.c.some((x) => x.t === 'link' && x.href.startsWith('https://'))) {
           at(it.line, `timeline entry ${n + 1} ("${plain(children(it.c[0]))}") needs a source link, like [CBC](https://…)`)
         }
-        return { date: plain(children(it.c[0])), c: trimLead(it.c.slice(1)) }
+        return startsBold(it) ? { date: plain(children(it.c[0])), c: trimLead(it.c.slice(1)) } : { date: '', c: it.c }
       }),
     }
   }

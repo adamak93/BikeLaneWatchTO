@@ -16,6 +16,18 @@ export interface ActiveWork {
   source?: string
 }
 
+export interface RemovedLane {
+  street: string
+  from: string
+  to: string
+  title?: string
+  /** When it was removed, as shown on the card, e.g. 'Late October 2026'. */
+  when: string
+  details?: string
+  /** A news article about the removal (https://). */
+  source?: string
+}
+
 export const CONFIG = {
   SITE_NAME: 'Bike Lane Watch TO',
 
@@ -53,11 +65,23 @@ export const CONFIG = {
     {
       street: 'Bloor St W', from: 'Clissold Rd', to: 'Royal York Rd',
       title: 'Bloor St W: Clissold Rd to Royal York Rd',
-      start: '2026-10-13', end: '',
+      start: '2026-10-13', end: '2026-10-30', // finished: now in REMOVED_LANES
       details: 'Ministry of Transportation work to remove curbs and lane markings and reopen a car lane each way. Expected to run into November.',
       source: 'https://www.cbc.ca/news/canada/toronto/bike-lane-removal-work-etobicoke-9.7374696',
     },
   ] as ActiveWork[],
+
+  // Bike lanes already taken out, drawn on the map as a grey broken line with a card in the map's list.
+  // Shown whether or not SHOW_LIVE is on. Placed by street + cross streets, like ACTIVE_WORKS.
+  REMOVED_LANES: [
+    {
+      street: 'Bloor St W', from: 'Royal York Rd', to: 'Clissold Rd',
+      title: 'Bloor St W: Royal York Rd to Clissold Rd',
+      when: 'Late October 2026',
+      details: 'The province took out the bike lanes on this 1.2 km stretch near Islington Ave: curbs, posts, signs and bus pads came out, and the road was repaved and repainted with a car lane each way.',
+      source: 'https://cp24.com/local/toronto/2026/10/30/bloor-west-bike-lane-removal-complete-ontario-transportation-minister-confirms',
+    },
+  ] as RemovedLane[],
 
   MAP_CENTER: [43.659, -79.468] as [number, number], // middle of the Bloor corridor
   MAP_ZOOM: 12,

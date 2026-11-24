@@ -1,5 +1,5 @@
 /* Events: one file each in src/content/events/.
- * Every file in the folder is an event, except _template.md.
+ * Every file in the folder is an event, except _template.event.md.
  */
 import { eventPaths, loadContent } from '../content'
 import { eventOf, parse } from '../lib/markdown'

@@ -1,4 +1,5 @@
 ---
+layout: section
 id: disclaimer
 ---
 

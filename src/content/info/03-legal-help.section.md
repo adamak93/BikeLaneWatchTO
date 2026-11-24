@@ -1,4 +1,5 @@
 ---
+layout: section
 title: Legal help
 id: legal-help
 updated: 2026-10-29

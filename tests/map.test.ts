@@ -33,4 +33,13 @@ describe('map', () => {
       expect(km > 0.05 && km < 15, `${km.toFixed(2)} km: wrong cross street?`).toBe(true)
     },
   )
+
+  it.each(CONFIG.REMOVED_LANES.map((r) => [`${r.street}: ${r.from} → ${r.to}`, r] as const))(
+    'REMOVED_LANES can be placed: %s', async (_, r) => {
+      const pts = await streetBetween(r.street, r.from, r.to)
+      expect(pts && pts.length >= 2, `can't find ${r.street} between ${r.from} and ${r.to}: check the spelling against the City's street names`).toBe(true)
+      const km = lineKm(pts!)
+      expect(km > 0.05 && km < 15, `${km.toFixed(2)} km: wrong cross street?`).toBe(true)
+    },
+  )
 })

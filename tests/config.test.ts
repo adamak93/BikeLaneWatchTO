@@ -32,6 +32,15 @@ describe('configuration', () => {
     }
   })
 
+  it('REMOVED_LANES entries are complete', () => {
+    for (const r of CONFIG.REMOVED_LANES) {
+      const name = `${r.street} ${r.from} → ${r.to}`
+      expect(r.street && r.from && r.to, `${name}: needs street, from and to`).toBeTruthy()
+      expect(r.when, `${name}: needs when (e.g. 'Late October 2026')`).toBeTruthy()
+      if (r.source) expect(r.source, `${name}: source must be an https:// link`).toMatch(/^https:\/\/\S+$/)
+    }
+  })
+
   it('setup gaps (warnings only)', () => {
     if (!CONFIG.TRUSTED_SOURCES.length) console.warn('! TRUSTED_SOURCES is empty: nothing can ever show as verified.')
     if (!CONFIG.SITE_URL) console.warn('! SITE_URL is empty: link previews (og:image) need your absolute address.')

@@ -82,9 +82,9 @@ vite.config.ts            build settings and the Content-Security-Policy
 |---|---|
 | Change some words | Edit the file in `src/content/`. [CONTENT.md](CONTENT.md) explains the format; `npm run check` points to the file and line if something's off |
 | Add a link (volunteer, legal help…) | Add a line to the list in that section's `.md` file: `- **Name**: what it is [Label](https://…)` |
-| Add a section | Write a new `.md` file in `src/content/`, then add `<Content file="folder/file.md" />` where it goes in `src/pages/` (or the map components). The check fails if a file isn't placed or a `<Content>` has no file |
-| Change how sections look | Text styles are in `src/styles/content.css`. Special layouts (`hero`, `emergency`, `boxed`, `photo`) are chosen with `layout="…"` on `<Content>`; their rules are in `src/lib/markdown/layouts.ts` and their markup in `src/components/content/` |
-| Add an event (ride, rally) | Copy `src/content/events/_template.md` to a new file and fill it in (see "Events" in CONTENT.md). It shows on the landing page, the banner and the map until it ends |
+| Add a section | Write a new `.md` file named `NN-name.layout.md` (its place on the page, a name, its layout) with a matching `layout:` setting in the folder of its page (`src/content/involved/`, `info/` or `map/`), then add `<Content file="folder/file.md" />` where it goes on that page in `src/pages/` (or the map components). The check fails if a file isn't placed, is placed on another folder's page, its number is out of page order, its name's layout doesn't match its setting, or a `<Content>` has no file |
+| Change how sections look | Text styles are in `src/styles/content.css`. Each content file picks its layout with `layout:` in its settings (`section`, `timeline`, `accordion`, `boxed`, `hero`, `emergency`, `photo`, `event`), and its folder is its page; the layouts are listed in `src/lib/markdown/layouts.ts`, their rules in `checks.ts` and their markup in `src/components/content/` |
+| Add an event (ride, rally) | Copy `src/content/events/_template.event.md` to a new file and fill it in (see "Events" in CONTENT.md). It shows on the landing page, the banner and the map until it ends |
 | Turn live crew reports back on | `SHOW_LIVE: true` in `src/constants/config.ts` |
 | Add a tab | Add it to `Tab` in `src/types/tab.ts`, `TAB_PATHS` in `src/constants/tabs.ts`, `isPagePath` in `src/utils/paths.ts`, a `<Route>` in `src/App.tsx`, `TITLES` in `src/components/layout/AppLayout.tsx` and `TABS` in `TabBar.tsx`, and a `no-cache` rule for its path in `public/_headers` |
 | Change the map | `src/pages/MapPage.tsx` is the tab; in `src/components/map/`, `MapView.tsx` sets the map up, `layers/` draws on it, `MapList.tsx` fills the side list. The map itself is `src/lib/vector-map/` |
@@ -100,7 +100,7 @@ vite.config.ts            build settings and the Content-Security-Policy
 - the Bluesky reader: a trusted-source repost comes back verified; `#cleared` and `#notverified` quote-posts
 - City permits: picking out removal work, ignoring marathons and utility work, scheduled → underway → ended, and that the scan stays fast on a 4 MB feed (`permits.test.ts`)
 - offline intersection lookup against known coordinates, and placing every `ACTIVE_WORKS` entry (`map.test.ts`)
-- every content file follows the rules in CONTENT.md, is placed on a page, its links between sections go somewhere, its photos exist, and every event pin can be placed (`content.test.ts`)
+- every content file follows the rules in CONTENT.md (including its `layout:`, matching its name), is placed on its folder's page in the order its number says, its links between sections go somewhere, its photos exist, and every event pin can be placed (`content.test.ts`)
 - the settings in `config.ts` (`config.test.ts`)
 - the code the Worker imports from `src/` has nothing browser-only (`worker-shared.test.ts`)
 - on a fresh build (`npm run check:build`): file-size budgets, no inline scripts, and that the security policy allows every outside service the code uses (`build.test.ts`)

@@ -1,4 +1,5 @@
 ---
+layout: boxed
 title: See a bike lane closed?
 id: closed-lane
 ---

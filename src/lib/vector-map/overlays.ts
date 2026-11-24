@@ -152,7 +152,7 @@ function drawMarker(g: SVGGElement, o: MarkerOptions): void {
 }
 
 export interface LineOptions {
-  /** Styles the line (map.css): vm-works, vm-planned, vm-ended, vm-city. */
+  /** Styles the line (map.css): vm-works, vm-planned, vm-ended, vm-city, vm-removed. */
   className?: string
   title?: string
   /** Find it later with map.overlayById(id). */

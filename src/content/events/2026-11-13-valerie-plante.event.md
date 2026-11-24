@@ -1,4 +1,5 @@
 ---
+layout: event
 title: Valérie Plante on building Montreal's bike lanes
 kind: Talk
 icon: 🎤

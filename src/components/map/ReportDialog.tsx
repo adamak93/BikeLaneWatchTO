@@ -86,7 +86,7 @@ function ReportView({ onClose, center, zoom }: MapViewport & { onClose: () => vo
   return (
     <form className="form" autoComplete="off" onSubmit={post}>
       <DialogHeader title="Report a crew" onClose={onClose} />
-      <Content className="warn small" file="map/before-reporting.md" />
+      <Content className="warn small" file="map/02-before-reporting.section.md" />
       <p className="muted small">We'll write the Bluesky post. Add photos or video in Bluesky before posting. It shows as verified once a trusted source reposts it.</p>
       <div className="r-cols">
         <div className="r-fields">

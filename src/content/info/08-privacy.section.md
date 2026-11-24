@@ -1,4 +1,5 @@
 ---
+layout: section
 title: Privacy
 id: privacy
 updated: 2026-10-29

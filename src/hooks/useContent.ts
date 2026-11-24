@@ -27,7 +27,7 @@ function load(path: string): Promise<void> {
   return p
 }
 
-/** The parsed file ("info/privacy.md"), an Error if it couldn't load, or undefined while it loads. */
+/** The parsed file ("info/08-privacy.section.md"), an Error if it couldn't load, or undefined while it loads. */
 export function useContent(path: string): ParseResult | Error | undefined {
   const [, loaded] = useReducer((n: number) => n + 1, 0)
   useEffect(() => {

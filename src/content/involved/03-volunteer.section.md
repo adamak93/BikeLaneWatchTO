@@ -1,4 +1,5 @@
 ---
+layout: section
 title: Volunteer
 id: volunteer
 ---

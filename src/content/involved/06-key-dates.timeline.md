@@ -1,4 +1,5 @@
 ---
+layout: timeline
 title: Key dates
 id: dates
 updated: 2026-10-29

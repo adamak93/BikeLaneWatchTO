@@ -1,4 +1,5 @@
 ---
+layout: section
 title: What to bring
 id: what-to-bring
 updated: 2026-10-29

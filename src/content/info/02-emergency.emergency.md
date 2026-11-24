@@ -1,4 +1,5 @@
 ---
+layout: emergency
 id: emergency
 eyebrow: Write this on your arm
 number: 1-800-265-0451

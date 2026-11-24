@@ -1,4 +1,5 @@
 ---
+layout: hero
 title: Help keep Toronto's bike lanes
 id: welcome
 eyebrow: Bloor · Yonge · University

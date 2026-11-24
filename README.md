@@ -33,7 +33,7 @@
 **Risks to accept or watch:**
 - **Bluesky search:** Bluesky could close logged-out search. Unverified reports would disappear, but verified ones keep working.
 - **Removal stretches depend on the City's wording.** The Worker picks up permits whose description sounds like lane removal. Someone should glance at `review` in `/api/status` now and then for work it missed. Hand-entered `ACTIVE_WORKS` still work for anything the City doesn't list.
-- **The removal timeline** in `src/content/info/removals.md` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
+- **The removal timeline** in `src/content/info/06-removals.timeline.md` needs updating as the court case moves (Cycle Toronto is seeking leave to appeal to the Supreme Court of Canada).
 
 **Want to help?** Run it locally (below), try to break it, and open an issue. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, testing on phones and forking.
 
@@ -188,7 +188,7 @@ The site finds the street between the two cross streets and draws a yellow-and-b
 ## Keep it current
 - `npm run data:basemap` rebuilds the basemap (it downloads about 97 MB of City data into a temp folder). Then change `BASEMAP_VERSION` in `src/constants/map.ts` so browsers fetch the new files, and run `npm run images`.
 - `npm run data:cameras` refreshes the camera list. The City updates it rarely, and camera images are always live.
-- The removal timeline (`src/content/info/removals.md`) and key dates (`src/content/involved/key-dates.md`) were last reviewed Oct 29, 2026. Update them as the case moves, and change `updated:` at the top of each file when you do.
+- The removal timeline (`src/content/info/06-removals.timeline.md`) and key dates (`src/content/involved/06-key-dates.timeline.md`) were last reviewed Oct 29, 2026. Update them as the case moves, and change `updated:` at the top of each file when you do.
 - Delete events after they end: `npm run check` lists the ones that can go.
 - Have a legal clinic look over the know-your-rights text, and re-check phone numbers now and then.
 

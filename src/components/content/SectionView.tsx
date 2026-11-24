@@ -1,20 +1,19 @@
-/* One content file in one of its layouts (see lib/markdown/layouts.ts).
+/* One content file in its layout (its `layout:` setting, see lib/markdown/layouts.ts). Timelines and
+ * accordions are blocks of their own, so those layouts show like a plain section.
  */
 import { DATE, type Section } from '../../lib/markdown'
-import type { Layout } from '../../lib/markdown'
 import { fmtUpdated } from '../../utils/time'
 import { Blocks } from './Blocks'
 import { ContentLink, Inlines } from './Inlines'
 
 type SectionViewProps = {
   section: Section
-  layout?: Exclude<Layout, 'event'>
   /** A photo at the top of the first page: load it straight away. */
   eager?: boolean
 }
 
-export function SectionView({ section: s, layout = 'section', eager = false }: SectionViewProps) {
-  switch (layout) {
+export function SectionView({ section: s, eager = false }: SectionViewProps) {
+  switch (s.layout) {
     case 'photo': return <Photo section={s} eager={eager} />
     case 'hero':
       return (

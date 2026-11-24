@@ -12,6 +12,7 @@ export function MapKey({ live, hasEvent }: MapKeyProps) {
       {hasEvent && <span><i className="k-e" />Event</span>}
       {live && <span><i className="k-w" />Removal now</span>}
       <span><i className="k-t" />Lanes at risk</span>
+      <span><i className="k-r" />Removed</span>
       <span><i className="k-c" />City work</span>
       <span><i className="k-b" />Bike lanes</span>
     </div>

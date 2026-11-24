@@ -1,4 +1,5 @@
 ---
+layout: photo
 id: involved-photo
 image: /media/cyclists-sit-in-road-facing-police-line.jpg
 imageSmall: /media/cyclists-sit-in-road-facing-police-line-1024.jpg

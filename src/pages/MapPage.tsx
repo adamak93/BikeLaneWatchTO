@@ -15,6 +15,7 @@ import { useCameras } from '../hooks/useCameras'
 import { useEvents } from '../hooks/useEvents'
 import { useCityWork } from '../hooks/useCityWork'
 import { useLiveData } from '../hooks/useLiveData'
+import { useRemoved } from '../hooks/useRemoved'
 import { useSheetDrag } from '../hooks/useSheetDrag'
 import { useStoredState } from '../hooks/useStoredState'
 import { useShare } from '../hooks/useShare'
@@ -23,13 +24,14 @@ import type { VectorMap } from '../lib/vector-map'
 import type { Camera } from '../types/camera'
 import type { SiteEvent } from '../types/event'
 import type { Report, TrustedSource } from '../types/report'
-import type { CityWork, Work } from '../types/works'
+import type { CityWork, RemovedLane, Work } from '../types/works'
 import { cx } from '../utils/classNames'
 import { isWide } from '../utils/media'
 import { withSearch } from '../utils/paths'
 import { liveSummary, titleOf } from '../utils/reports'
 import { CityWorkGroup } from '../components/cards/CityWorkGroup'
 import { EventCard } from '../components/cards/EventCard'
+import { RemovedCard } from '../components/cards/RemovedCard'
 import { SiteLink } from '../components/layout/SiteLink'
 import { CameraDialog } from '../components/map/CameraDialog'
 import { FrameAtRisk } from '../components/map/FrameAtRisk'
@@ -43,12 +45,13 @@ import { ReportDialog, type MapViewport } from '../components/map/ReportDialog'
 import { CameraLayer } from '../components/map/layers/CameraLayer'
 import { CityWorkLayer } from '../components/map/layers/CityWorkLayer'
 import { EventLayer } from '../components/map/layers/EventLayer'
+import { RemovedLayer } from '../components/map/layers/RemovedLayer'
 import { ReportsLayer } from '../components/map/layers/ReportsLayer'
 import { WorksLayer } from '../components/map/layers/WorksLayer'
 import { Content } from '../components/content/Content'
 
 /** Anything with a card in the list and a place on the map. */
-type Item = Report | Work | CityWork | SiteEvent
+type Item = Report | Work | RemovedLane | CityWork | SiteEvent
 type MapPageProps = {
   hidden: boolean
   /** The trusted sources, once known, for the list on Rights & info. */
@@ -76,13 +79,14 @@ export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
   const cityWork = useCityWork()
   const live = useLiveData(LIVE, showPending)
   const works = useWorks(live.permits, LIVE)
+  const removed = useRemoved()
   const reportTrustedSources = useEffectEvent((s: TrustedSource[]) => onTrustedSources?.(s))
   useEffect(() => { reportTrustedSources(live.trustedSources) }, [live.trustedSources])
   const events = useEvents()
   const hasEvent = events.length > 0
 
   const findItem = (id: string): Item | undefined =>
-    live.reports.find((x) => x.id === id) || works.find((x) => x.id === id) || cityWork.find((x) => x.id === id) || events.find((x) => x.id === id)
+    live.reports.find((x) => x.id === id) || works.find((x) => x.id === id) || removed.find((x) => x.id === id) || cityWork.find((x) => x.id === id) || events.find((x) => x.id === id)
 
   /** Marks a card as picked (and opens the City work list if it's in there). The list scrolls to it below. */
   const select = (id: string) => {
@@ -114,7 +118,9 @@ export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
   const shareItem = (id: string) => {
     const x = findItem(id)
     if (!x) return
-    const title = 'latlngs' in x ? `🚧 Bike lane removal underway: ${x.title}` : `Bike lane crew: ${titleOf(x as Report)}`
+    const title = removed.includes(x as RemovedLane) ? `Bike lane removed: ${(x as RemovedLane).title}`
+      : 'latlngs' in x ? `🚧 Bike lane removal underway: ${x.title}`
+      : `Bike lane crew: ${titleOf(x as Report)}`
     shareLink(title, `/map/${encodeURIComponent(id)}`)
   }
 
@@ -204,6 +210,7 @@ export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
         onMapChange={setMap}
       >
         <FrameAtRisk active={!hidden} live={LIVE} />
+        <RemovedLayer removed={removed} onSelect={select} />
         <CityWorkLayer items={cityWork} onSelect={select} />
         {LIVE && <WorksLayer works={works} onSelect={select} />}
         <CameraLayer cameras={cameras} visible={showCams} />
@@ -236,6 +243,7 @@ export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
             <MapList
               events={events}
               works={works}
+              removed={removed}
               reports={live.reports}
               cityWork={cityWork}
               showPending={showPending}
@@ -250,7 +258,8 @@ export function MapPage({ hidden, onTrustedSources }: MapPageProps) {
         ) : (
           <div className="sheet-body" {...listEvents}>
             {events.map((ev) => <EventCard key={ev.id} event={ev} focused={ev.id === focusedId} onFly={fly} />)}
-            <Content className="quiet" file="map/note.md" />
+            <Content className="quiet" file="map/01-note.section.md" />
+            {removed.map((r) => <RemovedCard key={r.id} removed={r} focused={r.id === focusedId} onFly={fly} onShare={shareItem} />)}
             {cityGroup}
           </div>
         )}

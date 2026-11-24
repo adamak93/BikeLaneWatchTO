@@ -1,13 +1,14 @@
-/* The map's list while live reports are on: events, removal work, crew reports, ended permits, then the
- * City work list.
+/* The map's list while live reports are on: events, removal work, crew reports, ended permits, lanes
+ * already removed, then the City work list.
  */
 import { CONFIG } from '../../constants/config'
 import type { SiteEvent } from '../../types/event'
 import type { Report } from '../../types/report'
-import type { CityWork, Work } from '../../types/works'
+import type { CityWork, RemovedLane, Work } from '../../types/works'
 import { listedReports, pendingCount } from '../../utils/reports'
 import { CityWorkGroup } from '../cards/CityWorkGroup'
 import { EventCard } from '../cards/EventCard'
+import { RemovedCard } from '../cards/RemovedCard'
 import { ReportCard } from '../cards/ReportCard'
 import { WorksCard } from '../cards/WorksCard'
 import { Button } from '../ui/Button'
@@ -15,6 +16,7 @@ import { Button } from '../ui/Button'
 type MapListProps = {
   events: SiteEvent[]
   works: Work[]
+  removed: RemovedLane[]
   reports: Report[]
   cityWork: CityWork[]
   showPending: boolean
@@ -52,6 +54,7 @@ export function MapList(p: MapListProps) {
       ))}
 
       {ended.map((w) => <WorksCard key={w.id} work={w} focused={w.id === p.focusedId} {...card} />)}
+      {p.removed.map((r) => <RemovedCard key={r.id} removed={r} focused={r.id === p.focusedId} {...card} />)}
       <CityWorkGroup items={p.cityWork} open={p.cityOpen} onOpenChange={p.onCityOpenChange} focusedId={p.focusedId} onFly={p.onFly} />
     </>
   )

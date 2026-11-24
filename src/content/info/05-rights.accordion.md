@@ -1,8 +1,8 @@
 ---
+layout: accordion
 title: Know your rights
 id: rights
 updated: 2026-10-29
-accordion: true
 ---
 
 General information for Ontario. This is not legal advice.

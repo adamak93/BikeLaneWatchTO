@@ -20,7 +20,7 @@ const NEEDED: Record<string, string[]> = {
   'img-src': ['https://cdn.bsky.app', 'https://video.bsky.app', 'https://opendata.toronto.ca'],
 }
 /** Hosts the code only links to (opened in a new tab), never loads from. */
-const LINK_ONLY = new Set(['bsky.app', 'www.toronto.ca', 'open.toronto.ca', 'www.cbc.ca'])
+const LINK_ONLY = new Set(['bsky.app', 'www.toronto.ca', 'open.toronto.ca', 'www.cbc.ca', 'cp24.com'])
 /** Comments name example hosts ('bikelanewatch.ca', API docs): those don't count. */
 const withoutComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
 

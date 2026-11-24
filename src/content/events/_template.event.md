@@ -1,4 +1,5 @@
 ---
+layout: event
 title: Name of the event, like "Join the Critical Mass ride"
 kind: Ride
 icon: 🚲

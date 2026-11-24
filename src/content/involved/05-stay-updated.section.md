@@ -1,4 +1,5 @@
 ---
+layout: section
 title: Stay updated
 id: stay-updated
 ---

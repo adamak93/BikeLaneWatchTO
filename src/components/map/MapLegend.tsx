@@ -25,6 +25,7 @@ export function MapLegend({ live, hasEvent }: MapLegendProps) {
         </>
       )}
       <span><i className="line" style={{ background: 'var(--map-threat)' }} />Bike lanes at risk</span>
+      <span><i className="line removed" />Bike lanes removed</span>
       <span><i className="line city" />City work (permits)</span>
       <span><i className="line thin" style={{ background: 'var(--map-bike)' }} />Other bike lanes</span>
     </div>

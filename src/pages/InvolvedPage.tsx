@@ -13,8 +13,8 @@ export function InvolvedPage() {
   return (
     <section className="panel scroll" id="panel-involved" role="tabpanel" aria-labelledby="tab-involved">
       <div className="wrap involved-wrap">
-        <Content className="photo-wrap" file="involved/photo.md" layout="photo" eager />
-        <Content className="hero" file="involved/hero.md" layout="hero" />
+        <Content className="photo-wrap" file="involved/01-photo.photo.md" eager />
+        <Content className="hero" file="involved/02-hero.hero.md" />
 
         {/* Upcoming events, each until it ends. The whole block goes when there are none. */}
         {events.length > 0 && (
@@ -29,13 +29,13 @@ export function InvolvedPage() {
         )}
 
         <div className="involved-main">
-          <Content file="involved/volunteer.md" />
-          <Content file="involved/donate.md" />
-          <Content file="involved/stay-updated.md" />
+          <Content file="involved/03-volunteer.section.md" />
+          <Content file="involved/04-donate.section.md" />
+          <Content file="involved/05-stay-updated.section.md" />
         </div>
         <aside className="involved-side">
-          <Content file="involved/key-dates.md" />
-          <Content file="involved/closed-lane.md" layout="boxed" />
+          <Content file="involved/06-key-dates.timeline.md" />
+          <Content file="involved/07-closed-lane.boxed.md" />
         </aside>
       </div>
     </section>

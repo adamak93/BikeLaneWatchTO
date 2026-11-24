@@ -13,20 +13,20 @@ export function InfoPage() {
   return (
     <section className="panel scroll" id="panel-info" role="tabpanel" aria-labelledby="tab-info">
       <div className="wrap info-wrap">
-        <Content className="disclaimer small" file="info/disclaimer.md" />
+        <Content className="disclaimer small" file="info/01-disclaimer.section.md" />
         <aside className="info-side">
-          <Content file="info/emergency.md" layout="emergency" />
-          <Content file="info/legal-help.md" />
+          <Content file="info/02-emergency.emergency.md" />
+          <Content file="info/03-legal-help.section.md" />
         </aside>
         <div className="info-main">
-          <Content file="info/what-to-bring.md" />
-          <Content file="info/rights.md" />
-          <Content file="info/removals.md" />
+          <Content file="info/04-what-to-bring.section.md" />
+          <Content file="info/05-rights.accordion.md" />
+          <Content file="info/06-removals.timeline.md" />
 
           {/* How verification works: only while live reports are on. */}
           {LIVE && (
             <div>
-              <Content file="info/verification.md" />
+              <Content file="info/07-verification.section.md" />
               <p>
                 <a className="tag" href={`https://bsky.app/hashtag/${encodeURIComponent(TAG)}`} target="_blank" rel="noopener">
                   #{TAG}
@@ -37,8 +37,8 @@ export function InfoPage() {
             </div>
           )}
 
-          <Content className="small" file="info/privacy.md" />
-          <Content className="foot muted small" file="info/footer.md" />
+          <Content className="small" file="info/08-privacy.section.md" />
+          <Content className="foot muted small" file="info/09-footer.section.md" />
         </div>
       </div>
     </section>

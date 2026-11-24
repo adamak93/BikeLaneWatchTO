@@ -1,4 +1,5 @@
 ---
+layout: event
 title: Bike Lane Town Hall
 kind: Town hall
 icon: 🗣️

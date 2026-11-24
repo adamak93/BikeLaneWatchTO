@@ -1,4 +1,5 @@
 ---
+layout: timeline
 title: About the removals
 id: removals
 updated: 2026-10-29

@@ -1,4 +1,5 @@
-/* Removal work (City permits + config ACTIVE_WORKS) and other City work on the at-risk streets. */
+/* Removal work (City permits + config ACTIVE_WORKS), lanes already removed (config REMOVED_LANES) and other
+ * City work on the at-risk streets. */
 import type { LatLng } from './geo'
 
 export type WorkStatus = 'active' | 'planned' | 'ended'
@@ -39,6 +40,18 @@ export interface CityWork {
   contractor?: string | null
   start?: string
   end?: string
+  source?: string
+  latlngs: LatLng[]
+}
+
+/** A bike lane already taken out (config REMOVED_LANES), placed on the map. */
+export interface RemovedLane {
+  id: string
+  title: string
+  /** 'Late October 2026' */
+  when: string
+  details?: string
+  /** The news link. */
   source?: string
   latlngs: LatLng[]
 }

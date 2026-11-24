@@ -9,6 +9,7 @@
 .map-key { position: absolute; right: 8px; top: 56px; z-index: 4; display: grid; gap: 3px; font-size: .72rem; font-weight: 700; color: var(--ink-2); background: color-mix(in srgb, var(--card) 88%, transparent); padding: 5px 8px; border-radius: 8px; pointer-events: none; }
 .map-key i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 2px; }
 .map-key .k-t { background: var(--map-threat); height: 5px; }
+.map-key .k-r, .legend i.removed { height: 4px; border-radius: 0; background: repeating-linear-gradient(90deg, var(--removed) 0 6px, transparent 6px 9px); }
 .map-key .k-b { background: var(--map-bike); height: 2px; }
 .map-key .k-w, .legend i.works { height: 6px; border-radius: 0; background: repeating-linear-gradient(90deg, #ffc61a 0 5px, #1a1a1a 5px 9px); }
 .legend i.works.planned { opacity: .5; }
@@ -37,6 +38,8 @@
 .item.works.planned { border-image: repeating-linear-gradient(180deg, #ffc61a 0 8px, transparent 8px 14px) 1; }
 .item.works.ended { border-left: 6px solid var(--pending); border-image: none; }
 .item.city { border-left: 5px dashed var(--city); }
+.item.removed { border-left: 5px solid var(--removed); }
+.item.removed p { margin: 0; color: var(--ink-2); }
 .item.event { border-left: 6px solid var(--event); background: var(--event-soft) !important; }
 .item.city p { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
 .item .more { display: grid; gap: 6px; }
@@ -112,6 +115,9 @@
 .vm-city .casing { stroke: var(--map-bg); stroke-width: calc(var(--wt) * 1px + 4px); opacity: .7; }
 .vm-city .main { stroke: var(--city); stroke-width: calc(var(--wt) * 1px + 1px); stroke-dasharray: 7 5; stroke-linecap: butt; }
 .vm-city.vm-planned { opacity: .5; }
+/* Removed lanes: the casing hides the red "at risk" lane and its glow underneath; a grey broken line on top */
+.vm-removed .casing { stroke: var(--map-bg); stroke-width: calc(var(--wt) * 2.8px + 2px); stroke-linecap: round; }
+.vm-removed .main { stroke: var(--removed); stroke-width: calc(var(--wt) * 1px + 1px); stroke-dasharray: 6 4; stroke-linecap: butt; }
 .vm-pop, .vm-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; }
 .vm-pop-box { pointer-events: auto; position: relative; transform: translate(-50%, calc(-100% - 12px)); background: var(--card); color: var(--ink); border-radius: 12px; box-shadow: var(--shadow), 0 0 0 1px var(--line); padding: 10px 32px 10px 12px; width: max-content; min-width: 150px; max-width: 260px; font-size: .9rem; cursor: auto; }
 .vm-pop-box::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; background: var(--card); transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 var(--line); }

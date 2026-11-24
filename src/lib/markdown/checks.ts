@@ -1,13 +1,15 @@
-/* Extra rules for a layout, on top of parse()'s. For the checks (and the console in development).
+/* Extra rules for each file's layout (its `layout:` setting), on top of parse()'s. For the checks (and the
+ * console in development).
  */
 import { TORONTO_BOX as BOX } from '../bluesky/fields'
 import { hasLatLng, streetsOf, toDate } from './events'
-import type { Layout } from './layouts'
+import { isLayout } from './layouts'
 import type { Section } from './types'
 
 const MEDIA = /^\/media\/[a-z0-9-]+\.(jpe?g|png|webp|avif)$/
 
-export function checkLayout(s: Section, layout: Layout): string[] {
+export function checkLayout(s: Section): string[] {
+  const { layout } = s
   const problems: string[] = []
   const need = (k: string, test: (v: string) => unknown, msg: string) => {
     if (!test(s.meta[k] || '')) problems.push(`${s.file}: ${msg}`)
@@ -36,10 +38,42 @@ export function checkLayout(s: Section, layout: Layout): string[] {
     }
     if (s.meta.link) need('link', (v) => /^https:\/\/\S+$/.test(v), '"link" must start with https://')
   }
+  if (layout === 'timeline' && !s.blocks.some((b) => b.t === 'timeline')) {
+    problems.push(`${s.file}: "layout: timeline" needs a numbered list of dated entries, like 1. **Oct 13, 2026** What happened. [CBC](https://…)`)
+  }
+  if (layout === 'accordion' && !s.blocks.some((b) => b.t === 'accordion')) {
+    problems.push(`${s.file}: "layout: accordion" needs ### headings: each one and the text under it becomes a section that opens and closes`)
+  }
   if (layout === 'emergency') {
     need('eyebrow', Boolean, '"eyebrow" (the line above the number) is missing from the top of the file')
     need('number', Boolean, '"number" (the phone number as shown) is missing from the top of the file')
     need('phone', (v) => /^tel:\+?[\d-]+$/.test(v), '"phone" must be a tel: link, like tel:+18002650451')
   }
   return problems
+}
+
+/** Page files: 01-legal-help.section.md (place on the page, name, layout). Events: 2026-11-27-critical-mass.event.md. */
+const PAGE_FILE = /^(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.([a-z]+)\.md$/
+const EVENT_FILE = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.([a-z]+)\.md$/
+
+/** The number at the front of a page file's name ("03-legal-help.section.md" → 3), or null. */
+export const pageOrderOf = (path: string): number | null => {
+  const m = path.split('/').pop()!.match(PAGE_FILE)
+  return m ? Number(m[1]) : null
+}
+
+/** A file's name says where it goes and how it looks: "info/03-legal-help.section.md". `path` is relative to src/content/. */
+export function checkFileName(path: string, s: Section): string[] {
+  const [folder, name = ''] = path.split('/')
+  const event = folder === 'events'
+  const m = name.match(event ? EVENT_FILE : PAGE_FILE)
+  if (!m) {
+    return [event
+      ? `src/content/${path}: name event files by date, name and layout, like 2026-11-27-critical-mass.event.md`
+      : `src/content/${path}: name it by its place on the page, a name and its layout, like 03-legal-help.section.md (lowercase words joined by dashes)`]
+  }
+  const suffix = m[m.length - 1]
+  if (!isLayout(suffix)) return [`src/content/${path}: ".${suffix}.md" isn't a layout; the end of the name must match "layout: ${s.layout}"`]
+  if (suffix !== s.layout) return [`src/content/${path}: the name ends in ".${suffix}.md" but the settings say "layout: ${s.layout}". Change one so they match`]
+  return []
 }
