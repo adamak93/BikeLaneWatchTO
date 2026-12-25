@@ -137,6 +137,8 @@ To add one:
 
 That's all: every file in the folder is an event, except the template (files starting with `_` are skipped).
 
+**Or make it on [atmo.rsvp](https://atmo.rsvp)**, signed in as the site's Bluesky account (`EVENTS_ACCOUNT` in `src/constants/config.ts`). It shows on the site within a few minutes, with no file and no push, and changes or cancellations there show up the same way. The card uses its name, times, address and description, with an **RSVP** button to its atmo.rsvp page; the pin is found from the street address (an event with no address gets no pin). It's labelled `Event` and has no emoji. When you want to choose the label, icon, banner text or cross streets, write a file instead.
+
 Old events can stay until someone tidies up: they're hidden after they end, and the check reminds you they can be deleted.
 
 An event's settings say when and where:

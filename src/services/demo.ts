@@ -1,4 +1,5 @@
 /* Sample data for ?demo, shaped like the real thing. The page shows a "SAMPLE DATA" banner. */
+import type { AccountEvent } from '../lib/bluesky/events'
 import type { Report, TrustedSource } from '../types/report'
 import type { CityWork, RawWork } from '../types/works'
 
@@ -46,3 +47,20 @@ export function demoCityWork(): CityWork[] {
 }
 
 export const demoTrustedSources = (): TrustedSource[] => [{ handle: 'demo-source.bsky.social' }]
+
+/** Shapes match src/lib/bluesky/events.ts: an event the site's account made on atmo.rsvp. */
+export function demoAccountEvents(): AccountEvent[] {
+  const start = new Date(Date.now() + 3 * DAY)
+  start.setUTCHours(23, 0, 0, 0) // 6 PM Toronto time
+  return [{
+    rkey: 'demo-rsvp',
+    name: 'Bike repair night (sample atmo.rsvp event)',
+    starts: start.toISOString(),
+    ends: new Date(start.getTime() + 2 * 3600e3).toISOString(),
+    place: '401 Richmond Street West, Toronto',
+    address: '401 Richmond Street West, Toronto',
+    coords: [43.6486, -79.3951],
+    description: [[{ text: 'Hosted by ' }, { text: '@demo.bsky.social', href: 'https://bsky.app/profile/demo.bsky.social' }], [{ text: 'Bring your bike and we will help you tune it up for winter.' }]],
+    url: 'https://atmo.rsvp',
+  }]
+}

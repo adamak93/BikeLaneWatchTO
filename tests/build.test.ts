@@ -16,11 +16,11 @@ const gzKB = (f: string) => zlib.gzipSync(fs.readFileSync(path.join(DIST, f)), {
 /** Outside services, by CSP directive. These hosts come from data (Bluesky's API answers, camera ids), so
  * the source scan below can't find them all on its own. */
 const NEEDED: Record<string, string[]> = {
-  'connect-src': ['https://api.bsky.app', 'https://public.api.bsky.app', 'https://nominatim.openstreetmap.org'],
+  'connect-src': ['https://api.bsky.app', 'https://public.api.bsky.app', 'https://bsky.social', 'https://nominatim.openstreetmap.org'],
   'img-src': ['https://cdn.bsky.app', 'https://video.bsky.app', 'https://opendata.toronto.ca'],
 }
 /** Hosts the code only links to (opened in a new tab), never loads from. */
-const LINK_ONLY = new Set(['bsky.app', 'www.toronto.ca', 'open.toronto.ca', 'www.cbc.ca', 'cp24.com'])
+const LINK_ONLY = new Set(['bsky.app', 'atmo.rsvp', 'www.toronto.ca', 'open.toronto.ca', 'www.cbc.ca', 'cp24.com'])
 /** Comments name example hosts ('bikelanewatch.ca', API docs): those don't count. */
 const withoutComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
 
@@ -79,6 +79,6 @@ describe.skipIf(!built)('build output (dist/)', () => {
     expect([...unknown], 'new outside hosts: add them to the CSP in vite.config.ts and NEEDED here, or to LINK_ONLY if the site only links to them').toEqual([])
     // And the hosts in NEEDED are still used, so this list doesn't go stale.
     const code = filesUnder(SRC).filter((f) => /\.tsx?$/.test(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n')
-    for (const h of ['api.bsky.app', 'nominatim.openstreetmap.org', 'opendata.toronto.ca']) expect(code, `expected ${h} in src/ (update NEEDED if it was removed)`).toContain(h)
+    for (const h of ['api.bsky.app', 'bsky.social/xrpc', 'nominatim.openstreetmap.org', 'opendata.toronto.ca']) expect(code, `expected ${h} in src/ (update NEEDED if it was removed)`).toContain(h)
   })
 })

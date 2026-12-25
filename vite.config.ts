@@ -7,6 +7,7 @@ import { devPermits } from './tools/dev-permits.ts'
 //   img-src      cdn.bsky.app / video.bsky.app: report photos, video thumbnails and avatars;
 //                opendata.toronto.ca: traffic camera images
 //   connect-src  api.bsky.app / public.api.bsky.app: the Bluesky reader (src/lib/bluesky/reader.ts);
+//                bsky.social: the site account's atmo.rsvp events, when the Worker's copy is stale (src/services/accountEvents.ts);
 //                nominatim.openstreetmap.org: geocoding (src/services/geocode.ts)
 // 'unsafe-inline' styles: React sets style attributes. frame-ancestors is in public/_headers
 // (it's ignored in a <meta> tag).
@@ -15,7 +16,7 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https://cdn.bsky.app https://video.bsky.app https://opendata.toronto.ca",
-  "connect-src 'self' https://api.bsky.app https://public.api.bsky.app https://nominatim.openstreetmap.org",
+  "connect-src 'self' https://api.bsky.app https://public.api.bsky.app https://bsky.social https://nominatim.openstreetmap.org",
   "frame-src 'none'",
   "manifest-src 'self'",
   "object-src 'none'",

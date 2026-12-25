@@ -1,14 +1,15 @@
 /* Bike Lane Watch TO — Cloudflare Worker.
  * The site's pages and map files are static assets; Cloudflare serves them before this code runs.
  * This Worker adds two things:
- *   • On a timer, it reads Bluesky (crew reports) and the City's road restrictions (removal permits)
- *     and saves the result in KV.
+ *   • On a timer, it reads Bluesky (crew reports), the site account's atmo.rsvp events and the City's road
+ *     restrictions (removal permits), and saves the results in KV.
  *   • GET /api/status returns that saved result, so every visitor gets the same fresh data
  *     without each phone polling Bluesky. If it's missing or stale, the site reads Bluesky itself.
  */
 // The same settings and Bluesky reader as the React app. Wrangler bundles the TypeScript itself.
 // Those src/ files must stay free of browser-only code (window, document, import.meta.env).
 import { CONFIG } from '../src/constants/config.ts';
+import { loadAccountEvents } from '../src/lib/bluesky/events.ts';
 import { createReader } from '../src/lib/bluesky/reader.ts';
 import * as Permits from './permits.js';
 
@@ -19,7 +20,8 @@ const BLUESKY_CRON = '*/3 * * * *';
 const PERMITS_CRON = '*/15 * * * *';
 // KV on the Free plan allows 1,000 writes a day. Write when something changed, or at least this
 // often so the site can tell the data is fresh (BLUESKY_STALE_MIN / PERMITS_STALE_MIN in src/services/status.ts).
-const HEARTBEAT_MS = { bluesky: 15 * 60e3, permits: 60 * 60e3 };
+// (EVENTS_STALE_MIN too.)
+const HEARTBEAT_MS = { bluesky: 15 * 60e3, events: 60 * 60e3, permits: 60 * 60e3 };
 const UA = 'BikeLaneWatchTO/1.0 (+https://torontobikelanewatch.com)';
 
 async function save(env, key, data) {
@@ -37,6 +39,29 @@ async function updateBluesky(env) {
   const trustedSources = profiles.map((p) => ({ handle: p.handle, did: p.did, avatar: p.avatar }));
   const wrote = await save(env, 'bluesky', { items, trustedSources, searchFailed });
   console.log(`bluesky: ${items.length} items${searchFailed ? ' (search failed)' : ''}${wrote ? ', saved' : ''}`);
+}
+
+// The PDS (the server that holds an account's records), from its DID document. Kept while this copy of the
+// Worker stays loaded: accounts rarely move.
+const pdsCache = new Map();
+async function pdsOf(did) {
+  if (pdsCache.has(did)) return pdsCache.get(did);
+  const url = did.startsWith('did:web:') ? `https://${did.slice(8)}/.well-known/did.json` : `https://plc.directory/${encodeURIComponent(did)}`;
+  const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`${did}: DID document HTTP ${res.status}`);
+  const doc = await res.json();
+  const pds = (doc.service || []).find((s) => String(s.id).endsWith('#atproto_pds'))?.serviceEndpoint;
+  if (typeof pds !== 'string' || !pds.startsWith('https://')) throw new Error(`${did}: no PDS in its DID document`);
+  pdsCache.set(did, pds.replace(/\/$/, ''));
+  return pdsCache.get(did);
+}
+
+async function updateEvents(env) {
+  const did = CONFIG.EVENTS_ACCOUNT;
+  if (!did) return;
+  const items = await loadAccountEvents(did, `${await pdsOf(did)}/xrpc`);
+  const wrote = await save(env, 'events', { items });
+  console.log(`events: ${items.length} upcoming${wrote ? ', saved' : ''}`);
 }
 
 async function updatePermits(env) {
@@ -75,8 +100,8 @@ async function run(env, job, fn) {
 }
 
 async function status(env) {
-  const [bluesky, permits, errors] = await Promise.all(['bluesky', 'permits', 'errors'].map((k) => env.STATUS.get(k, 'json')));
-  return { v: 1, generated: new Date().toISOString(), bluesky, permits, errors: errors || {} };
+  const [bluesky, events, permits, errors] = await Promise.all(['bluesky', 'events', 'permits', 'errors'].map((k) => env.STATUS.get(k, 'json')));
+  return { v: 1, generated: new Date().toISOString(), bluesky, events, permits, errors: errors || {} };
 }
 
 export default {
@@ -94,7 +119,7 @@ export default {
     if (hit) return hit;
     const body = await status(env);
     const res = new Response(JSON.stringify(body), {
-      status: body.bluesky || body.permits ? 200 : 503, // 503 until the first timer run has saved something
+      status: body.bluesky || body.events || body.permits ? 200 : 503, // 503 until the first timer run has saved something
       headers: {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': 'public, max-age=60',
@@ -109,10 +134,11 @@ export default {
     // Separate timers so each run stays inside the Free plan's 10 ms CPU limit.
     if (event.cron === PERMITS_CRON) await run(env, 'permits', updatePermits);
     else if (event.cron === BLUESKY_CRON) {
-      // Nothing on the site reads the Bluesky results while live crew reports are off, so don't spend
-      // CPU and KV writes on them. Manual test runs (below) still run it.
-      if (CONFIG.SHOW_LIVE) await run(env, 'bluesky', updateBluesky);
+      // Events always (they show whether or not live crew reports are on). Nothing on the site reads the
+      // Bluesky results while live crew reports are off, so don't spend CPU and KV writes on them then.
+      // Manual test runs (below) still run it.
+      await Promise.all([run(env, 'events', updateEvents), CONFIG.SHOW_LIVE && run(env, 'bluesky', updateBluesky)]);
     }
-    else await Promise.all([run(env, 'bluesky', updateBluesky), run(env, 'permits', updatePermits)]); // manual test runs
+    else await Promise.all([run(env, 'bluesky', updateBluesky), run(env, 'events', updateEvents), run(env, 'permits', updatePermits)]); // manual test runs
   },
 };

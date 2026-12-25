@@ -18,9 +18,10 @@ export function loadStatus(): Promise<Status | null> {
 }
 
 /* How old (in minutes) each part of /api/status can be before it's treated as stuck. The Worker saves at
- * least every 15 min (Bluesky) and 60 min (permits): HEARTBEAT_MS in worker/index.js. These allow a
+ * least every 15 min (Bluesky) and 60 min (events, permits): HEARTBEAT_MS in worker/index.js. These allow a
  * missed run or so on top of that. */
 export const BLUESKY_STALE_MIN = 20
+export const EVENTS_STALE_MIN = 90
 export const PERMITS_STALE_MIN = 120
 
 /** Has data, checked within `minutes` (BLUESKY_STALE_MIN or PERMITS_STALE_MIN). Anything older means the

@@ -124,7 +124,7 @@ Warnings that don't fail the check (an event that has ended, an empty `TIPS_EMAI
 
 **Use your own name, hashtag and trusted sources.** People make safety decisions based on what the site marks as verified, so a fork must never be mistaken for the original. The MIT license covers the code, not the name.
 
-1. **Settings:** in `src/constants/config.ts`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `SITE_URL`, and optionally `TIPS_EMAIL`. Change the name and description in `index.html` and `public/manifest.webmanifest` too.
+1. **Settings:** in `src/constants/config.ts`, set `SITE_NAME`, `HASHTAG` (pick one nobody else uses), `TRUSTED_SOURCES`, `EVENTS_ACCOUNT` (your Bluesky account's DID, or `''`), `SITE_URL`, and optionally `TIPS_EMAIL`. Change the name and description in `index.html` and `public/manifest.webmanifest` too.
 2. **Text:** in `src/content/`, update the rights, legal help, removal timeline and Get involved links. Phone numbers and laws are Ontario-specific.
 3. **Images:** run `npm run images` so the preview card shows your name.
 4. **Deploy:** on Cloudflare, change `name` in `wrangler.jsonc` and connect your fork (Workers Builds, deploy command `npx wrangler deploy`). Anywhere else, run `npm run build` and upload `dist/` (see "Build and deploy" in the README).

@@ -1,5 +1,5 @@
 /* An upcoming event in full, for "Upcoming events" on the landing page. The settings come from the parsed
- * event; the text from its file. On wide screens, everything from the first ### (the "Bring" list) goes on the right.
+ * event; the text from its file (or an atmo.rsvp event's description). On wide screens, everything from the first ### (the "Bring" list) goes on the right.
  */
 import type { UpcomingEvent } from '../../types/event'
 import { fmtClock, fmtEventDay } from '../../utils/time'
@@ -19,7 +19,7 @@ export function EventDetails({ event: ev }: { event: UpcomingEvent }) {
         <h3 className="event-title" id={s.id || undefined}>{s.title}</h3>
         <p className="event-when"><strong>{when}</strong><br />{ev.place}</p>
         <div className="cta">
-          <SiteLink className="btn btn-event" to={`/map/${ev.id}`}>📍 Show on map</SiteLink>
+          {(ev.coords || ev.at || ev.address) && <SiteLink className="btn btn-event" to={`/map/${ev.id}`}>📍 Show on map</SiteLink>}
           {ev.link && <ContentLink className="btn btn-ghost" href={ev.link}>{s.meta.linkLabel || 'Updates'}</ContentLink>}
         </div>
         <Blocks blocks={main} />

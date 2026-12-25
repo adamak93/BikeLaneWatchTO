@@ -42,6 +42,11 @@ export const CONFIG = {
   // Hashtag people put in Bluesky posts to report crews (no "#").
   HASHTAG: 'TOBikeLaneWatch',
 
+  // The site's own Bluesky account, as a DID (it stays the same if the handle changes). Events it makes on
+  // atmo.rsvp show on the site by themselves, like the files in src/content/events/ (src/lib/bluesky/events.ts).
+  // '' turns that off. Find an account's DID in any of its atmo.rsvp links: atmo.rsvp/p/<DID>/e/…
+  EVENTS_ACCOUNT: 'did:plc:iijfgadi4xq546naj7mqwtqr', // torontobikelanewatch.com
+
   // Trusted sources: Bluesky accounts whose word counts. A report only shows as VERIFIED once one of
   // these accounts reposts it, quote-posts it, or posts it themselves with the hashtag. They're listed
   // by name on the Rights & info tab, so get each account's OK first. Keep this list small.

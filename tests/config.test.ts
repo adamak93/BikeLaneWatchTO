@@ -11,6 +11,7 @@ describe('configuration', () => {
     for (const t of [CONFIG.CLEARED_TAG, CONFIG.REJECT_TAG]) expect(t, 'CLEARED_TAG and REJECT_TAG: letters and numbers only, no #').toMatch(/^[A-Za-z0-9_]+$/)
     expect('MODERATORS' in CONFIG, 'MODERATORS was renamed to TRUSTED_SOURCES').toBe(false)
     for (const h of CONFIG.TRUSTED_SOURCES) expect(h, `trusted source "${h}" doesn't look like a Bluesky handle`).toMatch(/^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/i)
+    if (CONFIG.EVENTS_ACCOUNT) expect(CONFIG.EVENTS_ACCOUNT, 'EVENTS_ACCOUNT must be a DID (did:plc:… or did:web:…), or empty').toMatch(/^did:(plc:[a-z2-7]{24}|web:[a-z0-9.-]+)$/)
     if (CONFIG.TIPS_EMAIL) expect(CONFIG.TIPS_EMAIL, 'TIPS_EMAIL is not an email').toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
     if (CONFIG.SITE_URL) expect(CONFIG.SITE_URL, 'SITE_URL must start with https:// and end with /').toMatch(/^https:\/\/.+\/$/)
     for (const k of ['LOOKBACK_HOURS', 'EXPIRE_HOURS', 'REFRESH_SECONDS', 'MAP_ZOOM'] as const) expect(CONFIG[k], k).toBeGreaterThan(0)
